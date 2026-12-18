@@ -911,7 +911,8 @@
       </div>
       <div class="part-scroll" id="partScroll"></div>
       <div class="action-row">
-        <button class="hud-btn" id="spinBtn" style="padding:10px 10px;font-size:11.5px">🌀바퀴회전</button>
+        <button class="hud-btn" id="spinBtn" style="padding:10px 9px;font-size:11px">🌀바퀴</button>
+        <button class="hud-btn" id="handDemoBtn" style="padding:10px 9px;font-size:11px;border-color:rgba(250,204,21,0.55);color:#fde047">🔧손정비</button>
         <button class="cta" id="checkBuildBtn">✅ 조립 완료 · 손님 확인</button>
       </div>
     </div>
@@ -1056,6 +1057,7 @@ const SFX = {
   scrub()  { noise(0.08, 3200, 0.13); tone(1450 + Math.random()*350, 0.04, 'sine', 0.05); },
   skid()   { noise(0.32, 1650, 0.22); tone(920, 0.26, 'sawtooth', 0.05, 580); },
   drawer() { noise(0.11, 900, 0.15); setTimeout(() => tone(1320, 0.2, 'sine', 0.14, 1760), 70); },
+  bell()   { tone(1174, 0.22, 'sine', 0.11); setTimeout(() => tone(1567, 0.34, 'sine', 0.10), 110); },
   money(v) { v >= 1000 ? noise(0.08, 2800, 0.11) : tone(v === 500 ? 1500 : v === 100 ? 1850 : 2250, 0.12, 'sine', 0.11); },
   ok()     { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => tone(f, 0.16, 'triangle', 0.14), i * 75)); },
   gtaPass(){ [392, 493.88, 587.33, 783.99].forEach((f, i) => setTimeout(() => tone(f, 0.36, 'triangle', 0.16), i * 110)); },
@@ -1226,6 +1228,11 @@ const streetRim = new THREE.DirectionalLight('#4f9cff', 1.45);
 streetRim.position.set(-5.0, 1.6, -0.35);
 scene.add(streetRim);
 
+// Warm overhead shop fill light over customer standing area beside turntable
+const customerFill = new THREE.PointLight('#ffe8cc', 3.4, 5.2, 1.4);
+customerFill.position.set(-1.15, 2.35, -0.15);
+scene.add(customerFill);
+
 // --- REAL CYCLES-BAKED GARAGE + LIVE GLOSSY FLOOR REFLECTION + NIGHT STREET ---
 const FLOOR_Y = -0.09;
 
@@ -1367,19 +1374,29 @@ function getBrandDecalTex(bike) {
   return tex;
 }
 
-/* ================= 5. LOAD ALL BLENDER 5.3 + CYCLES BAKED + POLY HAVEN CC0 GLB ASSETS ================= */
+/* ================= 5. LOAD ALL BLENDER 5.3 + CYCLES BAKED + POLY HAVEN CC0 + 3D HANDS & RIDER ================= */
 const loader = new GLTFLoader();
-const ASSETS = { frames: {}, wheels: {}, bars: {}, crankset: null, chain: null, turntable: null, roomBaked: null, propsReal: null };
+const ASSETS = {
+  frames: {}, wheels: {}, bars: {},
+  crankset: null, chain: null, turntable: null, roomBaked: null, propsReal: null,
+  handWrench: null, handSpray: null, handsPump: null,
+  riderJosh: null, riderMegan: null,
+};
 
 const loadQueue = [
   ...['classic', 'pursuit', 'deep_carbon', 'hyper_track'].map(k => ({ type: 'frames', k, url: `assets/models/frame_${k}.glb` })),
   ...['trispoke', 'deeprim', 'disc', 'chrome'].map(k => ({ type: 'wheels', k, url: `assets/models/wheel_${k}.glb` })),
   ...['drop', 'bullhorn', 'riser'].map(k => ({ type: 'bars', k, url: `assets/models/bar_${k}.glb` })),
-  { type: 'single', k: 'crankset',  url: 'assets/models/fixie_crankset.glb' },
-  { type: 'single', k: 'chain',     url: 'assets/models/fixie_chain.glb' },
-  { type: 'single', k: 'turntable', url: 'assets/models/turntable_stand.glb' },
-  { type: 'single', k: 'roomBaked', url: 'assets/models/garage_room_baked.glb' },
-  { type: 'single', k: 'propsReal', url: 'assets/models/garage_props_real.glb' },
+  { type: 'single', k: 'crankset',   url: 'assets/models/fixie_crankset.glb' },
+  { type: 'single', k: 'chain',      url: 'assets/models/fixie_chain.glb' },
+  { type: 'single', k: 'turntable',  url: 'assets/models/turntable_stand.glb' },
+  { type: 'single', k: 'roomBaked',  url: 'assets/models/garage_room_baked.glb' },
+  { type: 'single', k: 'propsReal',  url: 'assets/models/garage_props_real.glb' },
+  { type: 'single', k: 'handWrench', url: 'assets/models/hand_wrench.glb' },
+  { type: 'single', k: 'handSpray',  url: 'assets/models/hand_spray.glb' },
+  { type: 'single', k: 'handsPump',  url: 'assets/models/hands_pump.glb' },
+  { type: 'single', k: 'riderJosh',  url: 'assets/models/customer_josh.glb' },
+  { type: 'single', k: 'riderMegan', url: 'assets/models/customer_megan.glb' },
 ];
 
 // Active 3D Bike Root on Turntable
@@ -1388,6 +1405,120 @@ scene.add(bikeRoot);
 
 const wallRackGroup = new THREE.Group();
 scene.add(wallRackGroup);
+
+// 3D Particle Effects Pool (Tiny Hot Sparks for Wrench + Translucent Aerosol Mist for Spray + White Air Puff for Pump!)
+const fxParticles = [];
+const sparkGeo = new THREE.SphereGeometry(0.0042, 6, 6);
+const mistGeo  = new THREE.SphereGeometry(0.012, 7, 7);
+function emit3DParticles(pos, colorHex, count = 16, spread = 1.6, grav = 4.2, life = 0.55, kind = 'spark') {
+  const isMist = kind === 'mist' || kind === 'air';
+  const mat = new THREE.MeshBasicMaterial({
+    color: colorHex,
+    transparent: isMist,
+    opacity: kind === 'mist' ? 0.34 : (kind === 'air' ? 0.42 : 1.0),
+    depthWrite: !isMist,
+    toneMapped: !isMist,
+  });
+  for (let i = 0; i < count; i++) {
+    const m = new THREE.Mesh(isMist ? mistGeo : sparkGeo, mat);
+    m.position.copy(pos);
+    let vel;
+    if (kind === 'mist') {
+      // Directional aerosol cone shooting straight from PH-40 nozzle (-Z) onto chain!
+      vel = new THREE.Vector3(
+        (Math.random() - 0.5) * spread * 0.45,
+        (Math.random() - 0.5) * spread * 0.35,
+        -0.55 - Math.random() * 0.65
+      );
+    } else if (kind === 'air') {
+      vel = new THREE.Vector3(
+        (Math.random() - 0.5) * spread,
+        0.18 + Math.random() * spread * 0.65,
+        (Math.random() - 0.5) * spread
+      );
+    } else {
+      vel = new THREE.Vector3(
+        (Math.random() - 0.5) * spread,
+        Math.random() * spread * 0.85 + 0.32,
+        (Math.random() - 0.25) * spread
+      );
+    }
+    scene.add(m);
+    fxParticles.push({ mesh: m, vel, grav, age: 0, life: life * (0.65 + Math.random() * 0.6), isMist });
+  }
+}
+
+// 1st-Person 3D Gloved Mechanic Hands & Tools Controller!
+let wrenchRig = null, sprayRig = null, pumpRig = null, pumpHandsNode = null;
+const handAnim = {
+  wrenchTimer: 0, wrenchTarget: 'front',
+  sprayTimer: 0,
+  pumpTimer: 0, pumpStroke: 0,
+};
+
+// Photorealistic Mixamo Human Customers (Josh & Megan) + Real Motion-Captured AnimationMixer (walk / idle / agree / headShake)!
+const riders = {}; // { josh: { obj, mixer, clips, active }, megan: { ... } }
+let activeRiderKey = 'josh';
+let riderObj = null, riderMixer = null, activeRiderClip = null, riderClips = {};
+const riderAnim = {
+  mode: 'enter', // 'enter' | 'idle' | 'cheer' | 'leave'
+  pos: new THREE.Vector3(-4.15, FLOOR_Y, -0.42),
+  target: new THREE.Vector3(-1.02, FLOOR_Y, -0.92),
+  yaw: Math.PI / 2,
+  targetYaw: 0.54,
+};
+function selectActiveRider(key) {
+  if (!riders[key]) return;
+  activeRiderKey = key;
+  Object.entries(riders).forEach(([k, r]) => { r.obj.visible = (k === key); });
+  riderObj = riders[key].obj;
+  riderMixer = riders[key].mixer;
+  riderClips = riders[key].clips;
+  activeRiderClip = riders[key].active;
+}
+function playRiderClip(name, loop = true) {
+  if (!riderMixer || !riderClips[name]) return;
+  const next = riderClips[name];
+  if (activeRiderClip === next && next.isRunning()) return;
+  if (activeRiderClip) activeRiderClip.fadeOut(0.22);
+  next.reset();
+  next.setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce, loop ? Infinity : 1);
+  next.clampWhenFinished = !loop;
+  next.fadeIn(0.22).play();
+  activeRiderClip = next;
+  if (riders[activeRiderKey]) riders[activeRiderKey].active = next;
+}
+function sendRiderIn(custIdx) {
+  const key = (custIdx === 1 && riders.megan) ? 'megan' : 'josh';
+  selectActiveRider(key);
+  if (!riderObj) return;
+  riderObj.visible = true;
+  riderAnim.pos.set(-4.15, FLOOR_Y, -0.42);
+  riderAnim.target.set(-1.02, FLOOR_Y, -0.92);
+  riderAnim.yaw = Math.PI / 2;
+  riderAnim.targetYaw = 0.54;
+  riderAnim.mode = 'enter';
+  playRiderClip('walk', true);
+  SFX.bell();
+}
+function triggerRiderCheer() {
+  if (!riderObj) return;
+  riderAnim.mode = 'cheer';
+  riderAnim.target.set(-0.98, FLOOR_Y, -0.82);
+  riderAnim.targetYaw = 0.48;
+  playRiderClip(riderClips.agree ? 'agree' : 'SambaDance', true);
+}
+function triggerRiderShake() {
+  if (!riderObj) return;
+  playRiderClip('headShake', false);
+  setTimeout(() => { if (riderAnim.mode === 'idle') playRiderClip('idle', true); }, 1800);
+}
+function sendRiderOut() {
+  if (!riderObj) return;
+  riderAnim.mode = 'leave';
+  riderAnim.target.set(-4.35, FLOOR_Y, -0.42);
+  playRiderClip('walk', true);
+}
 
 let activeFrameObj = null, activeFWObj = null, activeRWObj = null, activeBarObj = null;
 let crankObj = null, chainObj = null, chainMatRef = null;
@@ -1469,9 +1600,14 @@ function enhanceMaterials(root) {
 
 async function boot3D() {
   let done = 0;
+  const riderAnimsMap = { josh: [], megan: [] };
   await Promise.all(loadQueue.map(item => new Promise((res, rej) => {
     loader.load(item.url, gltf => {
-      if (item.k !== 'roomBaked' && item.k !== 'propsReal') enhanceMaterials(gltf.scene);
+      if (!['roomBaked', 'propsReal', 'handWrench', 'handSpray', 'handsPump', 'riderJosh', 'riderMegan'].includes(item.k)) {
+        enhanceMaterials(gltf.scene);
+      }
+      if (item.k === 'riderJosh') riderAnimsMap.josh = gltf.animations || [];
+      if (item.k === 'riderMegan') riderAnimsMap.megan = gltf.animations || [];
       if (item.type === 'single') ASSETS[item.k] = gltf.scene;
       else ASSETS[item.type][item.k] = gltf.scene;
       done++;
@@ -1500,6 +1636,69 @@ async function boot3D() {
 
   // 3. Real Radial-Brushed Steel Turntable + Paddock Stand
   scene.add(ASSETS.turntable);
+
+  // 4. Mount 1st-Person 3D Gloved Mechanic Hands & Tools (hidden until active repair!)
+  wrenchRig = ASSETS.handWrench;
+  wrenchRig.visible = false;
+  wrenchRig.traverse(n => { if (n.isMesh) n.castShadow = true; });
+  scene.add(wrenchRig);
+
+  sprayRig = ASSETS.handSpray;
+  sprayRig.visible = false;
+  sprayRig.traverse(n => { if (n.isMesh) n.castShadow = true; });
+  // Attach soft fading aerosol spray mist cone shooting directly from red PH-40 nozzle onto 3D chain!
+  const mistCanvas = document.createElement('canvas');
+  mistCanvas.width = 64; mistCanvas.height = 128;
+  const mctx = mistCanvas.getContext('2d');
+  const mg = mctx.createLinearGradient(0, 0, 0, 128);
+  mg.addColorStop(0.0, 'rgba(255,250,235,0.52)');
+  mg.addColorStop(0.35, 'rgba(254,243,199,0.24)');
+  mg.addColorStop(0.75, 'rgba(254,243,199,0.06)');
+  mg.addColorStop(1.0, 'rgba(254,243,199,0.0)');
+  mctx.fillStyle = mg;
+  mctx.fillRect(0, 0, 64, 128);
+  const mistTex = new THREE.CanvasTexture(mistCanvas);
+  const mistConeGeo = new THREE.ConeGeometry(0.062, 0.22, 18, 1, true);
+  mistConeGeo.translate(0, -0.11, 0);
+  mistConeGeo.rotateX(Math.PI / 2); // apex at nozzle (0,0,0), expanding softly along -Z toward chain!
+  const mistConeMat = new THREE.MeshBasicMaterial({
+    map: mistTex,
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+  const mistCone = new THREE.Mesh(mistConeGeo, mistConeMat);
+  mistCone.position.set(0, -0.002, -0.008);
+  sprayRig.add(mistCone);
+  scene.add(sprayRig);
+
+  pumpRig = ASSETS.handsPump;
+  pumpRig.visible = false;
+  pumpRig.traverse(n => {
+    if (n.isMesh) n.castShadow = true;
+    if (n.name === 'PumpHandsRig') pumpHandsNode = n;
+  });
+  scene.add(pumpRig);
+
+  // 5. Mount Photorealistic Mixamo Human Customers (Josh & Megan) + Real Motion-Captured AnimationMixer!
+  [['josh', ASSETS.riderJosh, riderAnimsMap.josh], ['megan', ASSETS.riderMegan, riderAnimsMap.megan]].forEach(([key, obj, anims]) => {
+    obj.traverse(n => {
+      if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; }
+    });
+    const mixer = new THREE.AnimationMixer(obj);
+    const clips = {};
+    anims.forEach(clip => {
+      const cleanTracks = clip.tracks.filter(tr => !(tr.name.endsWith('.position') && tr.name.includes('Hips')));
+      const cleanClip = new THREE.AnimationClip(clip.name, clip.duration, cleanTracks);
+      clips[clip.name] = mixer.clipAction(cleanClip);
+    });
+    obj.position.copy(riderAnim.pos);
+    obj.visible = false;
+    scene.add(obj);
+    riders[key] = { obj, mixer, clips, active: null };
+  });
+  selectActiveRider('josh');
+  playRiderClip('idle', true);
 
   // Hang 2 spare carbon trispoke wheels cleanly centered between back-left brick columns!
   [-2.38, -1.05].forEach(wx => {
@@ -1754,7 +1953,7 @@ $('skidBtn').addEventListener('pointerdown', () => {
 /* ================= 7. 3D PROJECTED REPAIR HOTSPOTS ================= */
 const projV = new THREE.Vector3();
 function place3DHotspot(el, worldPos, show) {
-  if (!show || state.camMode !== 'orbit' || state.phase !== 'build' || state.appMode !== 'work') {
+  if (!show || state.camMode !== 'orbit' || state.phase !== 'build') {
     el.style.display = 'none';
     return;
   }
@@ -1771,6 +1970,17 @@ function tightenBolt(which) {
   if (state.bolts[which] <= 0) return;
   state.bolts[which]--;
   SFX.wrench();
+
+  // Trigger REAL 3D Gloved Mechanic Hand + Chrome Ratchet Wrench cranking right on the bolt!
+  handAnim.wrenchTarget = which;
+  handAnim.wrenchTimer = 0.65;
+  const bp = which === 'front' ? pFront : which === 'rear' ? pRear : pStem;
+  if (wrenchRig) {
+    wrenchRig.position.set(bp.x, bp.y, bp.z + 0.032);
+    wrenchRig.visible = true;
+  }
+  emit3DParticles(new THREE.Vector3(bp.x, bp.y, bp.z + 0.04), '#fde047', 16, 1.5, 4.5, 0.48, 'spark');
+
   if (state.bolts[which] === 0) {
     showToast('🔧 볼트 단단히 고정 완료!');
     if (which === 'front') state.wheelVel.front = 0.42;
@@ -1786,18 +1996,37 @@ $('hsFlat').onclick = () => {
   $('pumpBar').classList.add('show');
   $('pumpPsiTxt').textContent = `${state.pumpPsi} PSI`;
   $('pumpFill').style.width = `${state.pumpPsi}%`;
+  // Position real 3D Floor Tire Pump + BOTH Gloved Hands right next to the flat tire!
+  if (pumpRig) {
+    const isRear = state.pumpTarget === 'rear';
+    pumpRig.position.set(isRear ? -0.82 : 0.85, FLOOR_Y, 0.42);
+    pumpRig.rotation.y = isRear ? 0.55 : -0.55;
+    pumpRig.visible = true;
+  }
+  flyCam(state.pumpTarget === 'rear' ? -1.15 : 1.15, 0.72, 1.65, state.pumpTarget === 'rear' ? -0.58 : 0.58, 0.36, 0.15);
 };
 $('pumpTapBtn').onclick = () => {
   if (state.pumpPsi >= 100) return;
   state.pumpPsi = Math.min(100, state.pumpPsi + 25);
   SFX.pump();
+  handAnim.pumpTimer = 0.42;
+  if (pumpRig) {
+    const isRear = state.pumpTarget === 'rear';
+    pumpRig.position.set(isRear ? -0.82 : 0.85, FLOOR_Y, 0.42);
+    pumpRig.rotation.y = isRear ? 0.55 : -0.55;
+    pumpRig.visible = true;
+    emit3DParticles(new THREE.Vector3(isRear ? -0.48 : 0.50, 0.16, 0.08), '#e0f2fe', 14, 0.9, 0.4, 0.42, 'air');
+  }
   $('pumpPsiTxt').textContent = `${state.pumpPsi} PSI`;
   $('pumpFill').style.width = `${state.pumpPsi}%`;
   updateChainAndTireVisuals();
   if (state.pumpPsi >= 100) {
     showToast('💨 100 PSI 공기압 빵빵!');
     state.wheelVel[state.pumpTarget] = 0.38;
-    setTimeout(() => $('pumpBar').classList.remove('show'), 280);
+    setTimeout(() => {
+      $('pumpBar').classList.remove('show');
+      if (pumpRig) pumpRig.visible = false;
+    }, 520);
   }
   updateBuildCTA();
 };
@@ -1806,6 +2035,14 @@ $('hsRust').onclick = () => {
   if (!state.needChain || state.chainProg >= 100) return;
   state.chainProg = Math.min(100, state.chainProg + 25);
   SFX.scrub();
+  // Trigger REAL 3D Gloved Hand + WD-40 Lubricant Spray spraying directly onto the 3D chain!
+  handAnim.sprayTimer = 0.65;
+  if (sprayRig) {
+    sprayRig.visible = true;
+  }
+  emit3DParticles(new THREE.Vector3(-0.26, 0.34, 0.17), '#fef3c7', 18, 0.45, 0.25, 0.36, 'mist');
+  flyCam(-0.22, 0.44, 1.18, -0.26, 0.32, 0.04);
+
   updateChainAndTireVisuals();
   $('hsRust').textContent = `🛢️ 체인 기름칠 ${state.chainProg}% (터치)`;
   if (state.chainProg >= 100) {
@@ -2046,6 +2283,7 @@ function verifyBuild() {
   if (bad.length) {
     state.readFailed = true;
     SFX.warn();
+    triggerRiderShake();
     $('orderCard').classList.remove('warn'); void $('orderCard').offsetWidth; $('orderCard').classList.add('warn');
     showToast(`📖 주문서 다시 읽기: ${bad.join(', ')} 확인!`);
     return;
@@ -2056,13 +2294,14 @@ function verifyBuild() {
   persist();
 
   SFX.ok();
+  triggerRiderCheer();
   $('custAvatar').src = `assets/customers/cust_${o.custIdx}_happy.webp`;
   $('orderCard').classList.add('ok');
   $('orderTag').textContent = '조립 완벽! · 거스름돈 계산';
   $('orderText').innerHTML = `"미쳤다!! 진짜 멋있어요! <span class="kw">${o.paid.toLocaleString()}원</span> 드릴게요. 거스름돈 주세요!"`;
   state.wheelVel.front = 0.45;
   state.wheelVel.rear = 0.45;
-  flyCam(1.65, 1.18, 2.35, 0, 0.56, 0);
+  flyCam(1.55, 1.15, 2.65, -0.35, 0.72, 0.25);
 
   setTimeout(() => {
     state.phase = 'pay';
@@ -2135,6 +2374,7 @@ function submitChange() {
   renderHud();
 
   SFX.gtaPass();
+  sendRiderOut();
   $('mbSub').textContent = `픽시 조립 · 거스름돈 완벽!  +₩${earned.toLocaleString()} (보너스 ${bonus}원)`;
   $('missionBanner').classList.add('show');
   state.phase = 'done';
@@ -2142,7 +2382,7 @@ function submitChange() {
   setTimeout(() => {
     $('missionBanner').classList.remove('show');
     startNextOrder();
-  }, 1900);
+  }, 2100);
 }
 
 function startNextOrder() {
@@ -2179,6 +2419,10 @@ function startNextOrder() {
   rebuild3DBike();
   renderPartCards();
   updateBuildCTA();
+  if (pumpRig) pumpRig.visible = false;
+  if (wrenchRig) wrenchRig.visible = false;
+  if (sprayRig) sprayRig.visible = false;
+  sendRiderIn(o.custIdx);
   flyCam(1.62, 1.02, 2.75, 0.0, 0.62, 0.0);
 }
 
@@ -2265,6 +2509,59 @@ document.querySelectorAll('.cat-tab').forEach(t => t.onclick = () => { state.act
 $('spinBtn').onclick = () => {
   state.wheelVel.front = 0.55; state.wheelVel.rear = 0.55;
   SFX.snap(); showToast('🌀 3D 바퀴 & 크랭크 고정기어 연동 회전!');
+};
+let handDemoStep = 0;
+$('handDemoBtn').onclick = () => {
+  if (state.phase !== 'build') return;
+  if (state.camMode !== 'orbit') setCamMode('orbit');
+  if (state.appMode === 'showcase') {
+    // Spawn all 3 interactive hands-on mechanic tasks right onto Siwoo's dream bike!
+    state.bolts.front = 3;
+    state.needChain = true; state.chainProg = 0;
+    state.pumpTarget = 'rear'; state.pumpPsi = 20;
+    updateChainAndTireVisuals();
+    $('hsRust').textContent = '🛢️ 체인 기름칠 0% (터치)';
+    flyCam(1.25, 0.68, 1.85, 0.0, 0.38, 0.05);
+    SFX.wrench();
+    showToast('🔧 렌치·오일 스프레이·펌프 손 정비 미션 3종 활성화!');
+    return;
+  }
+  // In Work mode: focus active repair if pending, else demonstrate wrench / spray / pump live!
+  if (state.bolts.front > 0) { tightenBolt('front'); flyCam(1.12, 0.54, 1.18, 0.45, 0.34, 0.05); return; }
+  if (state.bolts.rear > 0)  { tightenBolt('rear');  flyCam(-1.12, 0.54, 1.18, -0.45, 0.34, 0.05); return; }
+  if (state.bolts.stem > 0)  { tightenBolt('stem');  flyCam(0.95, 1.12, 1.08, 0.32, 0.84, 0.04); return; }
+  if (state.needChain && state.chainProg < 100) { $('hsRust').click(); return; }
+  if (state.pumpTarget && state.pumpPsi < 100)  { $('hsFlat').click(); return; }
+
+  // No pending repair right now -> cycle live 3D gloved hand demonstration!
+  handDemoStep = (handDemoStep + 1) % 3;
+  if (handDemoStep === 1) {
+    SFX.wrench();
+    handAnim.wrenchTarget = 'front'; handAnim.wrenchTimer = 0.72;
+    if (wrenchRig) { wrenchRig.position.set(pFront.x, pFront.y, pFront.z + 0.032); wrenchRig.visible = true; }
+    emit3DParticles(new THREE.Vector3(pFront.x, pFront.y, pFront.z + 0.04), '#fde047', 16, 1.4, 4.2, 0.45, 'spark');
+    flyCam(1.12, 0.56, 1.18, 0.45, 0.34, 0.05);
+    showToast('🔧 앞바퀴 볼트 토크 점검!');
+  } else if (handDemoStep === 2) {
+    SFX.scrub();
+    handAnim.sprayTimer = 0.72;
+    if (sprayRig) sprayRig.visible = true;
+    emit3DParticles(new THREE.Vector3(-0.26, 0.34, 0.17), '#fef3c7', 18, 0.45, 0.25, 0.36, 'mist');
+    flyCam(-0.18, 0.48, 1.08, -0.26, 0.33, 0.06);
+    showToast('🛢️ PH-40 체인 오일 분사!');
+  } else {
+    SFX.pump();
+    handAnim.pumpTimer = 0.48;
+    if (pumpRig) {
+      pumpRig.position.set(-0.82, FLOOR_Y, 0.42);
+      pumpRig.rotation.y = 0.55;
+      pumpRig.visible = true;
+      setTimeout(() => { if (state.pumpPsi >= 100 && pumpRig) pumpRig.visible = false; }, 900);
+    }
+    emit3DParticles(new THREE.Vector3(-0.48, 0.16, 0.08), '#e0f2fe', 14, 0.9, 0.4, 0.42, 'air');
+    flyCam(-0.98, 0.78, 1.65, -0.58, 0.38, 0.22);
+    showToast('💨 양손 플로어 펌프 공기압 점검!');
+  }
 };
 $('checkBuildBtn').onclick = verifyBuild;
 $('giveChangeBtn').onclick = submitChange;
@@ -2405,6 +2702,83 @@ function animate() {
     }
   }
 
+  // --- ANIMATE 1ST-PERSON 3D GLOVED MECHANIC HANDS + CC0 TOOLS ---
+  if (handAnim.wrenchTimer > 0 && wrenchRig) {
+    handAnim.wrenchTimer = Math.max(0, handAnim.wrenchTimer - dt);
+    const prog = 1.0 - handAnim.wrenchTimer / 0.65;
+    // Crisp realistic back-and-forth torque crank around Z axis (socket locked on axle bolt!)
+    const crankAng = -0.78 + Math.sin(prog * Math.PI * 1.35) * 1.18;
+    wrenchRig.rotation.set(0.08, -0.05, crankAng);
+    if (handAnim.wrenchTimer === 0) wrenchRig.visible = false;
+  }
+  if (handAnim.sprayTimer > 0 && sprayRig) {
+    handAnim.sprayTimer = Math.max(0, handAnim.sprayTimer - dt);
+    const prog = 1.0 - handAnim.sprayTimer / 0.65;
+    // Sweep gloved hand + WD-40 can smoothly along the 3D track chain!
+    sprayRig.position.set(-0.44 + Math.sin(prog * Math.PI) * 0.30, 0.33 + Math.sin(prog * Math.PI * 3) * 0.02, 0.19);
+    sprayRig.rotation.set(0.18, -0.35, -0.15);
+    if (handAnim.sprayTimer === 0) sprayRig.visible = false;
+  }
+  if (pumpRig && pumpRig.visible && pumpHandsNode) {
+    if (handAnim.pumpTimer > 0) {
+      handAnim.pumpTimer = Math.max(0, handAnim.pumpTimer - dt);
+      const p = 1.0 - handAnim.pumpTimer / 0.42;
+      // Plunge pump T-handle & BOTH gloved hands smoothly down 22cm and pull back up!
+      const plunge = Math.sin(p * Math.PI) * 0.22;
+      pumpHandsNode.position.y = 0.570 - plunge;
+    } else {
+      pumpHandsNode.position.y = 0.570 + Math.sin(t * 3.0) * 0.008;
+    }
+  }
+
+  // --- ANIMATE 3D SPARK / OIL-MIST / AIR-BURST PARTICLES ---
+  for (let i = fxParticles.length - 1; i >= 0; i--) {
+    const pt = fxParticles[i];
+    pt.age += dt;
+    if (pt.age >= pt.life) {
+      scene.remove(pt.mesh);
+      fxParticles.splice(i, 1);
+      continue;
+    }
+    pt.vel.y -= pt.grav * dt;
+    pt.mesh.position.addScaledVector(pt.vel, dt);
+    const frac = pt.age / pt.life;
+    const s = pt.isMist ? (0.45 + frac * 1.35) : Math.max(0.05, 1.0 - frac);
+    pt.mesh.scale.setScalar(s);
+  }
+
+  // --- ANIMATE REAL 28K-POLY MIXAMO HUMAN CUSTOMER (TRUE MOCAP WALK / IDLE / AGREE / HEADSHAKE!) ---
+  if (riderMixer) riderMixer.update(dt);
+  if (riderObj && riderObj.visible) {
+    const dx = riderAnim.target.x - riderAnim.pos.x;
+    const dz = riderAnim.target.z - riderAnim.pos.z;
+    const dist = Math.hypot(dx, dz);
+    const walking = (riderAnim.mode === 'enter' || riderAnim.mode === 'leave') && dist > 0.08;
+
+    if (walking) {
+      const step = Math.min(dist, 1.35 * dt);
+      riderAnim.pos.x += (dx / dist) * step;
+      riderAnim.pos.z += (dz / dist) * step;
+      const moveYaw = Math.atan2(dx, dz);
+      let dyaw = moveYaw - riderAnim.yaw;
+      while (dyaw > Math.PI) dyaw -= Math.PI * 2;
+      while (dyaw < -Math.PI) dyaw += Math.PI * 2;
+      riderAnim.yaw += dyaw * Math.min(1, dt * 8);
+    } else {
+      if (riderAnim.mode === 'enter') {
+        riderAnim.mode = 'idle';
+        playRiderClip('idle', true);
+      }
+      if (riderAnim.mode === 'leave') riderObj.visible = false;
+      let dyaw = riderAnim.targetYaw - riderAnim.yaw;
+      while (dyaw > Math.PI) dyaw -= Math.PI * 2;
+      while (dyaw < -Math.PI) dyaw += Math.PI * 2;
+      riderAnim.yaw += dyaw * Math.min(1, dt * 5);
+    }
+    riderObj.position.copy(riderAnim.pos);
+    riderObj.rotation.y = riderAnim.yaw;
+  }
+
   // Update 3D projected repair hotspots
   $('hsBoltFrontTxt').textContent = `${3 - state.bolts.front}/3`;
   $('hsBoltRearTxt').textContent  = `${3 - state.bolts.rear}/3`;
@@ -2428,6 +2802,9 @@ window.addEventListener('resize', () => {
 
 // Optional QA screenshot hash hooks
 function applyQAHook() {
+  if (location.hash && location.hash.startsWith('#qa-')) {
+    $('loader').style.display = 'none';
+  }
   if (location.hash === '#qa-cervelo') {
     save.cash = 12500;
     save.owned = ['unknown_lv1', 'look_r96', 'bt_edge', 'cervelo_t4'];
@@ -2453,6 +2830,83 @@ function applyQAHook() {
     rebuildWallShowcase();
     openShowcaseBike(BIKE_BY_ID.bt_stealth, true);
     setCamMode('walk');
+  } else if (location.hash === '#qa-wrench') {
+    // Close-up QA of 3D Gloved Mechanic Hand + Real CC0 Ratchet Wrench on Front Axle Bolt!
+    openShowcaseBike(BIKE_BY_ID.cervelo_t4, true);
+    state.appMode = 'work';
+    state.bolts.front = 2;
+    if (wrenchRig) {
+      wrenchRig.position.set(pFront.x, pFront.y, pFront.z + 0.032);
+      wrenchRig.rotation.set(0.08, -0.05, -0.28);
+      wrenchRig.visible = true;
+    }
+    emit3DParticles(new THREE.Vector3(pFront.x, pFront.y, pFront.z + 0.04), '#fde047', 16, 0.9, 1.5, 2.0, 'spark');
+    if (riderObj) { riderAnim.pos.set(-1.02, FLOOR_Y, -0.92); riderAnim.mode = 'idle'; riderAnim.yaw = 0.54; riderObj.visible = true; }
+    camera.position.set(1.12, 0.56, 1.18);
+    controls.target.set(0.45, 0.34, 0.06);
+    controls.update();
+    camGoalPos = null;
+  } else if (location.hash === '#qa-spray') {
+    // Close-up QA of 3D Gloved Mechanic Hand + Real WD-40 Lubricant Spray on Rusty Chain!
+    openShowcaseBike(BIKE_BY_ID.look_r96, true);
+    state.appMode = 'work';
+    state.needChain = true; state.chainProg = 25;
+    updateChainAndTireVisuals();
+    if (sprayRig) {
+      sprayRig.position.set(-0.26, 0.34, 0.19);
+      sprayRig.rotation.set(0.18, -0.35, -0.15);
+      sprayRig.visible = true;
+    }
+    emit3DParticles(new THREE.Vector3(-0.26, 0.34, 0.16), '#fef3c7', 16, 0.32, 0.12, 2.5, 'mist');
+    camera.position.set(-0.14, 0.46, 1.14);
+    controls.target.set(-0.24, 0.31, 0.06);
+    controls.update();
+    camGoalPos = null;
+  } else if (location.hash === '#qa-pump') {
+    // Close-up QA of BOTH 3D Gloved Hands pumping Real CC0 Floor Tire Pump beside Flat Tire!
+    openShowcaseBike(BIKE_BY_ID.cervelo_t4, true);
+    state.appMode = 'work';
+    state.pumpTarget = 'rear'; state.pumpPsi = 45;
+    updateChainAndTireVisuals();
+    if (pumpRig) {
+      pumpRig.position.set(-0.82, FLOOR_Y, 0.42);
+      pumpRig.rotation.y = 0.55;
+      pumpRig.visible = true;
+    }
+    $('pumpBar').classList.add('show');
+    $('pumpPsiTxt').textContent = '45 PSI';
+    $('pumpFill').style.width = '45%';
+    camera.position.set(-0.98, 0.84, 1.72);
+    controls.target.set(-0.62, 0.42, 0.24);
+    controls.update();
+    camGoalPos = null;
+  } else if (location.hash === '#qa-rider' || location.hash === '#qa-megan') {
+    // Full Garage Shot showing Photorealistic Mixamo Human Customer (Josh / Megan) standing naturally beside Cervélo T4!
+    openShowcaseBike(BIKE_BY_ID.cervelo_t4, true);
+    state.appMode = 'work';
+    $('showcaseCard').classList.remove('active');
+    $('orderCard').style.display = 'flex';
+    const isMegan = location.hash === '#qa-megan';
+    $('custAvatar').src = isMegan ? 'assets/customers/cust_1_order.webp' : 'assets/customers/cust_0_order.webp';
+    $('orderTag').textContent = '손님 주문 · 2단계 읽기';
+    $('orderText').innerHTML = '"<span class="kw">써벨로 T4</span> 차대에 앞바퀴 <span class="kw">삼발이 휠</span>, 뒷바퀴 <span class="kw">디스크 휠</span>로 맞춰주세요!"';
+    selectActiveRider(isMegan ? 'megan' : 'josh');
+    if (riderObj) {
+      riderAnim.pos.set(-1.02, FLOOR_Y, -0.92);
+      riderAnim.target.set(-1.02, FLOOR_Y, -0.92);
+      riderAnim.yaw = 0.54;
+      riderAnim.targetYaw = 0.54;
+      riderAnim.mode = 'idle';
+      riderObj.position.copy(riderAnim.pos);
+      riderObj.rotation.y = riderAnim.yaw;
+      riderObj.visible = true;
+      playRiderClip('idle', true);
+      if (riderMixer) riderMixer.update(0.35);
+    }
+    camera.position.set(1.22, 1.08, 2.85);
+    controls.target.set(-0.34, 0.72, -0.28);
+    controls.update();
+    camGoalPos = null;
   } else if (location.hash === '#qa-corner') {
     // Exact angle matching user's screenshot to verify ZERO collisions!
     save.owned = ['unknown_lv1'];
@@ -2471,7 +2925,10 @@ function applyQAHook() {
   }
 }
 
-boot3D();
+boot3D().catch(err => {
+  console.error('BOOT3D_ERR', err);
+  $('loadSub').textContent = '로딩 오류: ' + (err && err.message ? err.message : err);
+});
 </script>
 </body>
 </html>
