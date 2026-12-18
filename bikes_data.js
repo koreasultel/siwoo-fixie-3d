@@ -184,13 +184,13 @@ window.FIXIE_BIKES = [
     id: 'bt_edge',
     brand: 'BT',
     koName: 'BT 엣지',
-    tag: '디바궁 세컨드 차대!',
-    tier: '올림픽',
+    tag: '⭐ 시우 요청 · 실사 모노코크!',
+    tier: '레전드',
     price: 8000,
-    shape: 'deep_carbon',
+    shape: 'bt_edge',
     defaultFW: 'trispoke', defaultRW: 'disc', defaultBar: 'drop',
-    paint: { color: '#181c24', metalness: 0.35, roughness: 0.24, clearcoat: 0.9, forkColor: '#14171d', logoText: 'BT EDGE', logoColor: '#ef4444', stripe: 'racing', accent: '#f8fafc' },
-    desc: '호주 올림픽 카본 브랜드 BT의 명기! 디바궁의 핵심 트랙 프레임.'
+    paint: { color: '#11141a', metalness: 0.25, roughness: 0.16, clearcoat: 1.0, forkColor: '#11141a', logoText: 'BT EDGE', logoColor: '#fde047', stripe: 'bt_custom', accent: '#fde047', customLivery: true },
+    desc: '호주 올림픽 카본 브랜드 BT EDGE 실사 일체형 모노코크! 블랙 카본 위 강렬한 네온 옐로우 BT·EDGE 데칼.'
   },
   {
     id: 'cervelo_t4',
@@ -215,6 +215,18 @@ window.FIXIE_BIKES = [
     defaultFW: 'trispoke', defaultRW: 'disc', defaultBar: 'bullhorn',
     paint: { color: '#0d1016', metalness: 0.40, roughness: 0.28, clearcoat: 0.65, forkColor: '#0d1016', logoText: 'BT STEALTH', logoColor: '#cbd5e1', stripe: 'stealth', accent: '#ef4444' },
     desc: '스텔스 전투기처럼 묵직하고 넓은 호주 BT 최상급 올림픽 풀카본!'
+  },
+  {
+    id: 'look_l96',
+    brand: 'LOOK',
+    koName: '룩 L96 몬드리안',
+    tag: '⭐ 시우 요청 · 실사 L96 + 코리마!',
+    tier: '레전드',
+    price: 12500,
+    shape: 'look_l96',
+    defaultFW: 'trispoke', defaultRW: 'corima', defaultBar: 'drop',
+    paint: { color: '#facc15', metalness: 0.15, roughness: 0.15, clearcoat: 1.0, forkColor: '#141820', logoText: 'LOOK L96', logoColor: '#111827', stripe: 'look_custom', customLivery: true },
+    desc: '프랑스 올림픽 끝판왕 LOOK L96 실사 일체형 모노코크! 옐로우·블루·레드·화이트·블랙 몬드리안 + 코리마 디스크.'
   },
   {
     id: 'look_r96',

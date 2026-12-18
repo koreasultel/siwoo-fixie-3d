@@ -502,13 +502,42 @@
     background: linear-gradient(180deg, #ef4444, #991b1b);
     color: #fff;
     border-radius: 14px;
-    padding: 12px 16px;
+    padding: 11px 15px;
     font-size: 13px;
     font-weight: 900;
     cursor: pointer;
     box-shadow: 0 6px 20px rgba(239, 68, 68, 0.5);
+    transition: transform 0.1s, box-shadow 0.15s;
+  }
+  .skid-btn.skidding {
+    background: linear-gradient(180deg, #f97316, #dc2626);
+    border-color: #fde047;
+    box-shadow: 0 0 22px rgba(250, 204, 21, 0.85), 0 6px 20px rgba(239, 68, 68, 0.7);
+    transform: scale(0.96);
   }
   .skid-btn:active { transform: scale(0.94); }
+  .ride-cam-row {
+    display: flex;
+    gap: 5px;
+    justify-content: flex-end;
+  }
+  .ride-mini-btn {
+    border: 1px solid rgba(148, 163, 184, 0.45);
+    background: rgba(10, 14, 24, 0.86);
+    backdrop-filter: blur(8px);
+    color: #e2e8f0;
+    border-radius: 10px;
+    padding: 6px 9px;
+    font-size: 10.5px;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .ride-mini-btn.on {
+    background: rgba(37, 99, 235, 0.82);
+    border-color: #93c5fd;
+    color: #fff;
+  }
 
   /* Floor Air Pump Bar */
   #pumpBar {
@@ -1035,8 +1064,12 @@
 
 <!-- Test-Ride HUD -->
 <div id="rideHud">
-  <div class="speed-box"><div class="speed-num" id="speedNum">0</div><div class="speed-unit">KM/H · FIXED GEAR</div></div>
-  <button class="skid-btn" id="skidBtn">🔥 스키딩!</button>
+  <div class="speed-box"><div class="speed-num" id="speedNum">0</div><div class="speed-unit">KM/H · 한강 야간 질주</div></div>
+  <div class="ride-cam-row">
+    <button class="ride-mini-btn on" id="rideAutoOrbitBtn">🔄360°자동</button>
+    <button class="ride-mini-btn" id="rideAngleBtn">📷시점</button>
+  </div>
+  <button class="skid-btn" id="skidBtn">🐟 물고기 스키딩!</button>
 </div>
 
 <!-- Tire Pump Bar -->
@@ -1066,7 +1099,7 @@
           <span class="gta-cash" id="cashTxt">₩ 0</span>
         </div>
         <div class="top-btns">
-          <button class="hud-btn gold" id="showroomBtn">🚲 20종 샵 (<span id="ownedCnt">1</span>/20)</button>
+          <button class="hud-btn gold" id="showroomBtn">🚲 21종 샵 (<span id="ownedCnt">1</span>/21)</button>
           <button class="hud-btn" id="reportBtn">📊기록</button>
           <button class="hud-btn" id="bgmBtn">🎵 BGM</button>
         </div>
@@ -1110,7 +1143,7 @@
   <div class="bottom-dock" id="bottomDock">
     <div id="buildPanel" style="display:flex;flex-direction:column;gap:6px">
       <div class="cat-tabs" id="catTabs">
-        <button class="cat-tab active" data-cat="model">차대(20)</button>
+        <button class="cat-tab active" data-cat="model">차대(21)</button>
         <button class="cat-tab" data-cat="color">도색</button>
         <button class="cat-tab" data-cat="frontWheel">앞휠</button>
         <button class="cat-tab" data-cat="rearWheel">뒷휠</button>
@@ -1158,12 +1191,12 @@
 <div class="modal-bg" id="showroomModal">
   <div class="modal">
     <div class="modal-head">
-      <div class="modal-title">🚲 시우 픽시 쇼룸 (20종 드림 바이크)</div>
+      <div class="modal-title">🚲 시우 픽시 쇼룸 (21종 드림 바이크)</div>
       <button class="close-x" data-close="showroomModal">✕</button>
     </div>
     <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
       <div class="seg-group" id="srFilter">
-        <button class="seg-btn active" data-f="all">전체 20종</button>
+        <button class="seg-btn active" data-f="all">전체 21종</button>
         <button class="seg-btn" data-f="owned">내 차고</button>
         <button class="seg-btn" data-f="legend">🔥 레전드·디바궁</button>
       </div>
@@ -1272,10 +1305,11 @@ const COLORS = [
   { id: 'gold',   name: '골드',      hex: '#f5b822', css: 'linear-gradient(135deg,#fde047,#a16207)', p1: 250, p2: 280 },
 ];
 const WHEELS = [
-  { id: 'trispoke', name: '삼발이 휠',  p1: 200, p2: 190 },
-  { id: 'deeprim',  name: '딥림 카본',  p1: 150, p2: 170 },
-  { id: 'disc',     name: '디스크 휠',  p1: 250, p2: 220 },
-  { id: 'chrome',   name: '크롬 클래식', p1: 100, p2: 140 },
+  { id: 'trispoke', name: '삼발이 휠',    p1: 200, p2: 190 },
+  { id: 'deeprim',  name: '딥림 카본',    p1: 150, p2: 170 },
+  { id: 'disc',     name: '디스크 휠',    p1: 250, p2: 220 },
+  { id: 'corima',   name: '코리마 디스크', p1: 280, p2: 260 },
+  { id: 'chrome',   name: '크롬 클래식',  p1: 100, p2: 140 },
 ];
 const BARS = [
   { id: 'drop',     name: '드롭바',   p1: 100, p2: 110 },
@@ -1325,6 +1359,13 @@ const SFX = {
   scrub()  { noise(0.08, 3200, 0.13); tone(1450 + Math.random()*350, 0.04, 'sine', 0.05); },
   paint()  { noise(0.46, 3300, 0.16); noise(0.42, 1450, 0.09); tone(210, 0.28, 'sine', 0.04, 155); },
   skid()   { noise(0.32, 1650, 0.22); tone(920, 0.26, 'sawtooth', 0.05, 580); },
+  fishtailWhip(side = 0) {
+    // Rhythmic alternating rubber-on-wet-asphalt fishtail whip chirp!
+    const fStart = side ? 1120 : 940;
+    const fEnd   = side ? 640 : 540;
+    noise(0.24, side ? 2100 : 1750, 0.19);
+    tone(fStart, 0.22, 'sawtooth', 0.045, fEnd);
+  },
   drawer() { noise(0.11, 900, 0.15); setTimeout(() => tone(1320, 0.2, 'sine', 0.14, 1760), 70); },
   bell()   { tone(1174, 0.22, 'sine', 0.11); setTimeout(() => tone(1567, 0.34, 'sine', 0.10), 110); },
   money(v) { v >= 1000 ? noise(0.08, 2800, 0.11) : tone(v === 500 ? 1500 : v === 100 ? 1850 : 2250, 0.12, 'sine', 0.11); },
@@ -1365,6 +1406,8 @@ let state = {
   tray: [],
   wheelVel: { front: 0, rear: 0 },
   rideSpeed: 0, rideLean: 0, skidding: false,
+  skidHeld: false, skidAutoTimer: 0, skidPhase: 0, skidElapsed: 0, lastWhipHalf: -99,
+  laneZ: 0, prevRearWorld: null, rideAutoOrbit: true, rideAngleIdx: 0,
 };
 
 /* ================= 3. THREE.JS 3D LOS SANTOS CUSTOMS GARAGE ================= */
@@ -1381,7 +1424,7 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color('#07090d');
 scene.fog = new THREE.FogExp2('#07090d', 0.036);
 
-const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.08, 110);
+const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.08, 180);
 camera.position.set(1.62, 1.02, 2.75);
 
 // Real Photographed 1K 32-bit Garage HDRI (Poly Haven CC0 auto_service) for Authentic Automotive Reflections!
@@ -1433,6 +1476,15 @@ const turnNrm      = loadTex('assets/textures/turntable_normal.webp', 1, 1, fals
 const pegCol       = loadTex('assets/textures/pegboard_albedo.webp', 1, 1, true);
 const pegNrm       = loadTex('assets/textures/pegboard_normal.webp', 1, 1, false);
 const streetTex    = loadTex('assets/textures/night_street.jpg', 1, 1, true);
+const hanRoadCol   = loadTex('assets/textures/han_road_albedo.webp', 28, 1, true);
+const hanRoadNrm   = loadTex('assets/textures/han_road_normal.webp', 28, 1, false);
+const hanPanoTex   = texLoader.load('assets/textures/han_river_360.webp');
+hanPanoTex.colorSpace = THREE.SRGBColorSpace;
+hanPanoTex.wrapS = THREE.RepeatWrapping;
+hanPanoTex.wrapT = THREE.ClampToEdgeWrapping;
+hanPanoTex.repeat.set(-1, 1);
+hanPanoTex.offset.set(1, 0);
+hanPanoTex.anisotropy = 8;
 
 // Crisp Circular Tire & Pro Rim Sidewall Decals (CanvasTexture mapped onto Wheel Annulus!)
 function makeRingDecal(items, radiusPct = 0.90, fontSize = 36, color = '#e2e8f0') {
@@ -1713,8 +1765,8 @@ const ASSETS = {
 };
 
 const loadQueue = [
-  ...['classic', 'pursuit', 'deep_carbon', 'hyper_track'].map(k => ({ type: 'frames', k, url: `assets/models/frame_${k}.glb` })),
-  ...['trispoke', 'deeprim', 'disc', 'chrome'].map(k => ({ type: 'wheels', k, url: `assets/models/wheel_${k}.glb` })),
+  ...['classic', 'pursuit', 'deep_carbon', 'hyper_track', 'bt_edge', 'look_l96'].map(k => ({ type: 'frames', k, url: `assets/models/frame_${k}.glb` })),
+  ...['trispoke', 'deeprim', 'disc', 'corima', 'chrome'].map(k => ({ type: 'wheels', k, url: `assets/models/wheel_${k}.glb` })),
   ...['drop', 'bullhorn', 'riser'].map(k => ({ type: 'bars', k, url: `assets/models/bar_${k}.glb` })),
   { type: 'single', k: 'crankset',   url: 'assets/models/fixie_crankset.glb' },
   { type: 'single', k: 'chain',      url: 'assets/models/fixie_chain.glb' },
@@ -1749,230 +1801,168 @@ bikeRoot.add(bikeRideLights);
 let rideRoadTex = null;
 const rideRoadSegs = [];
 const skidMarks = [];
-const skidMarkGeo = new THREE.PlaneGeometry(0.42, 0.068);
-const skidMarkMat = new THREE.MeshBasicMaterial({ color: '#05070a', transparent: true, opacity: 0.72, depthWrite: false });
+const skidMarkGeo = new THREE.PlaneGeometry(1.0, 0.115);
+const skidMarkTex = (() => {
+  const c = document.createElement('canvas');
+  c.width = 64; c.height = 64;
+  const x = c.getContext('2d');
+  const g = x.createLinearGradient(0, 0, 0, 64);
+  g.addColorStop(0.0, 'rgba(6,8,12,0.0)');
+  g.addColorStop(0.22, 'rgba(8,10,14,0.78)');
+  g.addColorStop(0.5, 'rgba(4,5,8,0.92)');
+  g.addColorStop(0.78, 'rgba(8,10,14,0.78)');
+  g.addColorStop(1.0, 'rgba(6,8,12,0.0)');
+  x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(c);
+})();
+const skidMarkMat = new THREE.MeshBasicMaterial({ map: skidMarkTex, transparent: true, opacity: 0.82, depthWrite: false });
 
 function buildOutdoorRideWorld() {
-  // 1. Wet Seoul Night Asphalt Bicycle Path Texture (deep midnight contrast, repeats cleanly along +X)
-  const rc = document.createElement('canvas');
-  rc.width = 512; rc.height = 512;
-  const rx = rc.getContext('2d');
-  rx.fillStyle = '#0c1018';
-  rx.fillRect(0, 0, 512, 512);
-  // Subtle Han River dark burgundy-red bike path shoulders (top & bottom edges = z = ±3.2m)
-  rx.fillStyle = '#1b1118';
-  rx.fillRect(0, 0, 512, 68);
-  rx.fillRect(0, 444, 512, 68);
-  // Asphalt mineral grain speckles
-  for (let i = 0; i < 4200; i++) {
-    const gx = Math.random() * 512, gy = Math.random() * 512;
-    const br = 12 + Math.floor(Math.random() * 20);
-    rx.fillStyle = `rgba(${br},${br + 3},${br + 9},0.35)`;
-    rx.fillRect(gx, gy, 2, 2);
-  }
-  // Subtle wet road longitudinal tire sheen
-  rx.fillStyle = 'rgba(125, 195, 255, 0.045)';
-  rx.fillRect(0, 145, 512, 52);
-  rx.fillRect(0, 315, 512, 52);
-  // Crisp white outer lane boundary lines
-  rx.fillStyle = 'rgba(226, 232, 240, 0.85)';
-  rx.fillRect(0, 74, 512, 10);
-  rx.fillRect(0, 428, 512, 10);
-  // Crisp dashed warm yellow-amber center line
-  rx.fillStyle = '#facc15';
-  rx.fillRect(40, 251, 210, 11);
-  // Painted white forward bike-lane chevrons pointing +X
-  rx.strokeStyle = 'rgba(226, 232, 240, 0.34)';
-  rx.lineWidth = 7;
-  rx.beginPath();
-  rx.moveTo(295, 146); rx.lineTo(328, 172); rx.lineTo(295, 198);
-  rx.moveTo(326, 146); rx.lineTo(359, 172); rx.lineTo(326, 198);
-  rx.stroke();
-
-  rideRoadTex = new THREE.CanvasTexture(rc);
-  rideRoadTex.colorSpace = THREE.SRGBColorSpace;
-  rideRoadTex.wrapS = rideRoadTex.wrapT = THREE.RepeatWrapping;
-  rideRoadTex.repeat.set(18, 1);
-  rideRoadTex.anisotropy = 8;
-
+  // 1. REAL Photo-Scanned Korean Han River Damp Night Asphalt Road (176m seamless 360° span + Sobel Normal Map!)
+  rideRoadTex = hanRoadCol;
   const roadMesh = new THREE.Mesh(
-    new THREE.PlaneGeometry(110, 7.6),
-    new THREE.MeshStandardMaterial({ map: rideRoadTex, roughness: 0.28, metalness: 0.14 })
+    new THREE.PlaneGeometry(176, 7.8),
+    new THREE.MeshStandardMaterial({
+      map: hanRoadCol,
+      normalMap: hanRoadNrm,
+      normalScale: new THREE.Vector2(0.45, 0.45),
+      roughness: 0.42,
+      metalness: 0.12,
+    })
   );
   roadMesh.rotation.x = -Math.PI / 2;
-  roadMesh.position.set(18, 0.0, 0);
+  roadMesh.position.set(0, 0.0, 0);
   roadMesh.receiveShadow = true;
   rideWorld.add(roadMesh);
 
-  // Dark paved riverside embankments outside guardrails
-  const bankMat = new THREE.MeshStandardMaterial({ color: '#0b101a', roughness: 0.85, metalness: 0.05 });
-  const bankL = new THREE.Mesh(new THREE.PlaneGeometry(120, 6.0), bankMat);
-  bankL.rotation.x = -Math.PI / 2; bankL.position.set(18, -0.04, -6.8);
-  const bankR = new THREE.Mesh(new THREE.PlaneGeometry(120, 18.0), bankMat);
-  bankR.rotation.x = -Math.PI / 2; bankR.position.set(18, -0.04, 12.8);
+  // Dark riverside park grass & stone embankment outside road curbs (spans full 360°!)
+  const bankMatL = new THREE.MeshStandardMaterial({ color: '#060c18', roughness: 0.72, metalness: 0.12 });
+  const bankMatR = new THREE.MeshStandardMaterial({ color: '#0b120e', roughness: 0.92, metalness: 0.02 });
+  const bankL = new THREE.Mesh(new THREE.PlaneGeometry(180, 14.0), bankMatL);
+  bankL.rotation.x = -Math.PI / 2; bankL.position.set(0, -0.08, -10.9);
+  const bankR = new THREE.Mesh(new THREE.PlaneGeometry(180, 38.0), bankMatR);
+  bankR.rotation.x = -Math.PI / 2; bankR.position.set(0, -0.05, 22.9);
   rideWorld.add(bankL, bankR);
 
-  // 2. Shimmering Han River Night Water Surface on Left (z = -24)
-  const wc = document.createElement('canvas');
-  wc.width = 512; wc.height = 256;
-  const wx = wc.getContext('2d');
-  const wg = wx.createLinearGradient(0, 0, 0, 256);
-  wg.addColorStop(0, '#040814'); wg.addColorStop(0.55, '#081529'); wg.addColorStop(1, '#0c1c36');
-  wx.fillStyle = wg; wx.fillRect(0, 0, 512, 256);
-  for (let i = 0; i < 240; i++) {
-    const x = Math.random() * 512, y = Math.random() * 256;
-    const cols = ['rgba(56,189,248,0.22)', 'rgba(251,191,36,0.22)', 'rgba(248,113,113,0.16)', 'rgba(255,255,255,0.14)'];
-    wx.fillStyle = cols[i % cols.length];
-    wx.fillRect(x, y, 12 + Math.random() * 34, 2);
-  }
-  const waterTex = new THREE.CanvasTexture(wc);
-  waterTex.colorSpace = THREE.SRGBColorSpace;
-  waterTex.wrapS = waterTex.wrapT = THREE.RepeatWrapping;
-  waterTex.repeat.set(6, 2);
-  const riverMesh = new THREE.Mesh(
-    new THREE.PlaneGeometry(130, 32),
-    new THREE.MeshBasicMaterial({ map: waterTex })
+  // 2. TRUE 360° PHOTOREALISTIC SEOUL HAN RIVER & HANGANG PARK NIGHT PANORAMA CYLINDER + SKY DOME!
+  // Left (-Z): Real Namsan N Tower, illuminated Han River bridge, Lotte World Tower & shimmering dark Han River water!
+  // Right (+Z): Real Han River Park willow trees, warm park lamps & Seoul skyline! Seamless 0-360°!
+  const skyDome = new THREE.Mesh(
+    new THREE.SphereGeometry(84, 24, 16),
+    new THREE.MeshBasicMaterial({ color: '#030714', side: THREE.BackSide, fog: false })
   );
-  riverMesh.rotation.x = -Math.PI / 2;
-  riverMesh.position.set(18, -0.25, -25.5);
-  rideWorld.add(riverMesh);
+  rideWorld.add(skyDome);
 
-  // 3. Distant Seoul Night Skyline + Glowing Han River Bridge Silhouette Backdrop
-  const sc = document.createElement('canvas');
-  sc.width = 1024; sc.height = 320;
-  const sx = sc.getContext('2d');
-  const sg = sx.createLinearGradient(0, 0, 0, 320);
-  sg.addColorStop(0, '#040712'); sg.addColorStop(0.62, '#0a142c'); sg.addColorStop(1, '#121d3b');
-  sx.fillStyle = sg; sx.fillRect(0, 0, 1024, 320);
-  // Subtle night stars
-  for (let i = 0; i < 85; i++) {
-    sx.fillStyle = `rgba(226,232,240,${0.25 + Math.random() * 0.55})`;
-    sx.fillRect(Math.random() * 1024, Math.random() * 130, 1.5, 1.5);
-  }
-  // Distant Seoul apartments & towers
-  let bx = 0;
-  while (bx < 1024) {
-    const bw = 22 + Math.floor(Math.random() * 38);
-    const bh = 55 + Math.floor(Math.random() * 125);
-    sx.fillStyle = '#070c18';
-    sx.fillRect(bx, 320 - bh, bw - 3, bh);
-    for (let wy = 320 - bh + 10; wy < 306; wy += 10) {
-      for (let wx2 = bx + 5; wx2 < bx + bw - 9; wx2 += 8) {
-        if (Math.random() < 0.36) {
-          sx.fillStyle = Math.random() < 0.7 ? 'rgba(253,224,71,0.72)' : 'rgba(125,211,252,0.72)';
-          sx.fillRect(wx2, wy, 3.5, 4.5);
-        }
-      }
-    }
-    bx += bw;
-  }
-  // Glowing Han River cable-stayed bridge arch silhouette
-  sx.strokeStyle = 'rgba(56, 189, 248, 0.52)';
-  sx.lineWidth = 3;
-  sx.beginPath(); sx.moveTo(0, 275); sx.lineTo(1024, 275); sx.stroke();
-  [260, 720].forEach(px => {
-    sx.strokeStyle = 'rgba(248, 250, 252, 0.65)';
-    sx.lineWidth = 5;
-    sx.beginPath(); sx.moveTo(px - 18, 290); sx.lineTo(px, 125); sx.lineTo(px + 18, 290); sx.stroke();
-    sx.strokeStyle = 'rgba(56, 189, 248, 0.34)';
-    sx.lineWidth = 1.4;
-    for (let k = 1; k <= 7; k++) {
-      sx.beginPath(); sx.moveTo(px, 132 + k * 8); sx.lineTo(px - k * 24, 275); sx.stroke();
-      sx.beginPath(); sx.moveTo(px, 132 + k * 8); sx.lineTo(px + k * 24, 275); sx.stroke();
-    }
-  });
-  const skyTex = new THREE.CanvasTexture(sc);
-  skyTex.colorSpace = THREE.SRGBColorSpace;
-  const skyMat = new THREE.MeshBasicMaterial({ map: skyTex, fog: false });
-  const skyL = new THREE.Mesh(new THREE.PlaneGeometry(130, 32), skyMat);
-  skyL.position.set(22, 13.5, -36);
-  const skyAhead = new THREE.Mesh(new THREE.PlaneGeometry(110, 32), skyMat);
-  skyAhead.rotation.y = -Math.PI / 2;
-  skyAhead.position.set(74, 13.5, -4);
-  const skyR = new THREE.Mesh(new THREE.PlaneGeometry(130, 32), skyMat);
-  skyR.rotation.y = Math.PI;
-  skyR.position.set(22, 13.5, 22);
-  rideWorld.add(skyL, skyAhead, skyR);
+  const panoCyl = new THREE.Mesh(
+    new THREE.CylinderGeometry(72, 72, 42, 64, 1, true),
+    new THREE.MeshBasicMaterial({ map: hanPanoTex, side: THREE.BackSide, fog: false })
+  );
+  panoCyl.rotation.y = -Math.PI / 2; // aligns River/Namsan/Bridge/Lotte exact to -Z (left) & Park/City to +Z (right)!
+  panoCyl.position.set(0, 0.4, 0);
+  rideWorld.add(panoCyl);
 
-  // 4. Repeating Passing Guardrails + Glowing Streetlamps + Asphalt Light Pools + Korean Bike Path Signs!
-  const poleMat = new THREE.MeshStandardMaterial({ color: '#334155', metalness: 0.82, roughness: 0.32 });
-  const railMat = new THREE.MeshStandardMaterial({ color: '#64748b', metalness: 0.78, roughness: 0.36 });
+  // 3. Sleek Korean Han River Stainless-Steel Cable Guardrails + Concrete Curbs + Cobra-Head LED Streetlamps (18 x 9m = 162m 360°!)
+  const curbMat = new THREE.MeshStandardMaterial({ color: '#2b323d', roughness: 0.85, metalness: 0.08 });
+  const poleMat = new THREE.MeshStandardMaterial({ color: '#273140', metalness: 0.82, roughness: 0.34 });
+  const steelMat = new THREE.MeshStandardMaterial({ color: '#94a3b8', metalness: 0.88, roughness: 0.24 });
+  const cableMat = new THREE.MeshStandardMaterial({ color: '#64748b', metalness: 0.85, roughness: 0.32 });
   const reflRed = new THREE.MeshBasicMaterial({ color: '#ef4444', toneMapped: false });
-  const lampWarmMat = new THREE.MeshBasicMaterial({ color: '#fde68a', toneMapped: false });
-  const lampCyanMat = new THREE.MeshBasicMaterial({ color: '#7dd3fc', toneMapped: false });
+  const lampWarmMat = new THREE.MeshBasicMaterial({ color: '#fef3c7', toneMapped: false });
+  const lampCoolMat = new THREE.MeshBasicMaterial({ color: '#e0f2fe', toneMapped: false });
 
-  // Soft radial light-pool texture projected on wet asphalt beneath every streetlamp
   function makePoolTex(rgb) {
     const pc = document.createElement('canvas');
     pc.width = 128; pc.height = 128;
     const px = pc.getContext('2d');
     const pg = px.createRadialGradient(64, 64, 4, 64, 64, 64);
-    pg.addColorStop(0, `rgba(${rgb}, 0.34)`);
-    pg.addColorStop(0.5, `rgba(${rgb}, 0.12)`);
+    pg.addColorStop(0, `rgba(${rgb}, 0.26)`);
+    pg.addColorStop(0.5, `rgba(${rgb}, 0.09)`);
     pg.addColorStop(1, `rgba(${rgb}, 0.0)`);
     px.fillStyle = pg; px.fillRect(0, 0, 128, 128);
     const t = new THREE.CanvasTexture(pc);
     t.colorSpace = THREE.SRGBColorSpace;
     return t;
   }
-  const warmPoolMat = new THREE.MeshBasicMaterial({ map: makePoolTex('253, 210, 110'), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
-  const cyanPoolMat = new THREE.MeshBasicMaterial({ map: makePoolTex('96, 195, 255'), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+  const warmPoolMat = new THREE.MeshBasicMaterial({ map: makePoolTex('253, 215, 130'), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+  const coolPoolMat = new THREE.MeshBasicMaterial({ map: makePoolTex('140, 210, 255'), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
 
-  // Korean Han River Seongsu Bike Sign Texture
+  // Authentic Korean Han River Bike Path Signpost
   const sgc = document.createElement('canvas');
   sgc.width = 256; sgc.height = 128;
   const sgx = sgc.getContext('2d');
   sgx.fillStyle = '#0c4a6e'; sgx.fillRect(0, 0, 256, 128);
-  sgx.strokeStyle = '#38bdf8'; sgx.lineWidth = 8; sgx.strokeRect(6, 6, 244, 116);
-  sgx.fillStyle = '#ffffff'; sgx.font = '900 32px "Malgun Gothic", sans-serif';
+  sgx.strokeStyle = '#38bdf8'; sgx.lineWidth = 7; sgx.strokeRect(5, 5, 246, 118);
+  sgx.fillStyle = '#ffffff'; sgx.font = '900 30px "Malgun Gothic", sans-serif';
   sgx.textAlign = 'center'; sgx.textBaseline = 'middle';
   sgx.fillText('한강 자전거길', 128, 46);
   sgx.fillStyle = '#fde047'; sgx.font = '800 22px "Malgun Gothic", sans-serif';
-  sgx.fillText('성수 · 잠수교 ➔', 128, 88);
+  sgx.fillText('반포 · 잠수교 ➔', 128, 88);
   const signMat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sgc) });
   signMat.map.colorSpace = THREE.SRGBColorSpace;
 
-  const segSpacing = 8.5;
-  for (let i = 0; i < 12; i++) {
+  const segSpacing = 9.0;
+  for (let i = 0; i < 18; i++) {
     const seg = new THREE.Group();
-    seg.position.x = -25.5 + i * segSpacing;
+    seg.position.x = -76.5 + i * segSpacing;
     const isWarm = (i % 2 === 0);
 
-    // Left & Right Bridge Guardrails
-    [-3.65, 3.65].forEach(zSide => {
-      const topRail = new THREE.Mesh(new THREE.BoxGeometry(segSpacing, 0.08, 0.08), railMat);
-      topRail.position.set(0, 0.92, zSide);
-      const midRail = new THREE.Mesh(new THREE.BoxGeometry(segSpacing, 0.06, 0.06), railMat);
-      midRail.position.set(0, 0.52, zSide);
-      seg.add(topRail, midRail);
-      [-2.1, 2.1].forEach(px => {
-        const post = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.98, 0.08), poleMat);
-        post.position.set(px, 0.49, zSide);
-        const refl = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.14, 0.095), reflRed);
-        refl.position.set(px, 0.72, zSide);
-        seg.add(post, refl);
-      });
+    // Concrete road edge curbs + sleek see-through Han River stainless-cable fence on river side (-Z) & park bollards on right (+Z)
+    [-3.95, 3.95].forEach(zSide => {
+      const curb = new THREE.Mesh(new THREE.BoxGeometry(segSpacing, 0.14, 0.24), curbMat);
+      curb.position.set(0, 0.07, zSide);
+      seg.add(curb);
 
-      // Streetlamp pole + arched boom + glowing LED lamp head + asphalt light pool!
-      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.085, 5.2, 8), poleMat);
-      pole.position.set(0, 2.6, zSide + (zSide < 0 ? -0.22 : 0.22));
-      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 1.35), poleMat);
-      arm.position.set(0, 5.15, zSide + (zSide < 0 ? 0.45 : -0.45));
-      const head = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.08, 0.46), isWarm ? lampWarmMat : lampCyanMat);
-      head.position.set(0, 5.08, zSide + (zSide < 0 ? 0.95 : -0.95));
-      const pool = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 4.4), isWarm ? warmPoolMat : cyanPoolMat);
-      pool.rotation.x = -Math.PI / 2;
-      pool.position.set(0, 0.006, zSide < 0 ? -1.4 : 1.4);
-      seg.add(pole, arm, head, pool);
+      if (zSide < 0) {
+        // River side: sleek slim stainless-steel top tube + 3 thin tension wires so FULL real Han River view shines right through!
+        const topRail = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, segSpacing, 8), steelMat);
+        topRail.rotation.z = Math.PI / 2;
+        topRail.position.set(0, 0.94, zSide);
+        seg.add(topRail);
+        [0.34, 0.54, 0.74].forEach(cy => {
+          const wire = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, segSpacing, 6), cableMat);
+          wire.rotation.z = Math.PI / 2;
+          wire.position.set(0, cy, zSide);
+          seg.add(wire);
+        });
+        [-3.0, 0.0, 3.0].forEach(px => {
+          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.028, 0.96, 8), steelMat);
+          post.position.set(px, 0.48, zSide);
+          const refl = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.09, 0.056), reflRed);
+          refl.position.set(px, 0.78, zSide);
+          seg.add(post, refl);
+        });
+      } else {
+        // Park side: clean low reflector bollards keeping park trees & Seoul apartments unobstructed in 360°!
+        [-2.25, 2.25].forEach(px => {
+          const bol = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.055, 0.68, 10), poleMat);
+          bol.position.set(px, 0.34, zSide + 0.08);
+          const bRef = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.07, 10), isWarm ? lampWarmMat : reflRed);
+          bRef.position.set(px, 0.56, zSide + 0.08);
+          seg.add(bol, bRef);
+        });
+      }
+
+      // Tapered Seoul Cobra-Head LED Streetlamp on alternating sides (clean open skyline!)
+      if ((zSide > 0 && i % 2 === 0) || (zSide < 0 && i % 2 === 1)) {
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.085, 5.4, 10), poleMat);
+        pole.position.set(0, 2.7, zSide + (zSide < 0 ? -0.24 : 0.24));
+        const arm = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.07, 1.45), poleMat);
+        arm.position.set(0, 5.32, zSide + (zSide < 0 ? 0.48 : -0.48));
+        const head = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.07, 0.44), isWarm ? lampWarmMat : lampCoolMat);
+        head.position.set(0, 5.26, zSide + (zSide < 0 ? 1.05 : -1.05));
+        const pool = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 5.2), isWarm ? warmPoolMat : coolPoolMat);
+        pool.rotation.x = -Math.PI / 2;
+        pool.position.set(0, 0.005, zSide < 0 ? -1.1 : 1.1);
+        seg.add(pole, arm, head, pool);
+      }
     });
 
-    // Korean Han River Bike Path Sign every 3 segments on right rail
-    if (i % 3 === 1) {
-      const sPost = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 2.35, 8), poleMat);
-      sPost.position.set(2.4, 1.18, 4.05);
-      const sBoard = new THREE.Mesh(new THREE.PlaneGeometry(1.18, 0.58), signMat);
+    if (i % 4 === 1) {
+      const sPost = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 2.25, 8), poleMat);
+      sPost.position.set(2.4, 1.12, 4.35);
+      const sBoard = new THREE.Mesh(new THREE.PlaneGeometry(1.16, 0.56), signMat);
       sBoard.rotation.y = -Math.PI / 2;
-      sBoard.position.set(2.35, 2.02, 4.05);
+      sBoard.position.set(2.35, 1.96, 4.35);
       seg.add(sPost, sBoard);
     }
 
@@ -1980,22 +1970,22 @@ function buildOutdoorRideWorld() {
     rideRoadSegs.push(seg);
   }
 
-  // 5. Outdoor Crisp Night Ride Lighting (high-contrast midnight Seoul mood, zero milky haze!)
-  const moonDir = new THREE.DirectionalLight('#7dd3fc', 1.25);
-  moonDir.position.set(-4.5, 6.5, -3.0);
-  const cityWarmDir = new THREE.DirectionalLight('#fbbf24', 1.05);
-  cityWarmDir.position.set(5.0, 5.2, 4.5);
-  const rideHemi = new THREE.HemisphereLight('#1e3a8a', '#060913', 0.42);
+  // 4. Crisp Night Street Lighting illuminating the Carbon Bike & Wet Road
+  const moonDir = new THREE.DirectionalLight('#93c5fd', 1.35);
+  moonDir.position.set(-4.5, 6.8, -3.5);
+  const cityWarmDir = new THREE.DirectionalLight('#fde68a', 1.25);
+  cityWarmDir.position.set(5.0, 5.4, 4.5);
+  const rideHemi = new THREE.HemisphereLight('#25468c', '#090e18', 0.55);
   rideWorld.add(moonDir, cityWarmDir, rideHemi);
 
-  // 6. Bike Mounted Red LED Taillight + Cool White Headlight Beam (visible only during ride!)
+  // 5. Bike Mounted Red LED Taillight + Cool White Headlight Beam (visible only during ride!)
   const tailLed = new THREE.Mesh(
     new THREE.BoxGeometry(0.032, 0.055, 0.038),
     new THREE.MeshBasicMaterial({ color: '#ff2424', toneMapped: false })
   );
   tailLed.position.set(-0.265, 0.76, 0);
-  const tailGlow = new THREE.PointLight('#ff2222', 2.4, 2.6, 1.5);
-  tailGlow.position.set(-0.34, 0.72, 0);
+  const tailGlow = new THREE.PointLight('#ff2222', 1.35, 2.2, 1.8);
+  tailGlow.position.set(-0.34, 0.74, 0);
 
   const headLed = new THREE.Mesh(
     new THREE.CylinderGeometry(0.02, 0.02, 0.05, 10),
@@ -2008,16 +1998,16 @@ function buildOutdoorRideWorld() {
   beamCanvas.width = 64; beamCanvas.height = 128;
   const bx2 = beamCanvas.getContext('2d');
   const bg2 = bx2.createLinearGradient(0, 0, 0, 128);
-  bg2.addColorStop(0, 'rgba(224,242,254,0.42)');
-  bg2.addColorStop(0.55, 'rgba(186,230,253,0.12)');
+  bg2.addColorStop(0, 'rgba(224,242,254,0.38)');
+  bg2.addColorStop(0.55, 'rgba(186,230,253,0.11)');
   bg2.addColorStop(1, 'rgba(186,230,253,0.0)');
   bx2.fillStyle = bg2; bx2.fillRect(0, 0, 64, 128);
-  const beamGeo = new THREE.ConeGeometry(0.62, 3.4, 16, 1, true);
-  beamGeo.translate(0, -1.7, 0);
-  beamGeo.rotateZ(Math.PI / 2 - 0.18); // points straight FORWARD (+X) angled gently down onto wet asphalt!
+  const beamGeo = new THREE.ConeGeometry(0.60, 3.3, 16, 1, true);
+  beamGeo.translate(0, -1.65, 0);
+  beamGeo.rotateZ(Math.PI / 2 - 0.18);
   const beamMesh = new THREE.Mesh(beamGeo, new THREE.MeshBasicMaterial({
     map: new THREE.CanvasTexture(beamCanvas),
-    transparent: true, opacity: 0.72, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+    transparent: true, opacity: 0.65, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
   }));
   beamMesh.position.set(0.38, 0.82, 0);
   bikeRideLights.add(tailLed, tailGlow, headLed, beamMesh);
@@ -2171,7 +2161,7 @@ function enhanceMaterials(root) {
       m.polygonOffsetFactor = -2;
       m.side = THREE.DoubleSide;
       m.needsUpdate = true;
-    } else if (mn === 'BrandDecal') {
+    } else if (mn === 'BrandDecal' || mn === 'CorimaDecal') {
       m.transparent = true;
       m.depthWrite = false;
       m.polygonOffset = true;
@@ -2349,7 +2339,15 @@ function rebuild3DBike() {
   activeFrameObj.traverse(n => {
     if (!n.isMesh || !n.material) return;
     n.material = n.material.clone();
-    if (n.material.name === 'FramePaint') {
+    if (n.material.name === 'BTEdgeMonocoque' || n.material.name === 'LookL96Monocoque') {
+      // Preserve bespoke 1:1 sculpted 2K livery map in stock mode; allow custom spray paint override if chosen!
+      if (state.bike.colorId !== 'stock' && cSpec.hex) {
+        n.material = new THREE.MeshPhysicalMaterial({
+          color: new THREE.Color(cSpec.hex),
+          metalness: 0.45, roughness: 0.16, clearcoat: 1.0, clearcoatRoughness: 0.08,
+        });
+      }
+    } else if (n.material.name === 'FramePaint') {
       const phys = new THREE.MeshPhysicalMaterial({
         color: new THREE.Color(paintHex),
         metalness: bSpec.paint.metalness,
@@ -2393,7 +2391,8 @@ function rebuild3DBike() {
   // 3. Handlebar
   if (activeBarObj) bikeRoot.remove(activeBarObj);
   activeBarObj = ASSETS.bars[state.bike.bar].clone(true);
-  activeBarObj.position.set(0.312, 0.848, 0);
+  if (bSpec.shape === 'look_l96') activeBarObj.position.set(0.320, 0.838, 0);
+  else activeBarObj.position.set(0.312, 0.848, 0);
   bikeRoot.add(activeBarObj);
 
   updateChainAndTireVisuals();
@@ -2501,13 +2500,38 @@ function setGarageVisible(show) {
   }
 }
 
+// Preset camera offsets around the riding bike for instant 1-tap switching (all freely 360° draggable!)
+const RIDE_ANGLES = [
+  { name: '3/4 추격',      off: [-2.15, 1.15,  2.35], tgt: [ 0.12, 0.50, 0] },
+  { name: '뒷바퀴 로우캠', off: [-1.75, 0.44,  1.28], tgt: [-0.20, 0.34, 0] },
+  { name: '정면 역주행',   off: [ 2.25, 0.92,  1.55], tgt: [ 0.00, 0.50, 0] },
+  { name: '드론 S자 탑뷰', off: [-2.85, 3.25,  2.65], tgt: [-0.65, 0.25, 0] },
+];
+function applyRidePreset(idx, silent = false) {
+  state.rideAngleIdx = ((idx % RIDE_ANGLES.length) + RIDE_ANGLES.length) % RIDE_ANGLES.length;
+  const p = RIDE_ANGLES[state.rideAngleIdx];
+  const lz = state.laneZ || 0;
+  camera.position.set(p.off[0], p.off[1], lz + p.off[2]);
+  controls.target.set(p.tgt[0], p.tgt[1], lz + p.tgt[2]);
+  controls.update();
+  if (!silent) showToast(`📷 시점: ${p.name} (드래그 360° 자유회전)`);
+}
+// Yield auto-360° orbit smoothly whenever Siwoo drags the screen manually!
+controls.addEventListener('start', () => {
+  if (state.camMode === 'ride' && state.rideAutoOrbit) {
+    state.rideAutoOrbit = false;
+    $('rideAutoOrbitBtn').classList.remove('on');
+  }
+});
+
 function setCamMode(mode) {
   state.camMode = mode;
   document.querySelectorAll('#camModeGroup .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.cam === mode));
   $('joystickZone').classList.toggle('active', mode === 'walk' || mode === 'ride');
   $('rideHud').classList.toggle('active', mode === 'ride');
   $('bottomDock').style.display = (mode === 'walk' || mode === 'ride') ? 'none' : 'flex';
-  controls.enabled = (mode === 'orbit');
+  // Enable FULL 360° free OrbitControls in BOTH 'orbit' AND 'ride' modes!
+  controls.enabled = (mode === 'orbit' || mode === 'ride');
   camGoalPos = null;
   if (mode !== 'orbit') {
     if (wrenchRig) wrenchRig.visible = false;
@@ -2519,29 +2543,43 @@ function setCamMode(mode) {
 
   if (mode === 'orbit') {
     setGarageVisible(true);
+    controls.minDistance = 1.02;
+    controls.maxDistance = 4.6;
+    controls.maxPolarAngle = Math.PI * 0.495;
     bikeRoot.rotation.set(0, 0, 0);
     bikeRoot.position.set(0, 0, 0);
-    state.skidding = false;
+    if (activeBarObj) activeBarObj.rotation.y = 0;
+    state.skidding = false; state.skidHeld = false; state.skidAutoTimer = 0; state.prevRearWorld = null;
+    $('skidBtn').classList.remove('skidding');
     flyCam(1.62, 1.02, 2.75, 0.0, 0.62, 0.0);
   } else if (mode === 'walk') {
     setGarageVisible(true);
     bikeRoot.rotation.set(0, 0, 0);
     bikeRoot.position.set(0, 0, 0);
-    state.skidding = false;
+    if (activeBarObj) activeBarObj.rotation.y = 0;
+    state.skidding = false; state.skidHeld = false; state.skidAutoTimer = 0; state.prevRearWorld = null;
+    $('skidBtn').classList.remove('skidding');
     camera.position.set(1.55, 1.38, 2.65);
     walkYaw = 0.46; walkPitch = -0.14;
     $('joyHint').innerHTML = '🕹️ 조이스틱: 샵 걷기<br>빈 화면 드래그: 둘러보기';
     showToast('🕹️ 조이스틱으로 시우 3D 샵을 자유롭게 걸어보세요!');
   } else if (mode === 'ride') {
     setGarageVisible(false);
+    controls.minDistance = 1.35;
+    controls.maxDistance = 6.8;
+    controls.maxPolarAngle = Math.PI * 0.475;
     bikeRoot.rotation.set(0, 0, 0);
     bikeRoot.position.set(0, 0, 0);
-    camera.position.set(-1.92, 1.12, 2.25);
-    camera.lookAt(0.28, 0.48, -0.08);
-    state.rideSpeed = 14;
-    state.skidding = false;
-    $('joyHint').innerHTML = '⬆️ 위로 밀기: 페달 가속<br>⬅️➡️ 좌우 기울이기';
-    showToast('🌃 한강·성수 밤거리 출격! 위로 밀어 질주하고 🔥스키딩!');
+    state.laneZ = 0;
+    state.rideSpeed = 36;
+    state.skidding = false; state.skidHeld = false; state.skidAutoTimer = 0;
+    state.skidPhase = 0; state.skidElapsed = 0; state.prevRearWorld = null;
+    state.rideAutoOrbit = true;
+    $('rideAutoOrbitBtn').classList.add('on');
+    $('skidBtn').classList.remove('skidding');
+    applyRidePreset(0, true);
+    $('joyHint').innerHTML = '화면 드래그: 360° 시점회전<br>조이스틱: 가속·차선변경';
+    showToast('🌃 한강 야경 360° 출격! 화면 드래그로 360° 보며 🐟물고기 스키딩!');
   }
 }
 
@@ -2566,10 +2604,12 @@ joyBase.addEventListener('pointerdown', e => {
   updateJoy(e.clientX, e.clientY);
 });
 joyBase.addEventListener('pointermove', e => {
+  e.stopPropagation();
   if (e.pointerId !== joyTouchId) return;
   updateJoy(e.clientX, e.clientY);
 });
 const resetJoy = e => {
+  e.stopPropagation();
   if (e.pointerId !== joyTouchId) return;
   joyTouchId = null;
   joyVec.x = 0; joyVec.y = 0;
@@ -2577,6 +2617,8 @@ const resetJoy = e => {
 };
 joyBase.addEventListener('pointerup', resetJoy);
 joyBase.addEventListener('pointercancel', resetJoy);
+$('rideHud').addEventListener('pointerdown', e => e.stopPropagation());
+$('joystickZone').addEventListener('pointerdown', e => e.stopPropagation());
 
 // Right-side drag to look around in Walk Mode
 canvas.addEventListener('pointerdown', e => {
@@ -2592,24 +2634,43 @@ window.addEventListener('pointermove', e => {
 });
 window.addEventListener('pointerup', e => { if (e.pointerId === lookDragId) lookDragId = null; });
 
-// Skid Action in Ride Mode (supports both tap & hold for long tire-smoke whip skids!)
-let skidReleaseTimer = null;
+// Authentic Fishtail ("물고기 스키딩") Trigger: 1-tap = 2.2s multi-whip S-combo, hold = endless fishtailing!
 const startSkid = () => {
   if (state.camMode !== 'ride') return;
-  if (state.rideSpeed < 8) { showToast('⬆️ 먼저 조이스틱을 위로 밀어 속도를 올리세요!'); return; }
-  if (skidReleaseTimer) { clearTimeout(skidReleaseTimer); skidReleaseTimer = null; }
+  if (state.rideSpeed < 16) state.rideSpeed = 42; // instant sprint kick so fishtail skid always feels snappy!
+  state.skidHeld = true;
+  state.skidAutoTimer = 2.2;
+  if (!state.skidding) {
+    state.skidPhase = 0;
+    state.skidElapsed = 0;
+    state.lastWhipHalf = -99;
+    state.prevRearWorld = null;
+  }
   state.skidding = true;
-  SFX.skid();
-  showToast('🔥 픽시 스키딩!! 타이어 연기 폭발!!');
+  $('skidBtn').classList.add('skidding');
+  SFX.fishtailWhip(0);
+  showToast('🐟 물고기 스키딩!! 좌우 휩 S자 스키드마크!!');
 };
 const endSkid = () => {
-  if (!state.skidding) return;
-  skidReleaseTimer = setTimeout(() => { state.skidding = false; }, 320);
+  state.skidHeld = false;
 };
 $('skidBtn').addEventListener('pointerdown', e => { e.stopPropagation(); startSkid(); });
-$('skidBtn').addEventListener('pointerup', endSkid);
+$('skidBtn').addEventListener('pointerup', e => { e.stopPropagation(); endSkid(); });
 $('skidBtn').addEventListener('pointercancel', endSkid);
 $('skidBtn').addEventListener('pointerleave', endSkid);
+
+$('rideAutoOrbitBtn').onclick = (e) => {
+  e.stopPropagation();
+  state.rideAutoOrbit = !state.rideAutoOrbit;
+  $('rideAutoOrbitBtn').classList.toggle('on', state.rideAutoOrbit);
+  showToast(state.rideAutoOrbit ? '🔄 360° 자동 회전 ON' : '✋ 360° 수동 드래그 모드');
+};
+$('rideAngleBtn').onclick = (e) => {
+  e.stopPropagation();
+  state.rideAutoOrbit = false;
+  $('rideAutoOrbitBtn').classList.remove('on');
+  applyRidePreset(state.rideAngleIdx + 1);
+};
 
 // Optional PC Keyboard support in Ride/Walk modes (Arrow/WASD + Spacebar Skid!)
 const keyHeld = {};
@@ -3621,7 +3682,7 @@ $('reportBtn').onclick = () => {
   const mp = s.mathTries ? Math.round(s.mathFirstOk / s.mathTries * 100) : 0;
   const bp = s.borrowTries ? Math.round(s.borrowFirstOk / s.borrowTries * 100) : 0;
   $('reportStats').innerHTML = `
-    <div class="stat-box"><div class="stat-k">보유 드림 픽시</div><div class="stat-v">${save.owned.length} / 20대</div></div>
+    <div class="stat-box"><div class="stat-k">보유 드림 픽시</div><div class="stat-v">${save.owned.length} / ${BIKES.length}대</div></div>
     <div class="stat-box"><div class="stat-k">완성 주문</div><div class="stat-v">${s.totalDone}건</div></div>
     <div class="stat-box"><div class="stat-k">글 읽기 1회 정답률</div><div class="stat-v">${rp}%</div></div>
     <div class="stat-box"><div class="stat-k">거스름돈 1회 정답률</div><div class="stat-v">${mp}%</div></div>
@@ -3675,75 +3736,152 @@ function animate() {
     );
     camera.lookAt(camera.position.clone().add(lookDir));
   } else if (state.camMode === 'ride') {
-    // Outdoor Seoul Night Han River / Seongsu Fixed-Gear Street Ride + Whip-Skid Smoke Physics!
+    // 360° Photorealistic Seoul Han River Ride + Realistic Fishtail ("물고기 스키딩") Physics!
     const keyAccel = (keyHeld['ArrowUp'] || keyHeld['KeyW']) ? 1 : 0;
+    const keyBrake = (keyHeld['ArrowDown'] || keyHeld['KeyS']) ? 1 : 0;
     const keySteer = ((keyHeld['ArrowRight'] || keyHeld['KeyD']) ? 1 : 0) - ((keyHeld['ArrowLeft'] || keyHeld['KeyA']) ? 1 : 0);
-    const accel = Math.max(0, -joyVec.y, keyAccel);
+    const joyUp = Math.max(0, -joyVec.y, keyAccel);
+    const joyDown = Math.max(0, joyVec.y, keyBrake);
     const steer = Math.max(-1, Math.min(1, joyVec.x + keySteer));
 
-    if (state.skidding) {
-      state.rideSpeed = (location.hash === '#qa-ride') ? 46 : Math.max(0, state.rideSpeed - 28 * dt);
-      bikeRoot.rotation.y = THREE.MathUtils.lerp(bikeRoot.rotation.y, 0.44, 0.16);
-      bikeRoot.rotation.x = THREE.MathUtils.lerp(bikeRoot.rotation.x, -0.22, 0.16);
+    const isRideQA = (location.hash === '#qa-ride' || location.hash === '#qa-ride-360');
+    if (state.skidAutoTimer > 0 && !state.skidHeld && !isRideQA) {
+      state.skidAutoTimer = Math.max(0, state.skidAutoTimer - dt);
+    }
+    const skidActive = (state.skidHeld || state.skidAutoTimer > 0 || isRideQA) && state.rideSpeed > 7;
+    state.skidding = skidActive;
+    $('skidBtn').classList.toggle('skidding', skidActive);
+
+    const prevLaneZ = state.laneZ;
+    if (skidActive) {
+      state.skidElapsed += dt;
+      // Gently decelerate during real skid (keep speed floor ~24 km/h on 1-tap auto combo so S-whips shine!)
+      state.rideSpeed = isRideQA ? 48 : Math.max(state.skidHeld ? 10 : 24, state.rideSpeed - 11.5 * dt);
+      state.skidPhase += dt * (6.8 + state.rideSpeed * 0.075);
+
+      // Authentic Pro-Rider Fishtail Whip Wave (fast whip across center, crisp hold at each left/right tail peak!)
+      const env = Math.min(1.0, state.skidElapsed / 0.16);
+      const wave = Math.sin(state.skidPhase) + 0.18 * Math.sin(3.0 * state.skidPhase);
+      const maxYaw = (0.48 + Math.min(0.14, state.rideSpeed * 0.0025)) * env;
+      const targetYaw = wave * maxYaw + steer * 0.18;
+
+      // Rhythmic rubber screech pulse on EVERY left/right fish-tail whip reversal!
+      const curHalf = Math.floor((state.skidPhase + Math.PI * 0.5) / Math.PI);
+      if (curHalf !== state.lastWhipHalf && !isRideQA) {
+        state.lastWhipHalf = curHalf;
+        SFX.fishtailWhip(curHalf & 1);
+      }
+
+      // TRUE FRONT-AXLE PIVOT: Front wheel (+0.50) tracks straight forward while rear tire (-0.485) whips ±0.56m side-to-side!
+      bikeRoot.rotation.y = THREE.MathUtils.lerp(bikeRoot.rotation.y, targetYaw, 0.28);
+      const yawNow = bikeRoot.rotation.y;
+      state.laneZ = Math.max(-1.85, Math.min(1.85, state.laneZ + steer * 1.45 * dt));
+      bikeRoot.position.x = 0.50 * (1.0 - Math.cos(yawNow));
+      bikeRoot.position.z = state.laneZ + 0.50 * Math.sin(yawNow);
+
+      // Opposite rider counter-lean + weight-forward nose dip + asphalt tire chatter!
+      bikeRoot.rotation.x = THREE.MathUtils.lerp(bikeRoot.rotation.x, -yawNow * 0.50 + Math.sin(t * 48) * 0.011, 0.26);
+      bikeRoot.rotation.z = THREE.MathUtils.lerp(bikeRoot.rotation.z, -0.052, 0.20);
+      // Handlebar counter-steer into each tail whip!
+      if (activeBarObj) activeBarObj.rotation.y = THREE.MathUtils.lerp(activeBarObj.rotation.y, -yawNow * 0.52, 0.30);
     } else {
-      const targetSpd = accel > 0.05 ? (accel * 58) : Math.max(0, state.rideSpeed * 0.985);
-      state.rideSpeed = THREE.MathUtils.lerp(state.rideSpeed, targetSpd, accel > 0.05 ? 0.07 : 0.04);
+      state.prevRearWorld = null;
+      // Smooth auto-cruise (36 km/h) so Siwoo can spin 360° with 1 hand; joystick UP sprints to 62 km/h, DOWN brakes!
+      const targetSpd = joyDown > 0.1 ? Math.max(0, 36 * (1 - joyDown)) : (joyUp > 0.08 ? (36 + joyUp * 26) : 36);
+      state.rideSpeed = THREE.MathUtils.lerp(state.rideSpeed, targetSpd, 0.06);
+      state.laneZ = Math.max(-2.1, Math.min(2.1, state.laneZ + steer * 2.2 * dt));
       state.rideLean = THREE.MathUtils.lerp(state.rideLean, steer * 0.24, 0.12);
       bikeRoot.rotation.x = state.rideLean;
-      bikeRoot.rotation.y = THREE.MathUtils.lerp(bikeRoot.rotation.y, -steer * 0.16, 0.1);
-      bikeRoot.position.z = THREE.MathUtils.lerp(bikeRoot.position.z, Math.max(-2.1, Math.min(2.1, bikeRoot.position.z + steer * 2.2 * dt)), 0.15);
+      bikeRoot.rotation.y = THREE.MathUtils.lerp(bikeRoot.rotation.y, -steer * 0.15, 0.12);
+      bikeRoot.rotation.z = THREE.MathUtils.lerp(bikeRoot.rotation.z, 0, 0.12);
+      bikeRoot.position.x = THREE.MathUtils.lerp(bikeRoot.position.x, 0, 0.15);
+      bikeRoot.position.z = THREE.MathUtils.lerp(bikeRoot.position.z, state.laneZ, 0.16);
+      if (activeBarObj) activeBarObj.rotation.y = THREE.MathUtils.lerp(activeBarObj.rotation.y, -steer * 0.18, 0.15);
     }
 
     const metersPerSec = state.rideSpeed / 3.6;
     const dxRoad = metersPerSec * dt;
-    // Scroll wet asphalt road texture 1:1 with wheel speed!
-    if (rideRoadTex) rideRoadTex.offset.x += dxRoad * (18 / 110);
-    // Scroll passing streetlamps, Han River bridge guardrails & signs!
+    // Scroll real photo-scanned Korean Han River wet asphalt 1:1 with true wheel speed (28 repeats over 176m)!
+    if (rideRoadTex) rideRoadTex.offset.x += dxRoad * (28 / 176);
+    // Wrap 18 roadside modules seamlessly across full 360° (-81m .. +81m)!
     for (let i = 0; i < rideRoadSegs.length; i++) {
       const seg = rideRoadSegs[i];
       seg.position.x -= dxRoad;
-      if (seg.position.x < -30) seg.position.x += 12 * 8.5;
+      if (seg.position.x < -81) seg.position.x += 18 * 9.0;
     }
-    // Scroll & fade rubber skid marks on wet asphalt
+    // Scroll & fade connected S-wave rubber skid ribbon on wet asphalt!
     for (let i = skidMarks.length - 1; i >= 0; i--) {
       const sm = skidMarks[i];
       sm.mesh.position.x -= dxRoad;
       sm.age += dt;
-      if (sm.age > 2.4 || sm.mesh.position.x < -25) {
+      if (sm.age > 3.8 || sm.mesh.position.x < -38) {
         rideWorld.remove(sm.mesh);
         skidMarks.splice(i, 1);
       }
     }
-    // Spawn billowing white tire smoke + dark asphalt rubber skid strips during fixie skid!
-    if (state.skidding && state.rideSpeed > 4) {
-      const rearContact = new THREE.Vector3(-0.46, 0.09, bikeRoot.position.z + 0.14);
-      if (Math.random() < 0.85) {
-        emit3DParticles(rearContact, '#f1f5f9', 2, 0.45, -0.55, 0.95, 'smoke');
+
+    // Carve CONTINUOUS CONNECTED S-WAVE RUBBER SKID RIBBON + ALTERNATING LATERAL TIRE SMOKE during 물고기 스키딩!
+    if (skidActive && state.rideSpeed > 5) {
+      const yawNow = bikeRoot.rotation.y;
+      const rearX = bikeRoot.position.x - 0.485 * Math.cos(yawNow);
+      const rearZ = bikeRoot.position.z + 0.485 * Math.sin(yawNow);
+
+      if (state.prevRearWorld) {
+        state.prevRearWorld.x -= dxRoad;
+        const sdx = rearX - state.prevRearWorld.x;
+        const sdz = rearZ - state.prevRearWorld.z;
+        const segLen = Math.hypot(sdx, sdz);
+        if (segLen > 0.045) {
+          const sm = new THREE.Mesh(skidMarkGeo, skidMarkMat);
+          sm.rotation.x = -Math.PI / 2;
+          sm.rotation.z = Math.atan2(-sdz, sdx);
+          sm.scale.x = segLen + 0.055;
+          sm.position.set((rearX + state.prevRearWorld.x) * 0.5, 0.011, (rearZ + state.prevRearWorld.z) * 0.5);
+          rideWorld.add(sm);
+          skidMarks.push({ mesh: sm, age: 0 });
+          if (skidMarks.length > 130) {
+            const old = skidMarks.shift();
+            rideWorld.remove(old.mesh);
+          }
+          state.prevRearWorld.set(rearX, 0, rearZ);
+        }
+      } else {
+        state.prevRearWorld = new THREE.Vector3(rearX, 0, rearZ);
       }
-      if (skidMarks.length < 44 && Math.random() < 0.75) {
-        const sm = new THREE.Mesh(skidMarkGeo, skidMarkMat);
-        sm.rotation.x = -Math.PI / 2;
-        sm.rotation.z = bikeRoot.rotation.y * 0.5;
-        sm.position.set(-0.46, 0.011, bikeRoot.position.z + 0.14);
-        rideWorld.add(sm);
-        skidMarks.push({ mesh: sm, age: 0 });
+
+      // Billowing white tire smoke whipping laterally outward at each fish-tail swing!
+      if (Math.random() < 0.92) {
+        const smokePos = new THREE.Vector3(rearX, 0.075, rearZ);
+        emit3DParticles(smokePos, '#f1f5f9', 2, 0.42, -0.52, 0.95, 'smoke');
+        const lastP = fxParticles[fxParticles.length - 1];
+        if (lastP) lastP.vel.z += -Math.cos(state.skidPhase) * 1.35;
       }
     }
 
-    const omega = (metersPerSec / 3.6) / 0.34 * dt;
+    // Physical wheel rotation: Front spins freely; Rear wheel & crankset LOCK DEAD STILL (with micro tire chatter!) during skid!
+    const omega = (metersPerSec / 0.34) * dt;
     if (activeFWObj) activeFWObj.rotation.z -= omega;
-    if (activeRWObj && !state.skidding) activeRWObj.rotation.z -= omega;
-    if (crankObj && !state.skidding) crankObj.rotation.z -= omega * (17 / 48);
+    if (skidActive) {
+      if (activeRWObj) activeRWObj.rotation.z += Math.sin(t * 55) * 0.008;
+    } else {
+      if (activeRWObj) activeRWObj.rotation.z -= omega;
+      if (crankObj) crankObj.rotation.z -= omega * (17 / 48);
+    }
     $('speedNum').textContent = Math.round(state.rideSpeed);
 
-    // Cinematic 3/4 GTA street-chase camera so FULL bike, both wheels, headlight beam, skid smoke & Han River shine!
-    const camTargetPos = new THREE.Vector3(
-      -1.92 - (state.rideSpeed / 58) * 0.18,
-      1.12 + Math.sin(t * 7) * 0.012,
-      bikeRoot.position.z + 2.25 + steer * 0.35
-    );
-    camera.position.lerp(camTargetPos, 0.09);
-    camera.lookAt(0.28, 0.48, bikeRoot.position.z * 0.8 - 0.08);
+    // 360° Free Orbit Camera Tracking (follows lane changes cleanly WITHOUT fighting manual 360° drag!)
+    const dLaneZ = state.laneZ - prevLaneZ;
+    if (Math.abs(dLaneZ) > 0.0001) {
+      camera.position.z += dLaneZ;
+      controls.target.z += dLaneZ;
+    }
+    if (state.rideAutoOrbit && !isRideQA) {
+      // Smooth 360° cinematic orbital sweep around the riding bike until Siwoo touches/drags manually!
+      const off = camera.position.clone().sub(controls.target);
+      off.applyAxisAngle(new THREE.Vector3(0, 1, 0), 0.38 * dt);
+      camera.position.copy(controls.target).add(off);
+    }
+    controls.update();
   }
 
   // Free wheel spin inertia + True Fixed-Gear Crankset Lockstep!
@@ -3977,23 +4115,83 @@ function applyQAHook() {
     controls.target.set(0.04, 0.56, 0.04);
     controls.update();
     camGoalPos = null;
+  } else if (location.hash === '#qa-bt') {
+    save.cash = 15000;
+    save.owned = ['unknown_lv1', 'bt_edge', 'look_l96', 'cervelo_t4'];
+    rebuildWallShowcase();
+    renderHud();
+    openShowcaseBike(BIKE_BY_ID.bt_edge, true);
+    camera.position.set(1.38, 0.94, 2.38);
+    controls.target.set(0.0, 0.56, 0.0);
+    controls.update();
+    camGoalPos = null;
+  } else if (location.hash === '#qa-l96') {
+    save.cash = 15000;
+    save.owned = ['unknown_lv1', 'bt_edge', 'look_l96', 'cervelo_t4'];
+    rebuildWallShowcase();
+    renderHud();
+    openShowcaseBike(BIKE_BY_ID.look_l96, true);
+    camera.position.set(1.38, 0.94, 2.38);
+    controls.target.set(0.0, 0.56, 0.0);
+    controls.update();
+    camGoalPos = null;
   } else if (location.hash === '#qa-ride') {
-    openShowcaseBike(BIKE_BY_ID.cervelo_t4, true);
+    openShowcaseBike(BIKE_BY_ID.bt_edge, true);
     setCamMode('ride');
-    state.rideSpeed = 46;
-    state.skidding = true;
-    bikeRoot.rotation.y = 0.42;
-    bikeRoot.rotation.x = -0.20;
-    for (let k = 0; k < 14; k++) {
+    state.rideAutoOrbit = false;
+    state.rideSpeed = 48;
+    state.skidding = true; state.skidHeld = true; state.skidElapsed = 0.8; state.skidPhase = 1.42;
+    const yawNow = 0.52;
+    bikeRoot.rotation.set(-0.26, yawNow, -0.05);
+    bikeRoot.position.set(0.50 * (1 - Math.cos(yawNow)), 0, 0.50 * Math.sin(yawNow));
+    // Pre-lay bold S-wave fishtail skid ribbon behind rear wheel on real wet Han River asphalt!
+    let prevX = bikeRoot.position.x - 0.485 * Math.cos(yawNow);
+    let prevZ = bikeRoot.position.z + 0.485 * Math.sin(yawNow);
+    for (let k = 1; k <= 34; k++) {
+      const nx = prevX - 0.24;
+      const nz = Math.sin(1.42 - k * 0.26) * 0.54;
+      const dx = prevX - nx, dz = prevZ - nz;
       const sm = new THREE.Mesh(skidMarkGeo, skidMarkMat);
       sm.rotation.x = -Math.PI / 2;
-      sm.position.set(-0.46 - k * 0.34, 0.011, 0.14);
+      sm.rotation.z = Math.atan2(-dz, dx);
+      sm.scale.x = Math.hypot(dx, dz) + 0.06;
+      sm.position.set((prevX + nx) * 0.5, 0.011, (prevZ + nz) * 0.5);
       rideWorld.add(sm);
       skidMarks.push({ mesh: sm, age: 0 });
+      prevX = nx; prevZ = nz;
     }
-    emit3DParticles(new THREE.Vector3(-0.46, 0.10, 0.16), '#f1f5f9', 16, 0.42, -0.22, 4.0, 'smoke');
-    camera.position.set(-1.92, 1.12, 2.25);
-    camera.lookAt(0.28, 0.48, -0.08);
+    emit3DParticles(new THREE.Vector3(-0.46, 0.12, 0.48), '#f1f5f9', 14, 0.48, -0.25, 3.0, 'smoke');
+    camera.position.set(-2.35, 1.28, 2.55);
+    controls.target.set(-0.18, 0.48, -0.05);
+    controls.update();
+  } else if (location.hash === '#qa-ride-360') {
+    openShowcaseBike(BIKE_BY_ID.look_l96, true);
+    setCamMode('ride');
+    state.rideAutoOrbit = false;
+    state.rideSpeed = 48;
+    state.skidding = true; state.skidHeld = true; state.skidElapsed = 0.8; state.skidPhase = 1.42;
+    const yawNow = 0.50;
+    bikeRoot.rotation.set(-0.24, yawNow, -0.05);
+    bikeRoot.position.set(0.50 * (1 - Math.cos(yawNow)), 0, 0.50 * Math.sin(yawNow));
+    let prevX = bikeRoot.position.x - 0.485 * Math.cos(yawNow);
+    let prevZ = bikeRoot.position.z + 0.485 * Math.sin(yawNow);
+    for (let k = 1; k <= 34; k++) {
+      const nx = prevX - 0.24;
+      const nz = Math.sin(1.42 - k * 0.26) * 0.54;
+      const dx = prevX - nx, dz = prevZ - nz;
+      const sm = new THREE.Mesh(skidMarkGeo, skidMarkMat);
+      sm.rotation.x = -Math.PI / 2;
+      sm.rotation.z = Math.atan2(-dz, dx);
+      sm.scale.x = Math.hypot(dx, dz) + 0.06;
+      sm.position.set((prevX + nx) * 0.5, 0.011, (prevZ + nz) * 0.5);
+      rideWorld.add(sm);
+      skidMarks.push({ mesh: sm, age: 0 });
+      prevX = nx; prevZ = nz;
+    }
+    // 360° Front-Right angle looking across the LOOK L96 + CORIMA + S-wave skid + Hangang Park night trees!
+    camera.position.set(2.35, 1.08, -2.15);
+    controls.target.set(-0.15, 0.50, 0.10);
+    controls.update();
   } else if (location.hash === '#qa-pay') {
     state.order = {
       custIdx: 1,
