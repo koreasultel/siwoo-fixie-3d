@@ -818,12 +818,31 @@
     padding: 5px 6px 6px;
     gap: 2px;
   }
+  .part-card.wheel-card {
+    min-width: 82px;
+    padding: 5px 6px 6px;
+    gap: 2px;
+  }
   .frame-thumb {
     width: 78px;
     height: 46px;
     object-fit: contain;
     display: block;
     filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.72));
+  }
+  .wheel-thumb {
+    width: 46px;
+    height: 46px;
+    object-fit: contain;
+    display: block;
+    filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.78));
+  }
+  .bar-thumb {
+    width: 72px;
+    height: 46px;
+    object-fit: contain;
+    display: block;
+    filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.75));
   }
   .bi-thumb {
     width: 100%;
@@ -1304,6 +1323,7 @@ const SFX = {
   wrench() { tone(1200, 0.04, 'square', 0.08, 760); setTimeout(() => tone(1620, 0.05, 'triangle', 0.11, 1180), 50); },
   pump()   { noise(0.16, 2200, 0.2); tone(200, 0.13, 'sine', 0.09, 360); },
   scrub()  { noise(0.08, 3200, 0.13); tone(1450 + Math.random()*350, 0.04, 'sine', 0.05); },
+  paint()  { noise(0.46, 3300, 0.16); noise(0.42, 1450, 0.09); tone(210, 0.28, 'sine', 0.04, 155); },
   skid()   { noise(0.32, 1650, 0.22); tone(920, 0.26, 'sawtooth', 0.05, 580); },
   drawer() { noise(0.11, 900, 0.15); setTimeout(() => tone(1320, 0.2, 'sine', 0.14, 1760), 70); },
   bell()   { tone(1174, 0.22, 'sine', 0.11); setTimeout(() => tone(1567, 0.34, 'sine', 0.10), 110); },
@@ -1318,7 +1338,7 @@ const SAVE_KEY = 'siwoo_fixie_3d_v1';
 let save = {
   day: 1, servedToday: 0, cash: 0, level: 1,
   owned: ['unknown_lv1'],
-  stats: { totalDone: 0, readTries: 0, readFirstOk: 0, mathTries: 0, mathFirstOk: 0, mathMisses: [] }
+  stats: { totalDone: 0, readTries: 0, readFirstOk: 0, mathTries: 0, mathFirstOk: 0, borrowTries: 0, borrowFirstOk: 0, mathMisses: [] }
 };
 try {
   const raw = localStorage.getItem(SAVE_KEY);
@@ -1361,7 +1381,7 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color('#07090d');
 scene.fog = new THREE.FogExp2('#07090d', 0.036);
 
-const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.08, 40);
+const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.08, 110);
 camera.position.set(1.62, 1.02, 2.75);
 
 // Real Photographed 1K 32-bit Garage HDRI (Poly Haven CC0 auto_service) for Authentic Automotive Reflections!
@@ -1476,6 +1496,72 @@ scene.add(neonLight);
 const streetRim = new THREE.DirectionalLight('#4f9cff', 1.45);
 streetRim.position.set(-5.0, 1.6, -0.35);
 scene.add(streetRim);
+
+// Subtle POS Counter Accent Lights (balanced so matte-black POS hardware & walnut wood look crisp, zero blowout!)
+const posWarmLight = new THREE.PointLight('#ffe6c7', 1.15, 4.5, 1.6);
+posWarmLight.position.set(1.95, 2.35, 0.85);
+scene.add(posWarmLight);
+const posScreenGlow = new THREE.PointLight('#38bdf8', 0.65, 2.6, 1.8);
+posScreenGlow.position.set(2.35, 1.42, 1.02);
+scene.add(posScreenGlow);
+
+// Live 3D POS Monitor Display Canvas (mapped upright onto real 3D POS counter monitor!)
+const posCanvas = document.createElement('canvas');
+posCanvas.width = 512; posCanvas.height = 320;
+const posCtx = posCanvas.getContext('2d');
+const posDisplayTex = new THREE.CanvasTexture(posCanvas);
+posDisplayTex.colorSpace = THREE.SRGBColorSpace;
+posDisplayTex.flipY = false;
+function update3DPosScreen(mode = 'idle', total = 0, paid = 0, given = 0) {
+  const c = posCtx;
+  c.fillStyle = '#071324';
+  c.fillRect(0, 0, 512, 320);
+  // Header bar
+  c.fillStyle = mode === 'ok' ? '#15803d' : '#1d4ed8';
+  c.fillRect(0, 0, 512, 54);
+  c.fillStyle = '#ffffff';
+  c.font = '900 24px "Malgun Gothic", sans-serif';
+  c.textAlign = 'left'; c.textBaseline = 'middle';
+  c.fillText('SIWOO FIXIE POS', 22, 28);
+  c.font = '800 18px "Malgun Gothic", sans-serif';
+  c.textAlign = 'right';
+  c.fillStyle = '#fde047';
+  c.fillText(`DAY ${save.day}`, 490, 28);
+
+  if (mode === 'ok') {
+    c.textAlign = 'center';
+    c.fillStyle = '#4ade80';
+    c.font = '900 44px "Malgun Gothic", sans-serif';
+    c.fillText('결제 완료!', 256, 158);
+    c.fillStyle = '#e2e8f0';
+    c.font = '800 24px "Malgun Gothic", sans-serif';
+    c.fillText('거스름돈 정확해요! 👍', 256, 224);
+  } else if (mode === 'pay') {
+    const drawRow = (y, lbl, val, col) => {
+      c.fillStyle = 'rgba(255,255,255,0.07)';
+      c.fillRect(22, y, 468, 62);
+      c.textAlign = 'left'; c.fillStyle = '#94a3b8';
+      c.font = '800 22px "Malgun Gothic", sans-serif';
+      c.fillText(lbl, 38, y + 32);
+      c.textAlign = 'right'; c.fillStyle = col;
+      c.font = '900 32px "Malgun Gothic", sans-serif';
+      c.fillText(val, 474, y + 32);
+    };
+    drawRow(72,  '청구 금액', `${total.toLocaleString()}원`, '#ffffff');
+    drawRow(146, '받은 돈',   `${paid.toLocaleString()}원`,  '#38bdf8');
+    drawRow(220, '거스름돈',  given > 0 ? `${given.toLocaleString()}원` : '? 원', '#fde047');
+  } else {
+    c.textAlign = 'center';
+    c.fillStyle = '#38bdf8';
+    c.font = '900 30px "Malgun Gothic", sans-serif';
+    c.fillText('시우 픽시 튜닝 샵', 256, 145);
+    c.fillStyle = '#94a3b8';
+    c.font = '700 20px "Malgun Gothic", sans-serif';
+    c.fillText('조립 완료 후 계산대로 이동합니다', 256, 200);
+  }
+  posDisplayTex.needsUpdate = true;
+}
+update3DPosScreen('idle');
 
 // --- REAL CYCLES-BAKED GARAGE + LIVE GLOSSY FLOOR REFLECTION + NIGHT STREET ---
 const FLOOR_Y = -0.09;
@@ -1623,7 +1709,7 @@ const loader = new GLTFLoader();
 const ASSETS = {
   frames: {}, wheels: {}, bars: {},
   crankset: null, chain: null, turntable: null, roomBaked: null, propsReal: null,
-  handWrench: null, handSpray: null, handsPump: null,
+  handWrench: null, handSpray: null, handsPump: null, handPaint: null,
 };
 
 const loadQueue = [
@@ -1638,38 +1724,357 @@ const loadQueue = [
   { type: 'single', k: 'handWrench', url: 'assets/models/hand_wrench.glb' },
   { type: 'single', k: 'handSpray',  url: 'assets/models/hand_spray.glb' },
   { type: 'single', k: 'handsPump',  url: 'assets/models/hands_pump.glb' },
+  { type: 'single', k: 'handPaint',  url: 'assets/models/hand_paintgun.glb' },
 ];
 
-// Active 3D Bike Root on Turntable
+// Active 3D Bike Root on Turntable / Road
 const bikeRoot = new THREE.Group();
 scene.add(bikeRoot);
 
 const wallRackGroup = new THREE.Group();
 scene.add(wallRackGroup);
 
-// 3D Particle Effects Pool (Tiny Hot Sparks for Wrench + Translucent Aerosol Mist for Spray + White Air Puff for Pump!)
+const spareWheelsGroup = new THREE.Group();
+scene.add(spareWheelsGroup);
+
+// Outdoor Seoul Night Han River / Seongsu Bike Road World (shown in 'ride' mode!)
+const rideWorld = new THREE.Group();
+rideWorld.visible = false;
+scene.add(rideWorld);
+
+const bikeRideLights = new THREE.Group();
+bikeRideLights.visible = false;
+bikeRoot.add(bikeRideLights);
+
+let rideRoadTex = null;
+const rideRoadSegs = [];
+const skidMarks = [];
+const skidMarkGeo = new THREE.PlaneGeometry(0.42, 0.068);
+const skidMarkMat = new THREE.MeshBasicMaterial({ color: '#05070a', transparent: true, opacity: 0.72, depthWrite: false });
+
+function buildOutdoorRideWorld() {
+  // 1. Wet Seoul Night Asphalt Bicycle Path Texture (deep midnight contrast, repeats cleanly along +X)
+  const rc = document.createElement('canvas');
+  rc.width = 512; rc.height = 512;
+  const rx = rc.getContext('2d');
+  rx.fillStyle = '#0c1018';
+  rx.fillRect(0, 0, 512, 512);
+  // Subtle Han River dark burgundy-red bike path shoulders (top & bottom edges = z = ±3.2m)
+  rx.fillStyle = '#1b1118';
+  rx.fillRect(0, 0, 512, 68);
+  rx.fillRect(0, 444, 512, 68);
+  // Asphalt mineral grain speckles
+  for (let i = 0; i < 4200; i++) {
+    const gx = Math.random() * 512, gy = Math.random() * 512;
+    const br = 12 + Math.floor(Math.random() * 20);
+    rx.fillStyle = `rgba(${br},${br + 3},${br + 9},0.35)`;
+    rx.fillRect(gx, gy, 2, 2);
+  }
+  // Subtle wet road longitudinal tire sheen
+  rx.fillStyle = 'rgba(125, 195, 255, 0.045)';
+  rx.fillRect(0, 145, 512, 52);
+  rx.fillRect(0, 315, 512, 52);
+  // Crisp white outer lane boundary lines
+  rx.fillStyle = 'rgba(226, 232, 240, 0.85)';
+  rx.fillRect(0, 74, 512, 10);
+  rx.fillRect(0, 428, 512, 10);
+  // Crisp dashed warm yellow-amber center line
+  rx.fillStyle = '#facc15';
+  rx.fillRect(40, 251, 210, 11);
+  // Painted white forward bike-lane chevrons pointing +X
+  rx.strokeStyle = 'rgba(226, 232, 240, 0.34)';
+  rx.lineWidth = 7;
+  rx.beginPath();
+  rx.moveTo(295, 146); rx.lineTo(328, 172); rx.lineTo(295, 198);
+  rx.moveTo(326, 146); rx.lineTo(359, 172); rx.lineTo(326, 198);
+  rx.stroke();
+
+  rideRoadTex = new THREE.CanvasTexture(rc);
+  rideRoadTex.colorSpace = THREE.SRGBColorSpace;
+  rideRoadTex.wrapS = rideRoadTex.wrapT = THREE.RepeatWrapping;
+  rideRoadTex.repeat.set(18, 1);
+  rideRoadTex.anisotropy = 8;
+
+  const roadMesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(110, 7.6),
+    new THREE.MeshStandardMaterial({ map: rideRoadTex, roughness: 0.28, metalness: 0.14 })
+  );
+  roadMesh.rotation.x = -Math.PI / 2;
+  roadMesh.position.set(18, 0.0, 0);
+  roadMesh.receiveShadow = true;
+  rideWorld.add(roadMesh);
+
+  // Dark paved riverside embankments outside guardrails
+  const bankMat = new THREE.MeshStandardMaterial({ color: '#0b101a', roughness: 0.85, metalness: 0.05 });
+  const bankL = new THREE.Mesh(new THREE.PlaneGeometry(120, 6.0), bankMat);
+  bankL.rotation.x = -Math.PI / 2; bankL.position.set(18, -0.04, -6.8);
+  const bankR = new THREE.Mesh(new THREE.PlaneGeometry(120, 18.0), bankMat);
+  bankR.rotation.x = -Math.PI / 2; bankR.position.set(18, -0.04, 12.8);
+  rideWorld.add(bankL, bankR);
+
+  // 2. Shimmering Han River Night Water Surface on Left (z = -24)
+  const wc = document.createElement('canvas');
+  wc.width = 512; wc.height = 256;
+  const wx = wc.getContext('2d');
+  const wg = wx.createLinearGradient(0, 0, 0, 256);
+  wg.addColorStop(0, '#040814'); wg.addColorStop(0.55, '#081529'); wg.addColorStop(1, '#0c1c36');
+  wx.fillStyle = wg; wx.fillRect(0, 0, 512, 256);
+  for (let i = 0; i < 240; i++) {
+    const x = Math.random() * 512, y = Math.random() * 256;
+    const cols = ['rgba(56,189,248,0.22)', 'rgba(251,191,36,0.22)', 'rgba(248,113,113,0.16)', 'rgba(255,255,255,0.14)'];
+    wx.fillStyle = cols[i % cols.length];
+    wx.fillRect(x, y, 12 + Math.random() * 34, 2);
+  }
+  const waterTex = new THREE.CanvasTexture(wc);
+  waterTex.colorSpace = THREE.SRGBColorSpace;
+  waterTex.wrapS = waterTex.wrapT = THREE.RepeatWrapping;
+  waterTex.repeat.set(6, 2);
+  const riverMesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(130, 32),
+    new THREE.MeshBasicMaterial({ map: waterTex })
+  );
+  riverMesh.rotation.x = -Math.PI / 2;
+  riverMesh.position.set(18, -0.25, -25.5);
+  rideWorld.add(riverMesh);
+
+  // 3. Distant Seoul Night Skyline + Glowing Han River Bridge Silhouette Backdrop
+  const sc = document.createElement('canvas');
+  sc.width = 1024; sc.height = 320;
+  const sx = sc.getContext('2d');
+  const sg = sx.createLinearGradient(0, 0, 0, 320);
+  sg.addColorStop(0, '#040712'); sg.addColorStop(0.62, '#0a142c'); sg.addColorStop(1, '#121d3b');
+  sx.fillStyle = sg; sx.fillRect(0, 0, 1024, 320);
+  // Subtle night stars
+  for (let i = 0; i < 85; i++) {
+    sx.fillStyle = `rgba(226,232,240,${0.25 + Math.random() * 0.55})`;
+    sx.fillRect(Math.random() * 1024, Math.random() * 130, 1.5, 1.5);
+  }
+  // Distant Seoul apartments & towers
+  let bx = 0;
+  while (bx < 1024) {
+    const bw = 22 + Math.floor(Math.random() * 38);
+    const bh = 55 + Math.floor(Math.random() * 125);
+    sx.fillStyle = '#070c18';
+    sx.fillRect(bx, 320 - bh, bw - 3, bh);
+    for (let wy = 320 - bh + 10; wy < 306; wy += 10) {
+      for (let wx2 = bx + 5; wx2 < bx + bw - 9; wx2 += 8) {
+        if (Math.random() < 0.36) {
+          sx.fillStyle = Math.random() < 0.7 ? 'rgba(253,224,71,0.72)' : 'rgba(125,211,252,0.72)';
+          sx.fillRect(wx2, wy, 3.5, 4.5);
+        }
+      }
+    }
+    bx += bw;
+  }
+  // Glowing Han River cable-stayed bridge arch silhouette
+  sx.strokeStyle = 'rgba(56, 189, 248, 0.52)';
+  sx.lineWidth = 3;
+  sx.beginPath(); sx.moveTo(0, 275); sx.lineTo(1024, 275); sx.stroke();
+  [260, 720].forEach(px => {
+    sx.strokeStyle = 'rgba(248, 250, 252, 0.65)';
+    sx.lineWidth = 5;
+    sx.beginPath(); sx.moveTo(px - 18, 290); sx.lineTo(px, 125); sx.lineTo(px + 18, 290); sx.stroke();
+    sx.strokeStyle = 'rgba(56, 189, 248, 0.34)';
+    sx.lineWidth = 1.4;
+    for (let k = 1; k <= 7; k++) {
+      sx.beginPath(); sx.moveTo(px, 132 + k * 8); sx.lineTo(px - k * 24, 275); sx.stroke();
+      sx.beginPath(); sx.moveTo(px, 132 + k * 8); sx.lineTo(px + k * 24, 275); sx.stroke();
+    }
+  });
+  const skyTex = new THREE.CanvasTexture(sc);
+  skyTex.colorSpace = THREE.SRGBColorSpace;
+  const skyMat = new THREE.MeshBasicMaterial({ map: skyTex, fog: false });
+  const skyL = new THREE.Mesh(new THREE.PlaneGeometry(130, 32), skyMat);
+  skyL.position.set(22, 13.5, -36);
+  const skyAhead = new THREE.Mesh(new THREE.PlaneGeometry(110, 32), skyMat);
+  skyAhead.rotation.y = -Math.PI / 2;
+  skyAhead.position.set(74, 13.5, -4);
+  const skyR = new THREE.Mesh(new THREE.PlaneGeometry(130, 32), skyMat);
+  skyR.rotation.y = Math.PI;
+  skyR.position.set(22, 13.5, 22);
+  rideWorld.add(skyL, skyAhead, skyR);
+
+  // 4. Repeating Passing Guardrails + Glowing Streetlamps + Asphalt Light Pools + Korean Bike Path Signs!
+  const poleMat = new THREE.MeshStandardMaterial({ color: '#334155', metalness: 0.82, roughness: 0.32 });
+  const railMat = new THREE.MeshStandardMaterial({ color: '#64748b', metalness: 0.78, roughness: 0.36 });
+  const reflRed = new THREE.MeshBasicMaterial({ color: '#ef4444', toneMapped: false });
+  const lampWarmMat = new THREE.MeshBasicMaterial({ color: '#fde68a', toneMapped: false });
+  const lampCyanMat = new THREE.MeshBasicMaterial({ color: '#7dd3fc', toneMapped: false });
+
+  // Soft radial light-pool texture projected on wet asphalt beneath every streetlamp
+  function makePoolTex(rgb) {
+    const pc = document.createElement('canvas');
+    pc.width = 128; pc.height = 128;
+    const px = pc.getContext('2d');
+    const pg = px.createRadialGradient(64, 64, 4, 64, 64, 64);
+    pg.addColorStop(0, `rgba(${rgb}, 0.34)`);
+    pg.addColorStop(0.5, `rgba(${rgb}, 0.12)`);
+    pg.addColorStop(1, `rgba(${rgb}, 0.0)`);
+    px.fillStyle = pg; px.fillRect(0, 0, 128, 128);
+    const t = new THREE.CanvasTexture(pc);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  }
+  const warmPoolMat = new THREE.MeshBasicMaterial({ map: makePoolTex('253, 210, 110'), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+  const cyanPoolMat = new THREE.MeshBasicMaterial({ map: makePoolTex('96, 195, 255'), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+
+  // Korean Han River Seongsu Bike Sign Texture
+  const sgc = document.createElement('canvas');
+  sgc.width = 256; sgc.height = 128;
+  const sgx = sgc.getContext('2d');
+  sgx.fillStyle = '#0c4a6e'; sgx.fillRect(0, 0, 256, 128);
+  sgx.strokeStyle = '#38bdf8'; sgx.lineWidth = 8; sgx.strokeRect(6, 6, 244, 116);
+  sgx.fillStyle = '#ffffff'; sgx.font = '900 32px "Malgun Gothic", sans-serif';
+  sgx.textAlign = 'center'; sgx.textBaseline = 'middle';
+  sgx.fillText('한강 자전거길', 128, 46);
+  sgx.fillStyle = '#fde047'; sgx.font = '800 22px "Malgun Gothic", sans-serif';
+  sgx.fillText('성수 · 잠수교 ➔', 128, 88);
+  const signMat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sgc) });
+  signMat.map.colorSpace = THREE.SRGBColorSpace;
+
+  const segSpacing = 8.5;
+  for (let i = 0; i < 12; i++) {
+    const seg = new THREE.Group();
+    seg.position.x = -25.5 + i * segSpacing;
+    const isWarm = (i % 2 === 0);
+
+    // Left & Right Bridge Guardrails
+    [-3.65, 3.65].forEach(zSide => {
+      const topRail = new THREE.Mesh(new THREE.BoxGeometry(segSpacing, 0.08, 0.08), railMat);
+      topRail.position.set(0, 0.92, zSide);
+      const midRail = new THREE.Mesh(new THREE.BoxGeometry(segSpacing, 0.06, 0.06), railMat);
+      midRail.position.set(0, 0.52, zSide);
+      seg.add(topRail, midRail);
+      [-2.1, 2.1].forEach(px => {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.98, 0.08), poleMat);
+        post.position.set(px, 0.49, zSide);
+        const refl = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.14, 0.095), reflRed);
+        refl.position.set(px, 0.72, zSide);
+        seg.add(post, refl);
+      });
+
+      // Streetlamp pole + arched boom + glowing LED lamp head + asphalt light pool!
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.085, 5.2, 8), poleMat);
+      pole.position.set(0, 2.6, zSide + (zSide < 0 ? -0.22 : 0.22));
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 1.35), poleMat);
+      arm.position.set(0, 5.15, zSide + (zSide < 0 ? 0.45 : -0.45));
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.08, 0.46), isWarm ? lampWarmMat : lampCyanMat);
+      head.position.set(0, 5.08, zSide + (zSide < 0 ? 0.95 : -0.95));
+      const pool = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 4.4), isWarm ? warmPoolMat : cyanPoolMat);
+      pool.rotation.x = -Math.PI / 2;
+      pool.position.set(0, 0.006, zSide < 0 ? -1.4 : 1.4);
+      seg.add(pole, arm, head, pool);
+    });
+
+    // Korean Han River Bike Path Sign every 3 segments on right rail
+    if (i % 3 === 1) {
+      const sPost = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 2.35, 8), poleMat);
+      sPost.position.set(2.4, 1.18, 4.05);
+      const sBoard = new THREE.Mesh(new THREE.PlaneGeometry(1.18, 0.58), signMat);
+      sBoard.rotation.y = -Math.PI / 2;
+      sBoard.position.set(2.35, 2.02, 4.05);
+      seg.add(sPost, sBoard);
+    }
+
+    rideWorld.add(seg);
+    rideRoadSegs.push(seg);
+  }
+
+  // 5. Outdoor Crisp Night Ride Lighting (high-contrast midnight Seoul mood, zero milky haze!)
+  const moonDir = new THREE.DirectionalLight('#7dd3fc', 1.25);
+  moonDir.position.set(-4.5, 6.5, -3.0);
+  const cityWarmDir = new THREE.DirectionalLight('#fbbf24', 1.05);
+  cityWarmDir.position.set(5.0, 5.2, 4.5);
+  const rideHemi = new THREE.HemisphereLight('#1e3a8a', '#060913', 0.42);
+  rideWorld.add(moonDir, cityWarmDir, rideHemi);
+
+  // 6. Bike Mounted Red LED Taillight + Cool White Headlight Beam (visible only during ride!)
+  const tailLed = new THREE.Mesh(
+    new THREE.BoxGeometry(0.032, 0.055, 0.038),
+    new THREE.MeshBasicMaterial({ color: '#ff2424', toneMapped: false })
+  );
+  tailLed.position.set(-0.265, 0.76, 0);
+  const tailGlow = new THREE.PointLight('#ff2222', 2.4, 2.6, 1.5);
+  tailGlow.position.set(-0.34, 0.72, 0);
+
+  const headLed = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.02, 0.02, 0.05, 10),
+    new THREE.MeshBasicMaterial({ color: '#f0f9ff', toneMapped: false })
+  );
+  headLed.rotation.z = Math.PI / 2;
+  headLed.position.set(0.36, 0.835, 0);
+
+  const beamCanvas = document.createElement('canvas');
+  beamCanvas.width = 64; beamCanvas.height = 128;
+  const bx2 = beamCanvas.getContext('2d');
+  const bg2 = bx2.createLinearGradient(0, 0, 0, 128);
+  bg2.addColorStop(0, 'rgba(224,242,254,0.42)');
+  bg2.addColorStop(0.55, 'rgba(186,230,253,0.12)');
+  bg2.addColorStop(1, 'rgba(186,230,253,0.0)');
+  bx2.fillStyle = bg2; bx2.fillRect(0, 0, 64, 128);
+  const beamGeo = new THREE.ConeGeometry(0.62, 3.4, 16, 1, true);
+  beamGeo.translate(0, -1.7, 0);
+  beamGeo.rotateZ(Math.PI / 2 - 0.18); // points straight FORWARD (+X) angled gently down onto wet asphalt!
+  const beamMesh = new THREE.Mesh(beamGeo, new THREE.MeshBasicMaterial({
+    map: new THREE.CanvasTexture(beamCanvas),
+    transparent: true, opacity: 0.72, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+  }));
+  beamMesh.position.set(0.38, 0.82, 0);
+  bikeRideLights.add(tailLed, tailGlow, headLed, beamMesh);
+}
+buildOutdoorRideWorld();
+
+// 3D Particle Effects Pool (Tiny Hot Sparks + Aerosol/Paint Mist + Air Burst + Soft Billowing Smoke Sprites!)
 const fxParticles = [];
 const sparkGeo = new THREE.SphereGeometry(0.0042, 6, 6);
 const mistGeo  = new THREE.SphereGeometry(0.012, 7, 7);
+const smokeTex = (() => {
+  const c = document.createElement('canvas');
+  c.width = 128; c.height = 128;
+  const x = c.getContext('2d');
+  const g = x.createRadialGradient(64, 64, 6, 64, 64, 62);
+  g.addColorStop(0.0, 'rgba(241, 245, 249, 0.72)');
+  g.addColorStop(0.45, 'rgba(203, 213, 225, 0.36)');
+  g.addColorStop(0.8, 'rgba(148, 163, 184, 0.10)');
+  g.addColorStop(1.0, 'rgba(148, 163, 184, 0.0)');
+  x.fillStyle = g; x.fillRect(0, 0, 128, 128);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+})();
 function emit3DParticles(pos, colorHex, count = 16, spread = 1.6, grav = 4.2, life = 0.55, kind = 'spark') {
-  const isMist = kind === 'mist' || kind === 'air';
-  const mat = new THREE.MeshBasicMaterial({
+  const isSmoke = kind === 'smoke';
+  const isMist = kind === 'mist' || kind === 'air' || kind === 'paint' || isSmoke;
+  const mat = isSmoke ? null : new THREE.MeshBasicMaterial({
     color: colorHex,
     transparent: isMist,
-    opacity: kind === 'mist' ? 0.34 : (kind === 'air' ? 0.42 : 1.0),
+    opacity: kind === 'paint' ? 0.44 : (kind === 'mist' ? 0.34 : (kind === 'air' ? 0.42 : 1.0)),
     depthWrite: !isMist,
     toneMapped: !isMist,
   });
   for (let i = 0; i < count; i++) {
-    const m = new THREE.Mesh(isMist ? mistGeo : sparkGeo, mat);
+    let m;
+    if (isSmoke) {
+      const smMat = new THREE.SpriteMaterial({ map: smokeTex, color: colorHex, transparent: true, opacity: 0.78, depthWrite: false });
+      m = new THREE.Sprite(smMat);
+      m.scale.setScalar(0.24 + Math.random() * 0.14);
+    } else {
+      m = new THREE.Mesh(isMist ? mistGeo : sparkGeo, mat);
+    }
     m.position.copy(pos);
     let vel;
-    if (kind === 'mist') {
-      // Directional aerosol cone shooting straight from PH-40 nozzle (-Z) onto chain!
+    if (kind === 'smoke') {
+      // Billowing white tire skid smoke trailing fast backward along -X & rising!
       vel = new THREE.Vector3(
+        -2.4 - Math.random() * 2.6,
+        0.34 + Math.random() * 0.58,
+        (Math.random() - 0.5) * spread
+      );
+    } else if (kind === 'mist' || kind === 'paint') {
+      vel = new THREE.Vector3(
+        (Math.random() - 0.5) * spread * 0.55,
         (Math.random() - 0.5) * spread * 0.45,
-        (Math.random() - 0.5) * spread * 0.35,
-        -0.55 - Math.random() * 0.65
+        -0.65 - Math.random() * 0.72
       );
     } else if (kind === 'air') {
       vel = new THREE.Vector3(
@@ -1685,16 +2090,18 @@ function emit3DParticles(pos, colorHex, count = 16, spread = 1.6, grav = 4.2, li
       );
     }
     scene.add(m);
-    fxParticles.push({ mesh: m, vel, grav, age: 0, life: life * (0.65 + Math.random() * 0.6), isMist });
+    fxParticles.push({ mesh: m, vel, grav, age: 0, life: life * (0.65 + Math.random() * 0.6), isMist, isSmoke, baseScale: isSmoke ? m.scale.x : 1 });
   }
 }
 
 // 1st-Person 3D Gloved Mechanic Hands & Tools Controller!
 let wrenchRig = null, sprayRig = null, pumpRig = null, pumpHandsNode = null;
+let paintRig = null, paintCupMat = null, paintMistMat = null;
 const handAnim = {
   wrenchTimer: 0, wrenchTarget: 'front',
   sprayTimer: 0,
   pumpTimer: 0, pumpStroke: 0,
+  paintTimer: 0, paintHex: '#ef4444', paintEmitCd: 0,
 };
 
 let activeFrameObj = null, activeFWObj = null, activeRWObj = null, activeBarObj = null;
@@ -1779,7 +2186,7 @@ async function boot3D() {
   let done = 0;
   await Promise.all(loadQueue.map(item => new Promise((res, rej) => {
     loader.load(item.url, gltf => {
-      if (!['roomBaked', 'propsReal', 'handWrench', 'handSpray', 'handsPump'].includes(item.k)) {
+      if (!['roomBaked', 'propsReal', 'handWrench', 'handSpray', 'handsPump', 'handPaint'].includes(item.k)) {
         enhanceMaterials(gltf.scene);
       }
       if (item.type === 'single') ASSETS[item.k] = gltf.scene;
@@ -1804,7 +2211,14 @@ async function boot3D() {
 
   // 2. All 10 Real Photo-Scanned Poly Haven CC0 Props + Real-Photo POS Counter!
   ASSETS.propsReal.traverse(n => {
-    if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; }
+    if (n.isMesh) {
+      n.castShadow = true; n.receiveShadow = true;
+      if (n.material && n.material.name && n.material.name.startsWith('POSScreen')) {
+        n.material = new THREE.MeshBasicMaterial({ map: posDisplayTex });
+      } else if (n.material && n.material.name && n.material.name.startsWith('POSBody')) {
+        n.material = new THREE.MeshStandardMaterial({ color: '#141923', metalness: 0.18, roughness: 0.68 });
+      }
+    }
   });
   scene.add(ASSETS.propsReal);
 
@@ -1854,12 +2268,48 @@ async function boot3D() {
   });
   scene.add(pumpRig);
 
+  // 4B. Mount 1st-Person Gloved Hand + HVLP Automotive Paint Spray Gun!
+  paintRig = ASSETS.handPaint;
+  paintRig.visible = false;
+  paintRig.traverse(n => {
+    if (n.isMesh) {
+      n.castShadow = true;
+      if (n.material && (n.material.name === 'PaintColorBand' || n.name === 'PaintLevel')) {
+        n.material = n.material.clone();
+        paintCupMat = n.material;
+      }
+    }
+  });
+  const pMistC = document.createElement('canvas');
+  pMistC.width = 64; pMistC.height = 128;
+  const pmx = pMistC.getContext('2d');
+  const pmg = pmx.createLinearGradient(0, 0, 0, 128);
+  pmg.addColorStop(0.0, 'rgba(255,255,255,0.62)');
+  pmg.addColorStop(0.32, 'rgba(255,255,255,0.28)');
+  pmg.addColorStop(0.74, 'rgba(255,255,255,0.08)');
+  pmg.addColorStop(1.0, 'rgba(255,255,255,0.0)');
+  pmx.fillStyle = pmg; pmx.fillRect(0, 0, 64, 128);
+  const paintConeGeo = new THREE.ConeGeometry(0.092, 0.28, 20, 1, true);
+  paintConeGeo.translate(0, -0.14, 0);
+  paintConeGeo.rotateX(Math.PI / 2); // apex exact at brass nozzle (0,0,0), fanning along -Z onto frame!
+  paintMistMat = new THREE.MeshBasicMaterial({
+    map: new THREE.CanvasTexture(pMistC),
+    color: new THREE.Color('#ef4444'),
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+  const paintCone = new THREE.Mesh(paintConeGeo, paintMistMat);
+  paintCone.position.set(0, 0, -0.006);
+  paintRig.add(paintCone);
+  scene.add(paintRig);
+
   // Hang 2 spare carbon trispoke wheels cleanly centered between back-left brick columns!
   [-2.38, -1.05].forEach(wx => {
     const sw = ASSETS.wheels.trispoke.clone(true);
     sw.position.set(wx, 1.88, -3.02);
     sw.scale.setScalar(0.88);
-    scene.add(sw);
+    spareWheelsGroup.add(sw);
   });
 
   // Mount Crankset at exact BB (-0.085, 0.285, 0) & Chain
@@ -2021,6 +2471,36 @@ let joyVec = { x: 0, y: 0 };
 let walkYaw = -0.45, walkPitch = -0.10;
 let lookDragId = null, lookPrevX = 0, lookPrevY = 0;
 
+function setGarageVisible(show) {
+  if (ASSETS.roomBaked) ASSETS.roomBaked.visible = show;
+  if (ASSETS.propsReal) ASSETS.propsReal.visible = show;
+  if (ASSETS.turntable) ASSETS.turntable.visible = show;
+  mirrorFloor.visible = show;
+  streetPlane.visible = show;
+  neonSign.visible = show;
+  crispPegboard.visible = show;
+  wallRackGroup.visible = show;
+  spareWheelsGroup.visible = show;
+  neonLight.visible = show;
+  posWarmLight.visible = show;
+  posScreenGlow.visible = show;
+  keySpot.intensity = show ? 11.0 : 5.5;
+  backSpot.intensity = show ? 6.5 : 3.5;
+  rideWorld.visible = !show;
+  bikeRideLights.visible = !show;
+  if (show) {
+    scene.background.set('#07090d');
+    scene.fog.color.set('#07090d');
+    scene.fog.density = 0.036;
+    skidMarks.forEach(s => rideWorld.remove(s.mesh));
+    skidMarks.length = 0;
+  } else {
+    scene.background.set('#030714');
+    scene.fog.color.set('#050b1c');
+    scene.fog.density = 0.0105;
+  }
+}
+
 function setCamMode(mode) {
   state.camMode = mode;
   document.querySelectorAll('#camModeGroup .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.cam === mode));
@@ -2029,22 +2509,39 @@ function setCamMode(mode) {
   $('bottomDock').style.display = (mode === 'walk' || mode === 'ride') ? 'none' : 'flex';
   controls.enabled = (mode === 'orbit');
   camGoalPos = null;
+  if (mode !== 'orbit') {
+    if (wrenchRig) wrenchRig.visible = false;
+    if (sprayRig) sprayRig.visible = false;
+    if (pumpRig) pumpRig.visible = false;
+    if (paintRig) paintRig.visible = false;
+    $('pumpBar').classList.remove('show');
+  }
 
   if (mode === 'orbit') {
+    setGarageVisible(true);
     bikeRoot.rotation.set(0, 0, 0);
+    bikeRoot.position.set(0, 0, 0);
+    state.skidding = false;
     flyCam(1.62, 1.02, 2.75, 0.0, 0.62, 0.0);
   } else if (mode === 'walk') {
+    setGarageVisible(true);
     bikeRoot.rotation.set(0, 0, 0);
+    bikeRoot.position.set(0, 0, 0);
+    state.skidding = false;
     camera.position.set(1.55, 1.38, 2.65);
     walkYaw = 0.46; walkPitch = -0.14;
     $('joyHint').innerHTML = '🕹️ 조이스틱: 샵 걷기<br>빈 화면 드래그: 둘러보기';
     showToast('🕹️ 조이스틱으로 시우 3D 샵을 자유롭게 걸어보세요!');
   } else if (mode === 'ride') {
-    camera.position.set(-2.05, 1.25, 0.85);
-    camera.lookAt(0.35, 0.58, 0);
-    state.rideSpeed = 0;
+    setGarageVisible(false);
+    bikeRoot.rotation.set(0, 0, 0);
+    bikeRoot.position.set(0, 0, 0);
+    camera.position.set(-1.92, 1.12, 2.25);
+    camera.lookAt(0.28, 0.48, -0.08);
+    state.rideSpeed = 14;
+    state.skidding = false;
     $('joyHint').innerHTML = '⬆️ 위로 밀기: 페달 가속<br>⬅️➡️ 좌우 기울이기';
-    showToast('🚴 조이스틱을 위로 밀어 페달을 밟고 🔥스키딩 해보세요!');
+    showToast('🌃 한강·성수 밤거리 출격! 위로 밀어 질주하고 🔥스키딩!');
   }
 }
 
@@ -2095,13 +2592,35 @@ window.addEventListener('pointermove', e => {
 });
 window.addEventListener('pointerup', e => { if (e.pointerId === lookDragId) lookDragId = null; });
 
-// Skid Action in Ride Mode!
-$('skidBtn').addEventListener('pointerdown', () => {
+// Skid Action in Ride Mode (supports both tap & hold for long tire-smoke whip skids!)
+let skidReleaseTimer = null;
+const startSkid = () => {
+  if (state.camMode !== 'ride') return;
   if (state.rideSpeed < 8) { showToast('⬆️ 먼저 조이스틱을 위로 밀어 속도를 올리세요!'); return; }
+  if (skidReleaseTimer) { clearTimeout(skidReleaseTimer); skidReleaseTimer = null; }
   state.skidding = true;
   SFX.skid();
-  showToast('🔥 픽시 스키딩!! 끼이이익!!');
-  setTimeout(() => { state.skidding = false; }, 550);
+  showToast('🔥 픽시 스키딩!! 타이어 연기 폭발!!');
+};
+const endSkid = () => {
+  if (!state.skidding) return;
+  skidReleaseTimer = setTimeout(() => { state.skidding = false; }, 320);
+};
+$('skidBtn').addEventListener('pointerdown', e => { e.stopPropagation(); startSkid(); });
+$('skidBtn').addEventListener('pointerup', endSkid);
+$('skidBtn').addEventListener('pointercancel', endSkid);
+$('skidBtn').addEventListener('pointerleave', endSkid);
+
+// Optional PC Keyboard support in Ride/Walk modes (Arrow/WASD + Spacebar Skid!)
+const keyHeld = {};
+window.addEventListener('keydown', e => {
+  if (document.activeElement && ['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+  keyHeld[e.code] = true;
+  if (e.code === 'Space' && state.camMode === 'ride') { e.preventDefault(); startSkid(); }
+});
+window.addEventListener('keyup', e => {
+  keyHeld[e.code] = false;
+  if (e.code === 'Space' && state.camMode === 'ride') endSkid();
 });
 
 /* ================= 7. 3D PROJECTED REPAIR HOTSPOTS ================= */
@@ -2206,14 +2725,25 @@ $('hsRust').onclick = () => {
   updateBuildCTA();
 };
 
-/* ================= 8. ORDERS (READING + 20-BIKE BRANDS + 초3 MATH) ================= */
+/* ================= 8. ORDERS (READING + 20-BIKE BRANDS + 초3 받아내림 SMART MATH) ================= */
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const pickOther = (a, id) => pick(a.filter(x => x.id !== id));
 const pPrice = x => save.level === 1 ? x.p1 : x.p2;
 
+function isBorrowProblem(paid, total) {
+  let p = paid, t = total;
+  while (p > 0 || t > 0) {
+    if ((p % 10) < (t % 10)) return true;
+    p = Math.floor(p / 10);
+    t = Math.floor(t / 10);
+  }
+  return false;
+}
+
 function generateOrder() {
   const lvl = save.level;
   const custIdx = Math.floor(Math.random() * 3);
+  const hasRecentMiss = save.stats.mathMisses.length > 0;
 
   // Starting bike on turntable
   const initBike = pick(BIKES.slice(0, 6));
@@ -2229,6 +2759,7 @@ function generateOrder() {
   const items = [];
   let htmlText = '', plainText = '';
   let pumpTarget = null, needChain = false;
+  let isReviewOrder = false;
 
   // Pick cool target bike from 20-bike lineup! (Include LOOK, BT, Cervélo T4 디바궁, Dosnoventa, Engine11!)
   const pool = lvl === 1 ? BIKES.slice(0, 8) : BIKES;
@@ -2237,16 +2768,41 @@ function generateOrder() {
   const targetRW = pickOther(WHEELS, state.bike.rearWheel);
   const targetBar = pickOther(BARS, state.bike.bar);
 
+  // Smart Siwoo Weak-Spot Mode: 3자리 - 2자리 받아내림 (e.g., 500-70, 300-80, 200-60) on quick repair orders!
+  const wantQuick3Minus2 = (lvl === 1 && Math.random() < (hasRecentMiss ? 0.45 : 0.30));
+
+  if (wantQuick3Minus2) {
+    // Quick tune-up order whose exact total is 60-90원 paid with 200/300/500원 -> pure 3자리-2자리 0 받아내림!
+    const quickFee = pick([60, 70, 80, 90]);
+    if (Math.random() < 0.5) {
+      needChain = true;
+      items.push({ label: '체인 기름칠 긴급정비', price: quickFee });
+      htmlText = `"사장님! 바퀴는 그대로 두고 <span class="kw">녹슨 체인 기름칠</span>만 빠르게 부탁해요! (${quickFee}원)"`;
+      plainText = `사장님! 바퀴는 그대로 두고 녹슨 체인 기름칠만 빠르게 부탁해요!`;
+    } else {
+      pumpTarget = 'rear';
+      items.push({ label: '뒷바퀴 펑크 긴급수리', price: quickFee });
+      htmlText = `"급해요! 다른 건 말고 <span class="kw">뒷바퀴 펑크</span>만 펌프로 빵빵하게 채워주세요! (${quickFee}원)"`;
+      plainText = `급해요! 다른 건 말고 뒷바퀴 펑크만 펌프로 빵빵하게 채워주세요!`;
+    }
+    const paid = pick([200, 300, 500]);
+    isReviewOrder = hasRecentMiss;
+    return {
+      custIdx, req, items, total: quickFee, paid, change: paid - quickFee,
+      htmlText, plainText, pumpTarget, needChain, isBorrow: true, isReviewOrder
+    };
+  }
+
   if (lvl === 1) {
     req.modelId = targetBike.id;
     req.frontWheel = targetFW.id;
-    items.push({ label: `${targetBike.koName} 조립`, price: 250 });
+    items.push({ label: `${targetBike.koName} 조립`, price: pick([210, 220, 230, 240, 260, 270]) });
     items.push({ label: `앞 ${targetFW.name}`, price: pPrice(targetFW) });
     htmlText = `"안녕하세요! <span class="kw">${targetBike.koName}</span> 차대에 앞바퀴는 <span class="kw">${targetFW.name}</span>로 맞춰주세요!"`;
     plainText = `안녕하세요! ${targetBike.koName} 차대에 앞바퀴는 ${targetFW.name}로 맞춰주세요!`;
-    if (Math.random() < 0.45) {
+    if (Math.random() < 0.5) {
       needChain = true;
-      items.push({ label: '체인 기름칠', price: 50 });
+      items.push({ label: '체인 기름칠', price: pick([40, 60, 70]) });
       htmlText = htmlText.slice(0, -1) + ` <span class="kw">체인 기름칠</span>도 부탁해요!"`;
       plainText += ' 체인 기름칠도 부탁해요!';
     }
@@ -2255,7 +2811,7 @@ function generateOrder() {
     req.modelId = targetBike.id;
     req.frontWheel = targetFW.id;
     req.bar = targetBar.id;
-    items.push({ label: `${targetBike.koName} 세팅`, price: 240 });
+    items.push({ label: `${targetBike.koName} 세팅`, price: pick([230, 240, 260, 270, 280]) });
     items.push({ label: `앞 ${targetFW.name}`, price: pPrice(targetFW) });
     items.push({ label: `${targetBar.name}`, price: pPrice(targetBar) });
 
@@ -2271,7 +2827,7 @@ function generateOrder() {
       plainText = `${targetBike.koName}에 앞바퀴 ${targetFW.name}, 핸들은 ${targetBar.name} 부탁해요! 녹슨 체인 기름칠도 꼭 해주세요.`;
     }
   } else {
-    // Stage 3: Tricky negation reading + pair x2 / discount coupon!
+    // Stage 3: Tricky negation reading + discount coupon + borrowing practice!
     const wrongBar = pickOther(BARS, targetBar.id);
     const fameBikes = [BIKE_BY_ID.cervelo_t4, BIKE_BY_ID.bt_edge, BIKE_BY_ID.bt_stealth, BIKE_BY_ID.look_r96, BIKE_BY_ID.look_875_madison, BIKE_BY_ID.dosnoventa_detroit];
     const proBike = pick(fameBikes);
@@ -2296,9 +2852,21 @@ function generateOrder() {
     }
   }
 
-  const total = Math.max(150, items.reduce((s, x) => s + x.price, 0));
-  const paid = total < 500 ? (Math.random() < 0.55 ? 500 : 1000) : total < 1000 ? 1000 : 2000;
-  return { custIdx, req, items, total, paid, change: paid - total, htmlText, plainText, pumpTarget, needChain };
+  let total = Math.max(150, items.reduce((s, x) => s + x.price, 0));
+  // Bias toward non-round tens digits (20/30/40/60/70/80/90) so Siwoo gets authentic 0-borrowing practice!
+  if (total % 100 === 0 && (hasRecentMiss || Math.random() < 0.78)) {
+    const tuneFee = pick([30, 40, 60, 70, 80]);
+    items.push({ label: '정밀 볼트 토크비', price: tuneFee });
+    total += tuneFee;
+  }
+  let paid;
+  if (total < 500) paid = (Math.random() < 0.65) ? 500 : 1000;
+  else if (total < 1000) paid = 1000;
+  else paid = 2000;
+
+  const isBorrow = isBorrowProblem(paid, total);
+  isReviewOrder = hasRecentMiss && isBorrow;
+  return { custIdx, req, items, total, paid, change: paid - total, htmlText, plainText, pumpTarget, needChain, isBorrow, isReviewOrder };
 }
 
 /* ================= 9. UI RENDERING ================= */
@@ -2367,27 +2935,43 @@ function renderPartCards() {
   } else if (state.activeCat === 'frontWheel' || state.activeCat === 'rearWheel') {
     WHEELS.forEach(w => {
       const card = document.createElement('button');
-      card.className = 'part-card' + (state.bike[state.activeCat] === w.id ? ' selected' : '');
-      card.innerHTML = `<div style="font-size:18px">🛞</div><div class="p-name">${w.name}</div><div class="p-price">${pPrice(w)}원</div>`;
+      card.className = 'part-card wheel-card' + (state.bike[state.activeCat] === w.id ? ' selected' : '');
+      card.innerHTML = `<img class="wheel-thumb" src="assets/thumbs/wheel_${w.id}.webp" alt="${w.name}" loading="lazy"><div class="p-name">${w.name}</div><div class="p-price">${pPrice(w)}원</div>`;
       card.onclick = () => selectPart(state.activeCat, w.id);
       sc.appendChild(card);
     });
   } else if (state.activeCat === 'bar') {
     BARS.forEach(b => {
       const card = document.createElement('button');
-      card.className = 'part-card' + (state.bike.bar === b.id ? ' selected' : '');
-      card.innerHTML = `<div style="font-size:18px">🚲</div><div class="p-name">${b.name}</div><div class="p-price">${pPrice(b)}원</div>`;
+      card.className = 'part-card frame-card' + (state.bike.bar === b.id ? ' selected' : '');
+      card.innerHTML = `<img class="bar-thumb" src="assets/thumbs/bar_${b.id}.webp" alt="${b.name}" loading="lazy"><div class="p-name">${b.name}</div><div class="p-price">${pPrice(b)}원</div>`;
       card.onclick = () => selectPart('bar', b.id);
       sc.appendChild(card);
     });
   }
 }
 
+function triggerPaintSpray(paintHex) {
+  SFX.paint();
+  handAnim.paintTimer = 0.88;
+  handAnim.paintHex = paintHex;
+  handAnim.paintEmitCd = 0;
+  if (paintCupMat) paintCupMat.color.set(paintHex);
+  if (paintMistMat) paintMistMat.color.set(paintHex);
+  if (paintRig) {
+    paintRig.position.set(-0.08, 0.62, 0.26);
+    paintRig.rotation.set(0.05, -0.14, -0.05);
+    paintRig.visible = true;
+  }
+  emit3DParticles(new THREE.Vector3(0.05, 0.62, 0.22), paintHex, 22, 0.55, 0.12, 0.42, 'paint');
+  flyCam(0.76, 0.88, 1.76, 0.04, 0.56, 0.04);
+}
+
 function selectPart(key, val) {
   if (state.phase !== 'build') return;
   if (state.bike[key] === val) return;
   state.bike[key] = val;
-  SFX.snap();
+  if (key !== 'colorId') SFX.snap();
 
   // GTA Los Santos Customs automatic smooth camera focus per part!
   if (key === 'frontWheel') {
@@ -2404,6 +2988,12 @@ function selectPart(key, val) {
   } else if (key === 'modelId') {
     state.bike.colorId = 'stock';
     flyCam(1.55, 1.12, 2.25, 0.0, 0.54, 0);
+  } else if (key === 'colorId') {
+    const bSpec = BIKE_BY_ID[state.bike.modelId] || BIKES[0];
+    const cSpec = COLORS.find(c => c.id === val) || COLORS[0];
+    const paintHex = cSpec.hex || bSpec.paint.color;
+    triggerPaintSpray(paintHex);
+    showToast(`🎨 ${cSpec.name} HVLP 도색 스프레이 분사!`);
   }
 
   rebuild3DBike();
@@ -2448,11 +3038,16 @@ function verifyBuild() {
   SFX.ok();
   $('custAvatar').src = `assets/customers/cust_${o.custIdx}_happy.webp`;
   $('orderCard').classList.add('ok');
-  $('orderTag').textContent = '조립 완벽! · 거스름돈 계산';
+  $('orderTag').textContent = o.isReviewOrder ? '🔁 받아내림 복습 · 거스름돈 계산' : '조립 완벽! · 거스름돈 계산';
   $('orderText').innerHTML = `"미쳤다!! 진짜 멋있어요! <span class="kw">${o.paid.toLocaleString()}원</span> 드릴게요. 거스름돈 주세요!"`;
   state.wheelVel.front = 0.45;
   state.wheelVel.rear = 0.45;
-  flyCam(1.55, 1.15, 2.65, -0.35, 0.72, 0.25);
+  if (wrenchRig) wrenchRig.visible = false;
+  if (sprayRig) sprayRig.visible = false;
+  if (pumpRig) pumpRig.visible = false;
+  if (paintRig) paintRig.visible = false;
+  // Glide 3D camera smoothly straight to the real walnut/steel POS checkout counter (unobstructed full framing!)
+  flyCam(1.12, 1.44, -0.42, 2.52, 0.82, 1.38);
 
   setTimeout(() => {
     state.phase = 'pay';
@@ -2472,6 +3067,7 @@ function renderPayUI() {
   $('posPaid').textContent = `${o.paid.toLocaleString()}원`;
   $('posGiven').textContent = `${given.toLocaleString()}원`;
   $('receiptMini').innerHTML = o.items.map(i => `<span>${i.label} <b>${i.price}원</b></span>`).join('');
+  update3DPosScreen('pay', o.total, o.paid, given);
   const tr = $('trayStrip');
   if (!state.tray.length) {
     tr.innerHTML = `<span style="font-size:10.5px;color:#64748b;font-weight:700;width:100%;text-align:center">아래 돈통에서 거스름돈을 터치해 꺼내세요 (접시 돈 터치 시 취소)</span>`;
@@ -2488,9 +3084,21 @@ function renderPayUI() {
 
 function mathHintStr(paid, total) {
   const ans = paid - total;
+  // 초3 받아내림 갈라 빼기 시각 단계 힌트 (예: 1000-630, 500-270, 500-70)
+  if (paid % 100 === 0 && total % 100 > 0) {
+    const splitBig = paid - 100;
+    const hSub = Math.floor(total / 100) * 100;
+    const tSub = total % 100;
+    const remBig = splitBig - hSub;
+    const remSmall = 100 - tSub;
+    const line1 = hSub > 0
+      ? `① ${splitBig} - ${hSub} = <b>${remBig}</b>`
+      : `① ${splitBig}은 그대로 <b>${remBig}</b>`;
+    return `🧮 <b>받아내림 갈라 빼기</b>: ${paid}원을 <b>${splitBig} + 100</b>으로 갈라요!<br>${line1} &nbsp;|&nbsp; ② 100 - ${tSub} = <b>${remSmall}</b><br>👉 ${remBig} + ${remSmall} = <b>${ans}원</b>!`;
+  }
   const nextH = Math.ceil(total / 100) * 100;
   if (nextH > total && nextH < paid) {
-    return `🧮 팁: ${total}원 + <b>${nextH - total}원</b> = ${nextH}원 -> +<b>${paid - nextH}원</b> = ${paid}원 -> 정답 <b>${ans}원</b>!`;
+    return `🧮 팁: ${total}원 + <b>${nextH - total}원</b> = ${nextH}원 → +<b>${paid - nextH}원</b> = ${paid}원 → 정답 <b>${ans}원</b>!`;
   }
   return `🧮 팁: ${paid}원 - ${total}원 = <b>${ans}원</b>`;
 }
@@ -2515,6 +3123,10 @@ function submitChange() {
 
   save.stats.mathTries++;
   if (!state.mathFailed) save.stats.mathFirstOk++;
+  if (o.isBorrow) {
+    save.stats.borrowTries = (save.stats.borrowTries || 0) + 1;
+    if (!state.mathFailed) save.stats.borrowFirstOk = (save.stats.borrowFirstOk || 0) + 1;
+  }
   save.stats.totalDone++;
   save.servedToday++;
   const bonus = (!state.readFailed && !state.mathFailed ? 150 : 50) + (save.level - 1) * 100;
@@ -2523,6 +3135,7 @@ function submitChange() {
   if (save.servedToday >= 4) { save.day++; save.servedToday = 0; }
   persist();
   renderHud();
+  update3DPosScreen('ok');
 
   SFX.gtaPass();
   $('mbSub').textContent = `픽시 조립 · 거스름돈 완벽!  +₩${earned.toLocaleString()} (보너스 ${bonus}원)`;
@@ -2572,6 +3185,8 @@ function startNextOrder() {
   if (pumpRig) pumpRig.visible = false;
   if (wrenchRig) wrenchRig.visible = false;
   if (sprayRig) sprayRig.visible = false;
+  if (paintRig) paintRig.visible = false;
+  update3DPosScreen('idle');
   SFX.bell();
   flyCam(1.62, 1.02, 2.75, 0.0, 0.62, 0.0);
 }
@@ -2684,8 +3299,8 @@ $('handDemoBtn').onclick = () => {
   if (state.needChain && state.chainProg < 100) { $('hsRust').click(); return; }
   if (state.pumpTarget && state.pumpPsi < 100)  { $('hsFlat').click(); return; }
 
-  // No pending repair right now -> cycle live 3D gloved hand demonstration!
-  handDemoStep = (handDemoStep + 1) % 3;
+  // No pending repair right now -> cycle live 3D gloved hand demonstration (4 tools including HVLP paint gun!)
+  handDemoStep = (handDemoStep + 1) % 4;
   if (handDemoStep === 1) {
     SFX.wrench();
     handAnim.wrenchTarget = 'front'; handAnim.wrenchTimer = 0.72;
@@ -2700,6 +3315,11 @@ $('handDemoBtn').onclick = () => {
     emit3DParticles(new THREE.Vector3(-0.26, 0.34, 0.17), '#fef3c7', 18, 0.45, 0.25, 0.36, 'mist');
     flyCam(-0.18, 0.48, 1.08, -0.26, 0.33, 0.06);
     showToast('🛢️ PH-40 체인 오일 분사!');
+  } else if (handDemoStep === 3) {
+    const bSpec = BIKE_BY_ID[state.bike.modelId] || BIKES[0];
+    const cSpec = COLORS.find(c => c.id === state.bike.colorId) || COLORS[0];
+    triggerPaintSpray(cSpec.hex || bSpec.paint.color);
+    showToast('🎨 HVLP 에어 스프레이건 클리어코트 분사!');
   } else {
     SFX.pump();
     handAnim.pumpTimer = 0.48;
@@ -2999,14 +3619,16 @@ $('reportBtn').onclick = () => {
   const s = save.stats;
   const rp = s.readTries ? Math.round(s.readFirstOk / s.readTries * 100) : 0;
   const mp = s.mathTries ? Math.round(s.mathFirstOk / s.mathTries * 100) : 0;
+  const bp = s.borrowTries ? Math.round(s.borrowFirstOk / s.borrowTries * 100) : 0;
   $('reportStats').innerHTML = `
     <div class="stat-box"><div class="stat-k">보유 드림 픽시</div><div class="stat-v">${save.owned.length} / 20대</div></div>
     <div class="stat-box"><div class="stat-k">완성 주문</div><div class="stat-v">${s.totalDone}건</div></div>
     <div class="stat-box"><div class="stat-k">글 읽기 1회 정답률</div><div class="stat-v">${rp}%</div></div>
     <div class="stat-box"><div class="stat-k">거스름돈 1회 정답률</div><div class="stat-v">${mp}%</div></div>
+    <div class="stat-box" style="grid-column:1 / -1"><div class="stat-k">🧮 3자리-2자리 · 0 받아내림 집중 정답률 (${s.borrowTries || 0}문제)</div><div class="stat-v" style="color:#38bdf8">${bp}%</div></div>
   `;
   $('reportMisses').innerHTML = s.mathMisses.length
-    ? `<b>최근 다시 푼 계산 기록 (아빠 확인용)</b><br>• ` + s.mathMisses.join('<br>• ')
+    ? `<b>최근 다시 푼 계산 기록 (아빠 확인용 · 자동 복습 출제)</b><br>• ` + s.mathMisses.join('<br>• ')
     : `<b>계산 오답 없음!</b> 아주 잘하고 있어요.`;
   $('reportModal').classList.add('open');
 };
@@ -3053,25 +3675,75 @@ function animate() {
     );
     camera.lookAt(camera.position.clone().add(lookDir));
   } else if (state.camMode === 'ride') {
-    // Interactive Fixed-Gear Pedal & Skid Test-Ride!
-    const accel = Math.max(0, -joyVec.y);
+    // Outdoor Seoul Night Han River / Seongsu Fixed-Gear Street Ride + Whip-Skid Smoke Physics!
+    const keyAccel = (keyHeld['ArrowUp'] || keyHeld['KeyW']) ? 1 : 0;
+    const keySteer = ((keyHeld['ArrowRight'] || keyHeld['KeyD']) ? 1 : 0) - ((keyHeld['ArrowLeft'] || keyHeld['KeyA']) ? 1 : 0);
+    const accel = Math.max(0, -joyVec.y, keyAccel);
+    const steer = Math.max(-1, Math.min(1, joyVec.x + keySteer));
+
     if (state.skidding) {
-      state.rideSpeed = Math.max(0, state.rideSpeed - 42 * dt);
-      bikeRoot.rotation.y = THREE.MathUtils.lerp(bikeRoot.rotation.y, 0.42, 0.16);
+      state.rideSpeed = (location.hash === '#qa-ride') ? 46 : Math.max(0, state.rideSpeed - 28 * dt);
+      bikeRoot.rotation.y = THREE.MathUtils.lerp(bikeRoot.rotation.y, 0.44, 0.16);
       bikeRoot.rotation.x = THREE.MathUtils.lerp(bikeRoot.rotation.x, -0.22, 0.16);
     } else {
-      state.rideSpeed = THREE.MathUtils.lerp(state.rideSpeed, accel * 56, 0.06);
-      state.rideLean = THREE.MathUtils.lerp(state.rideLean, joyVec.x * 0.24, 0.12);
+      const targetSpd = accel > 0.05 ? (accel * 58) : Math.max(0, state.rideSpeed * 0.985);
+      state.rideSpeed = THREE.MathUtils.lerp(state.rideSpeed, targetSpd, accel > 0.05 ? 0.07 : 0.04);
+      state.rideLean = THREE.MathUtils.lerp(state.rideLean, steer * 0.24, 0.12);
       bikeRoot.rotation.x = state.rideLean;
-      bikeRoot.rotation.y = THREE.MathUtils.lerp(bikeRoot.rotation.y, -joyVec.x * 0.18, 0.1);
+      bikeRoot.rotation.y = THREE.MathUtils.lerp(bikeRoot.rotation.y, -steer * 0.16, 0.1);
+      bikeRoot.position.z = THREE.MathUtils.lerp(bikeRoot.position.z, Math.max(-2.1, Math.min(2.1, bikeRoot.position.z + steer * 2.2 * dt)), 0.15);
     }
-    const omega = (state.rideSpeed / 3.6) / 0.34 * dt;
+
+    const metersPerSec = state.rideSpeed / 3.6;
+    const dxRoad = metersPerSec * dt;
+    // Scroll wet asphalt road texture 1:1 with wheel speed!
+    if (rideRoadTex) rideRoadTex.offset.x += dxRoad * (18 / 110);
+    // Scroll passing streetlamps, Han River bridge guardrails & signs!
+    for (let i = 0; i < rideRoadSegs.length; i++) {
+      const seg = rideRoadSegs[i];
+      seg.position.x -= dxRoad;
+      if (seg.position.x < -30) seg.position.x += 12 * 8.5;
+    }
+    // Scroll & fade rubber skid marks on wet asphalt
+    for (let i = skidMarks.length - 1; i >= 0; i--) {
+      const sm = skidMarks[i];
+      sm.mesh.position.x -= dxRoad;
+      sm.age += dt;
+      if (sm.age > 2.4 || sm.mesh.position.x < -25) {
+        rideWorld.remove(sm.mesh);
+        skidMarks.splice(i, 1);
+      }
+    }
+    // Spawn billowing white tire smoke + dark asphalt rubber skid strips during fixie skid!
+    if (state.skidding && state.rideSpeed > 4) {
+      const rearContact = new THREE.Vector3(-0.46, 0.09, bikeRoot.position.z + 0.14);
+      if (Math.random() < 0.85) {
+        emit3DParticles(rearContact, '#f1f5f9', 2, 0.45, -0.55, 0.95, 'smoke');
+      }
+      if (skidMarks.length < 44 && Math.random() < 0.75) {
+        const sm = new THREE.Mesh(skidMarkGeo, skidMarkMat);
+        sm.rotation.x = -Math.PI / 2;
+        sm.rotation.z = bikeRoot.rotation.y * 0.5;
+        sm.position.set(-0.46, 0.011, bikeRoot.position.z + 0.14);
+        rideWorld.add(sm);
+        skidMarks.push({ mesh: sm, age: 0 });
+      }
+    }
+
+    const omega = (metersPerSec / 3.6) / 0.34 * dt;
     if (activeFWObj) activeFWObj.rotation.z -= omega;
     if (activeRWObj && !state.skidding) activeRWObj.rotation.z -= omega;
     if (crankObj && !state.skidding) crankObj.rotation.z -= omega * (17 / 48);
     $('speedNum').textContent = Math.round(state.rideSpeed);
-    camera.position.lerp(new THREE.Vector3(-1.85, 1.18 + Math.sin(t * 6) * 0.01, 0.72 + joyVec.x * 0.45), 0.08);
-    camera.lookAt(0.25, 0.56, 0);
+
+    // Cinematic 3/4 GTA street-chase camera so FULL bike, both wheels, headlight beam, skid smoke & Han River shine!
+    const camTargetPos = new THREE.Vector3(
+      -1.92 - (state.rideSpeed / 58) * 0.18,
+      1.12 + Math.sin(t * 7) * 0.012,
+      bikeRoot.position.z + 2.25 + steer * 0.35
+    );
+    camera.position.lerp(camTargetPos, 0.09);
+    camera.lookAt(0.28, 0.48, bikeRoot.position.z * 0.8 - 0.08);
   }
 
   // Free wheel spin inertia + True Fixed-Gear Crankset Lockstep!
@@ -3115,8 +3787,24 @@ function animate() {
       pumpHandsNode.position.y = 0.570 + Math.sin(t * 3.0) * 0.008;
     }
   }
+  if (handAnim.paintTimer > 0 && paintRig) {
+    handAnim.paintTimer = Math.max(0, handAnim.paintTimer - dt);
+    const prog = 1.0 - handAnim.paintTimer / 0.88;
+    // Sweep gloved hand + HVLP paint spray gun smoothly across the frame downtube & top tube!
+    const px = -0.18 + Math.sin(prog * Math.PI) * 0.46;
+    const py = 0.56 + Math.sin(prog * Math.PI * 2) * 0.09;
+    const pz = 0.26;
+    paintRig.position.set(px, py, pz);
+    paintRig.rotation.set(0.04, -0.16 + Math.sin(prog * Math.PI) * 0.14, -0.06);
+    handAnim.paintEmitCd -= dt;
+    if (handAnim.paintEmitCd <= 0 && handAnim.paintTimer > 0.12) {
+      handAnim.paintEmitCd = 0.06;
+      emit3DParticles(new THREE.Vector3(px, py, pz - 0.03), handAnim.paintHex, 4, 0.48, 0.12, 0.38, 'paint');
+    }
+    if (handAnim.paintTimer === 0) paintRig.visible = false;
+  }
 
-  // --- ANIMATE 3D SPARK / OIL-MIST / AIR-BURST PARTICLES ---
+  // --- ANIMATE 3D SPARK / OIL-MIST / PAINT-MIST / SKID-SMOKE PARTICLES ---
   for (let i = fxParticles.length - 1; i >= 0; i--) {
     const pt = fxParticles[i];
     pt.age += dt;
@@ -3128,8 +3816,13 @@ function animate() {
     pt.vel.y -= pt.grav * dt;
     pt.mesh.position.addScaledVector(pt.vel, dt);
     const frac = pt.age / pt.life;
-    const s = pt.isMist ? (0.45 + frac * 1.35) : Math.max(0.05, 1.0 - frac);
-    pt.mesh.scale.setScalar(s);
+    if (pt.isSmoke) {
+      pt.mesh.scale.setScalar((pt.baseScale || 0.28) * (1.0 + frac * 2.8));
+      pt.mesh.material.opacity = 0.72 * (1.0 - frac);
+    } else {
+      const s = pt.isMist ? (0.45 + frac * 1.35) : Math.max(0.05, 1.0 - frac);
+      pt.mesh.scale.setScalar(s);
+    }
   }
 
   // Update 3D projected repair hotspots
@@ -3250,6 +3943,79 @@ function applyQAHook() {
   } else if (location.hash === '#qa-bgm') {
     ytDrawerOpen = true;
     updateBgmUI();
+  } else if (location.hash === '#qa-wheels') {
+    openShowcaseBike(BIKE_BY_ID.cervelo_t4, true);
+    state.activeCat = 'frontWheel';
+    renderPartCards();
+    camera.position.set(1.52, 0.98, 2.55);
+    controls.target.set(0.0, 0.56, 0.0);
+    controls.update();
+    camGoalPos = null;
+  } else if (location.hash === '#qa-bars') {
+    openShowcaseBike(BIKE_BY_ID.look_r96, true);
+    state.activeCat = 'bar';
+    renderPartCards();
+    camera.position.set(1.52, 0.98, 2.55);
+    controls.target.set(0.0, 0.56, 0.0);
+    controls.update();
+    camGoalPos = null;
+  } else if (location.hash === '#qa-paint') {
+    openShowcaseBike(BIKE_BY_ID.cervelo_t4, true);
+    state.activeCat = 'color';
+    state.bike.colorId = 'mint';
+    rebuild3DBike();
+    renderPartCards();
+    if (paintCupMat) paintCupMat.color.set('#2dd4bf');
+    if (paintMistMat) paintMistMat.color.set('#2dd4bf');
+    if (paintRig) {
+      paintRig.position.set(0.08, 0.62, 0.25);
+      paintRig.rotation.set(0.04, -0.10, -0.05);
+      paintRig.visible = true;
+    }
+    emit3DParticles(new THREE.Vector3(0.08, 0.62, 0.18), '#2dd4bf', 24, 0.42, 0.05, 3.0, 'paint');
+    camera.position.set(0.76, 0.88, 1.76);
+    controls.target.set(0.04, 0.56, 0.04);
+    controls.update();
+    camGoalPos = null;
+  } else if (location.hash === '#qa-ride') {
+    openShowcaseBike(BIKE_BY_ID.cervelo_t4, true);
+    setCamMode('ride');
+    state.rideSpeed = 46;
+    state.skidding = true;
+    bikeRoot.rotation.y = 0.42;
+    bikeRoot.rotation.x = -0.20;
+    for (let k = 0; k < 14; k++) {
+      const sm = new THREE.Mesh(skidMarkGeo, skidMarkMat);
+      sm.rotation.x = -Math.PI / 2;
+      sm.position.set(-0.46 - k * 0.34, 0.011, 0.14);
+      rideWorld.add(sm);
+      skidMarks.push({ mesh: sm, age: 0 });
+    }
+    emit3DParticles(new THREE.Vector3(-0.46, 0.10, 0.16), '#f1f5f9', 16, 0.42, -0.22, 4.0, 'smoke');
+    camera.position.set(-1.92, 1.12, 2.25);
+    camera.lookAt(0.28, 0.48, -0.08);
+  } else if (location.hash === '#qa-pay') {
+    state.order = {
+      custIdx: 1,
+      req: { modelId: 'cervelo_t4' },
+      items: [{ label: '써벨로 T4 세팅', price: 340 }, { label: '앞 삼발이 휠', price: 220 }, { label: '체인 기름칠', price: 70 }],
+      total: 630, paid: 1000, change: 370,
+      htmlText: '', plainText: '', pumpTarget: null, needChain: false, isBorrow: true, isReviewOrder: true
+    };
+    state.phase = 'pay';
+    state.tray = [100, 100, 100, 50];
+    $('orderCard').classList.add('ok');
+    $('orderTag').textContent = '🔁 받아내림 복습 · 거스름돈 계산';
+    $('orderText').innerHTML = `"미쳤다!! 진짜 멋있어요! <span class="kw">1,000원</span> 드릴게요. 거스름돈 주세요!"`;
+    $('buildPanel').style.display = 'none';
+    $('payPanel').classList.add('active');
+    renderPayUI();
+    $('mathHintBox').innerHTML = mathHintStr(1000, 630);
+    $('mathHintBox').classList.add('show');
+    camera.position.set(1.12, 1.44, -0.42);
+    controls.target.set(2.52, 0.82, 1.38);
+    controls.update();
+    camGoalPos = null;
   }
 }
 
