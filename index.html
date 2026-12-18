@@ -122,14 +122,12 @@
     gap: 8px;
   }
   .gta-brand-box {
-    background: rgba(10, 14, 22, 0.72);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    border: 1px solid rgba(255, 255, 255, 0.11);
+    background: rgba(10, 14, 22, 0.84);
+    border: 1px solid rgba(255, 255, 255, 0.12);
     border-left: 2.5px solid #ef4444;
     padding: 6px 11px;
     border-radius: 10px;
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.36);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.36);
   }
   .gta-brand-title {
     font-size: 11.5px;
@@ -154,13 +152,11 @@
     display: flex;
     align-items: center;
     gap: 7px;
-    background: rgba(10, 14, 22, 0.66);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
-    border: 1px solid rgba(255, 255, 255, 0.10);
+    background: rgba(10, 14, 22, 0.80);
+    border: 1px solid rgba(255, 255, 255, 0.11);
     padding: 4px 10px 4px 6px;
     border-radius: 999px;
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.32);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.32);
   }
   .gta-cash {
     font-size: 14.5px;
@@ -185,10 +181,8 @@
     justify-content: flex-end;
   }
   .hud-btn {
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    background: rgba(12, 17, 27, 0.70);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(255, 255, 255, 0.13);
+    background: rgba(12, 17, 27, 0.84);
     color: #e2e8f0;
     border-radius: 10px;
     padding: 5px 9px;
@@ -221,10 +215,8 @@
   }
   .seg-group {
     display: inline-flex;
-    background: rgba(10, 14, 22, 0.68);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
-    border: 1px solid rgba(255, 255, 255, 0.11);
+    background: rgba(10, 14, 22, 0.82);
+    border: 1px solid rgba(255, 255, 255, 0.12);
     border-radius: 11px;
     padding: 3px;
     gap: 2px;
@@ -475,11 +467,9 @@
     width: 104px;
     height: 104px;
     border-radius: 50%;
-    background: radial-gradient(circle, rgba(255, 255, 255, 0.06) 0%, rgba(10, 14, 22, 0.62) 100%);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.08) 0%, rgba(10, 14, 22, 0.72) 100%);
     border: 1.5px solid rgba(255, 255, 255, 0.22);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.42), inset 0 0 18px rgba(255, 255, 255, 0.05);
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.42), inset 0 0 16px rgba(255, 255, 255, 0.05);
     touch-action: none;
   }
   .joy-knob {
@@ -523,14 +513,12 @@
   #rideHud.active { display: flex; }
   .speed-box {
     min-width: 126px;
-    background: rgba(9, 13, 22, 0.72);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    border: 1px solid rgba(255, 255, 255, 0.13);
+    background: rgba(9, 13, 22, 0.84);
+    border: 1px solid rgba(255, 255, 255, 0.14);
     border-radius: 14px;
     padding: 8px 12px;
     text-align: right;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.38);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.38);
   }
   .speed-num {
     font-size: 28px;
@@ -576,6 +564,32 @@
     transform: scale(0.96);
   }
   .sprint-btn:active { transform: scale(0.94); }
+  .skid-row {
+    display: flex;
+    gap: 5px;
+    justify-content: flex-end;
+  }
+  .drift-btn {
+    border: 1px solid rgba(251, 146, 60, 0.5);
+    background: linear-gradient(180deg, rgba(234, 88, 12, 0.88), rgba(154, 52, 18, 0.94));
+    backdrop-filter: blur(10px);
+    color: #fff;
+    border-radius: 11px;
+    padding: 8px 10px;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 5px 14px rgba(194, 65, 12, 0.36);
+    transition: transform 0.1s, box-shadow 0.15s;
+  }
+  .drift-btn.skidding {
+    background: linear-gradient(180deg, #fb923c, #ea580c);
+    border-color: rgba(254, 240, 138, 0.9);
+    box-shadow: 0 0 18px rgba(251, 146, 60, 0.85);
+    transform: scale(0.95);
+  }
+  .drift-btn:active { transform: scale(0.93); }
   .skid-btn {
     border: 1px solid rgba(252, 165, 165, 0.45);
     background: linear-gradient(180deg, rgba(239, 68, 68, 0.88), rgba(153, 27, 27, 0.94));
@@ -640,18 +654,16 @@
   }
   #pumpBar.show { display: flex; }
 
-  /* Bottom Control Dock (Sleek Frosted-Glass Studio Bar) */
+  /* Bottom Control Dock (Zero-Lag Smoked-Glass Studio Bar) */
   .bottom-dock {
     width: 100%;
     max-width: 520px;
     margin: 0 auto;
     padding: 9px 11px max(11px, env(safe-area-inset-bottom));
-    background: linear-gradient(180deg, rgba(11, 15, 24, 0.76) 0%, rgba(8, 11, 18, 0.93) 45%, rgba(6, 9, 14, 0.98) 100%);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
+    background: linear-gradient(180deg, rgba(11, 15, 24, 0.90) 0%, rgba(8, 11, 18, 0.96) 45%, rgba(6, 9, 14, 0.99) 100%);
     border-top: 1px solid rgba(255, 255, 255, 0.12);
     border-radius: 20px 20px 0 0;
-    box-shadow: 0 -10px 32px rgba(0, 0, 0, 0.45);
+    box-shadow: 0 -10px 28px rgba(0, 0, 0, 0.45);
     pointer-events: auto;
     display: flex;
     flex-direction: column;
@@ -1166,8 +1178,12 @@
   <div class="ride-cam-row">
     <button class="ride-mini-btn" id="rideAutoOrbitBtn">🔄360°자동</button>
     <button class="ride-mini-btn" id="rideAngleBtn">📷시점</button>
+    <button class="sprint-btn" id="sprintBtn" style="padding:6px 10px;font-size:11px">⚡댄싱</button>
   </div>
-  <button class="sprint-btn" id="sprintBtn">⚡ 댄싱 스프린트</button>
+  <div class="skid-row">
+    <button class="drift-btn" id="skidLeftBtn">⬅️ 좌 스키딩</button>
+    <button class="drift-btn" id="skidRightBtn">➡️ 우 스키딩</button>
+  </div>
   <button class="skid-btn" id="skidBtn">🐟 물고기 스키딩!</button>
 </div>
 
@@ -1386,10 +1402,6 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { Reflector } from 'three/addons/objects/Reflector.js';
 
 const BIKES = window.FIXIE_BIKES;
 const BIKE_BY_ID = Object.fromEntries(BIKES.map(b => [b.id, b]));
@@ -1448,15 +1460,71 @@ const MONEY_IMG = {
   10:   'assets/money/coin_10.webp',
 };
 
-/* ================= 1. WEB AUDIO SYNTH ================= */
+/* ================= 1. REAL STUDIO FOLEY SFX + 1:1 FIXIE CHAIN & WHEEL SOUND ENGINE ================= */
 let actx = null, bgmOn = false, bgmTimer = null;
+const SFX_FILES = {
+  wrench:      'assets/sfx/wrench_ratchet.mp3',
+  sprayOil:    'assets/sfx/spray_oil.mp3',
+  sprayPaint:  'assets/sfx/spray_paint.mp3',
+  drawer:      'assets/sfx/cash_drawer.mp3',
+  bell:        'assets/sfx/shop_bell.mp3',
+  coin:        'assets/sfx/coin_drop.mp3',
+  bill:        'assets/sfx/bill_snap.mp3',
+  pump:        'assets/sfx/pump_air.mp3',
+  snap:        'assets/sfx/part_snap.mp3',
+  chainClean:  'assets/sfx/chain_loop_clean.mp3',
+  chainRust:   'assets/sfx/chain_loop_rust.mp3',
+  skid:        'assets/sfx/tire_skid.mp3',
+  crash:       'assets/sfx/crash_impact.mp3',
+  jumpLand:    'assets/sfx/jump_land.mp3',
+  police:      'assets/sfx/police_siren.mp3',
+};
+const SFX_BUFS = {};
+let sfxPreloadStarted = false;
+
+function preloadRealSfx() {
+  if (sfxPreloadStarted || !actx) return;
+  sfxPreloadStarted = true;
+  Object.entries(SFX_FILES).forEach(([k, url]) => {
+    fetch(url).then(r => r.arrayBuffer()).then(ab => actx.decodeAudioData(ab))
+      .then(buf => {
+        SFX_BUFS[k] = buf;
+        if (k === 'chainClean' || k === 'chainRust' || k === 'skid') FixieDriveAudio.ensureLoopNodes();
+      })
+      .catch(() => {});
+  });
+}
+
 function initAudio() {
   if (!actx) {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (AC) actx = new AC();
   }
   if (actx && actx.state === 'suspended') actx.resume();
+  if (actx) {
+    preloadRealSfx();
+    FixieDriveAudio.ensureStarted();
+  }
 }
+// Unlock WebAudio & preload real foley immediately on first user touch/click anywhere!
+window.addEventListener('pointerdown', () => initAudio(), { once: true, passive: true });
+
+function playSample(key, vol = 0.72, rate = 1.0, rateJitter = 0.0) {
+  initAudio();
+  if (!actx || !SFX_BUFS[key]) return false;
+  try {
+    const src = actx.createBufferSource();
+    src.buffer = SFX_BUFS[key];
+    src.playbackRate.value = Math.max(0.45, Math.min(2.2, rate + (Math.random() - 0.5) * 2 * rateJitter));
+    const g = actx.createGain();
+    g.gain.value = vol;
+    src.connect(g);
+    g.connect(actx.destination);
+    src.start(0);
+    return true;
+  } catch (e) { return false; }
+}
+
 function tone(f, d, type = 'sine', v = 0.12, fEnd = null) {
   initAudio(); if (!actx) return;
   const t = actx.currentTime, o = actx.createOscillator(), g = actx.createGain();
@@ -1475,91 +1543,157 @@ function noise(d, fq, v = 0.14) {
   g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + d);
   s.connect(fl); fl.connect(g); g.connect(actx.destination); s.start(t);
 }
+
 const SFX = {
-  snap()   { tone(340, 0.06, 'triangle', 0.15, 680); setTimeout(() => tone(940, 0.06, 'sine', 0.11, 1320), 40); },
-  wrench() { tone(1200, 0.04, 'square', 0.08, 760); setTimeout(() => tone(1620, 0.05, 'triangle', 0.11, 1180), 50); },
-  pump()   { noise(0.16, 2200, 0.2); tone(200, 0.13, 'sine', 0.09, 360); },
-  scrub()  { noise(0.08, 3200, 0.13); tone(1450 + Math.random()*350, 0.04, 'sine', 0.05); },
-  paint()  { noise(0.46, 3300, 0.16); noise(0.42, 1450, 0.09); tone(210, 0.28, 'sine', 0.04, 155); },
-  skid()   { noise(0.32, 1650, 0.22); tone(920, 0.26, 'sawtooth', 0.05, 580); },
+  snap()   { if (!playSample('snap', 0.72, 1.0, 0.05)) tone(340, 0.06, 'triangle', 0.12, 680); },
+  wrench() { if (!playSample('wrench', 0.76, 1.04, 0.06)) tone(1200, 0.04, 'square', 0.07, 760); },
+  pump()   { if (!playSample('pump', 0.80, 1.0, 0.05)) noise(0.16, 2200, 0.18); },
+  scrub()  { if (!playSample('sprayOil', 0.72, 1.0, 0.06)) noise(0.10, 3200, 0.12); },
+  paint()  { if (!playSample('sprayPaint', 0.65, 1.0, 0.04)) noise(0.46, 3300, 0.15); },
+  skid()   { playSample('skid', 0.45, 1.05, 0.05); },
   fishtailWhip(side = 0) {
-    // Rhythmic alternating rubber-on-wet-asphalt fishtail whip chirp!
-    const fStart = side ? 1120 : 940;
-    const fEnd   = side ? 640 : 540;
-    noise(0.24, side ? 2100 : 1750, 0.19);
-    tone(fStart, 0.22, 'sawtooth', 0.045, fEnd);
+    // Punchy drift whip reversal accent layered over continuous real rubber-skid loop!
+    playSample('skid', 0.36, side ? 1.16 : 0.94, 0.03);
   },
-  drawer() { noise(0.11, 900, 0.15); setTimeout(() => tone(1320, 0.2, 'sine', 0.14, 1760), 70); },
-  bell()   { tone(1174, 0.22, 'sine', 0.11); setTimeout(() => tone(1567, 0.34, 'sine', 0.10), 110); },
-  money(v) { v >= 1000 ? noise(0.08, 2800, 0.11) : tone(v === 500 ? 1500 : v === 100 ? 1850 : 2250, 0.12, 'sine', 0.11); },
-  ok()     { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => tone(f, 0.16, 'triangle', 0.14), i * 75)); },
-  gtaPass(){ [392, 493.88, 587.33, 783.99].forEach((f, i) => setTimeout(() => tone(f, 0.36, 'triangle', 0.16), i * 110)); },
-  warn()   { tone(240, 0.14, 'sawtooth', 0.1, 170); setTimeout(() => tone(195, 0.16, 'sawtooth', 0.09, 140), 120); },
+  crash()       { playSample('crash', 0.86, 1.0, 0.07); },
+  jumpLand()    { playSample('jumpLand', 0.84, 1.0, 0.06); },
+  policeSiren() { playSample('police', 0.42, 1.0, 0.03); },
+  drawer() { if (!playSample('drawer', 0.72, 1.0, 0.02)) noise(0.11, 900, 0.14); },
+  bell()   { if (!playSample('bell', 0.56, 1.0, 0.02)) tone(1174, 0.22, 'sine', 0.10); },
+  money(v) {
+    if (v >= 1000) { if (!playSample('bill', 0.78, 1.0, 0.07)) noise(0.08, 2800, 0.10); }
+    else {
+      const r = v === 500 ? 0.88 : (v === 100 ? 1.00 : (v === 50 ? 1.12 : 1.24));
+      if (!playSample('coin', 0.72, r, 0.04)) tone(1850, 0.12, 'sine', 0.10);
+    }
+  },
+  ok()     { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => setTimeout(() => tone(f, 0.16, 'triangle', 0.11), i * 75)); },
+  gtaPass(){ [392, 493.88, 587.33, 783.99].forEach((f, i) => setTimeout(() => tone(f, 0.36, 'triangle', 0.13), i * 110)); },
+  warn()   { tone(220, 0.14, 'triangle', 0.10, 160); setTimeout(() => tone(180, 0.16, 'triangle', 0.09, 130), 120); },
 };
 
-// Continuous Real-Time Procedural Ride Sound Engine (Carbon Aero Disc Whoosh + Damp Asphalt Tire Roll + Night Wind Rush!)
-const RideAudio = {
-  active: false, master: null, windGain: null, windFilter: null, aeroOsc: null, aeroGain: null, aeroLfo: null, aeroLfoGain: null,
-  start() {
-    initAudio();
-    if (!actx || this.active) return;
+// Continuous 1:1 Real-Time Fixie Drivetrain (Chain + Wheel Aero Whoosh + Rubber Skid + Road Wind) Audio Engine!
+// Works seamlessly BOTH when spinning wheels in the 3D Garage Stand AND while riding on Han River!
+const FixieDriveAudio = {
+  started: false,
+  master: null,
+  cleanSrc: null, cleanGain: null,
+  rustSrc: null,  rustGain: null,
+  skidSrc: null,  skidGain: null,
+  windFilter: null, windGain: null,
+  aeroOsc: null, aeroGain: null, aeroLfo: null,
+
+  ensureStarted() {
+    if (this.started || !actx) return;
     try {
       const master = actx.createGain();
-      master.gain.value = 0.001;
+      master.gain.value = 0.92;
       master.connect(actx.destination);
 
-      // 1. Continuous damp-asphalt tire roll + night wind rush (looping white noise -> swept bandpass)
+      // 1. Damp-asphalt tire rolling & night wind rush bed
       const bufLen = Math.floor(actx.sampleRate * 2.0);
-      const buf = actx.createBuffer(1, bufLen, actx.sampleRate);
-      const ch = buf.getChannelData(0);
+      const nBuf = actx.createBuffer(1, bufLen, actx.sampleRate);
+      const ch = nBuf.getChannelData(0);
       for (let i = 0; i < bufLen; i++) ch[i] = Math.random() * 2 - 1;
       const nSrc = actx.createBufferSource();
-      nSrc.buffer = buf; nSrc.loop = true;
+      nSrc.buffer = nBuf; nSrc.loop = true;
       const windFilter = actx.createBiquadFilter();
-      windFilter.type = 'bandpass'; windFilter.frequency.value = 520; windFilter.Q.value = 0.7;
+      windFilter.type = 'bandpass'; windFilter.frequency.value = 420; windFilter.Q.value = 0.75;
       const windGain = actx.createGain(); windGain.gain.value = 0.0;
       nSrc.connect(windFilter); windFilter.connect(windGain); windGain.connect(master);
       nSrc.start();
 
-      // 2. Authentic Carbon Disc / Aero Wheel Hollow Resonance ("우웅-우웅-우웅" pulsing at wheel cadence!)
+      // 2. Carbon 3-spoke / lenticular disc hollow aero whoosh ("휘익-휘익 / 우웅-우웅") synced to wheel RPM!
       const aeroOsc = actx.createOscillator();
-      aeroOsc.type = 'triangle'; aeroOsc.frequency.value = 115;
+      aeroOsc.type = 'triangle'; aeroOsc.frequency.value = 105;
       const aeroFilter = actx.createBiquadFilter();
-      aeroFilter.type = 'bandpass'; aeroFilter.frequency.value = 180; aeroFilter.Q.value = 2.4;
+      aeroFilter.type = 'bandpass'; aeroFilter.frequency.value = 170; aeroFilter.Q.value = 2.2;
       const aeroGain = actx.createGain(); aeroGain.gain.value = 0.0;
       const aeroLfo = actx.createOscillator();
-      aeroLfo.type = 'sine'; aeroLfo.frequency.value = 4.5;
-      const aeroLfoGain = actx.createGain(); aeroLfoGain.gain.value = 0.014;
+      aeroLfo.type = 'sine'; aeroLfo.frequency.value = 4.0;
+      const aeroLfoGain = actx.createGain(); aeroLfoGain.gain.value = 0.018;
       aeroLfo.connect(aeroLfoGain); aeroLfoGain.connect(aeroGain.gain);
       aeroOsc.connect(aeroFilter); aeroFilter.connect(aeroGain); aeroGain.connect(master);
       aeroOsc.start(); aeroLfo.start();
 
-      this.active = true; this.master = master; this.nSrc = nSrc;
-      this.windGain = windGain; this.windFilter = windFilter;
-      this.aeroOsc = aeroOsc; this.aeroGain = aeroGain; this.aeroLfo = aeroLfo; this.aeroLfoGain = aeroLfoGain;
+      this.started = true;
+      this.master = master;
+      this.windFilter = windFilter; this.windGain = windGain;
+      this.aeroOsc = aeroOsc; this.aeroGain = aeroGain; this.aeroLfo = aeroLfo;
+      this.ensureLoopNodes();
     } catch (e) {}
   },
-  update(speedKmh, isSkidding, isAeroWheel) {
-    if (!this.active || !actx) return;
+
+  ensureLoopNodes() {
+    if (!this.started || !actx || !this.master) return;
+    const makeLoop = (bufKey, existingSrc, existingGain) => {
+      if (existingSrc || !SFX_BUFS[bufKey]) return [existingSrc, existingGain];
+      const src = actx.createBufferSource();
+      src.buffer = SFX_BUFS[bufKey];
+      src.loop = true;
+      const g = actx.createGain();
+      g.gain.value = 0.0;
+      src.connect(g);
+      g.connect(this.master);
+      src.start(0);
+      return [src, g];
+    };
+    [this.cleanSrc, this.cleanGain] = makeLoop('chainClean', this.cleanSrc, this.cleanGain);
+    [this.rustSrc,  this.rustGain]  = makeLoop('chainRust',  this.rustSrc,  this.rustGain);
+    [this.skidSrc,  this.skidGain]  = makeLoop('skid',       this.skidSrc,  this.skidGain);
+  },
+
+  update({ rearRps = 0, frontRps = 0, rustFrac = 0, isRiding = false, isSkidding = false, isAirborne = false, isAeroWheel = true, skidIntensity = 0 }) {
+    if (!this.started || !actx || actx.state !== 'running') return;
+    this.ensureLoopNodes();
     const t = actx.currentTime;
-    const norm = Math.max(0, Math.min(1, speedKmh / 65));
-    this.master.gain.setTargetAtTime(norm > 0.04 ? 0.85 : 0.001, t, 0.08);
-    this.windFilter.frequency.setTargetAtTime(260 + norm * 1450 + (isSkidding ? 650 : 0), t, 0.06);
-    this.windGain.gain.setTargetAtTime(0.012 + norm * norm * 0.085 + (isSkidding ? 0.055 : 0), t, 0.06);
-    const wheelHz = Math.max(1.2, (speedKmh / 3.6) / 2.136);
-    this.aeroOsc.frequency.setTargetAtTime(82 + norm * 155, t, 0.06);
-    this.aeroLfo.frequency.setTargetAtTime(wheelHz * (isAeroWheel ? 1.0 : 0.5), t, 0.06);
-    this.aeroGain.gain.setTargetAtTime(isSkidding ? 0.008 : (isAeroWheel ? 0.024 + norm * 0.036 : 0.008 + norm * 0.012), t, 0.08);
+
+    // 1. REAL FIXED-GEAR CHAIN MESHING SOUND (1:1 playbackRate synced to rear wheel RPM — cuts dead silent during rear-lock skid!)
+    const chainRps = isSkidding ? 0 : Math.max(0, rearRps);
+    const chainRate = Math.max(0.28, Math.min(2.65, chainRps / 2.5));
+    const chainLevel = chainRps > 0.08 ? Math.min(1.0, (chainRps / 2.8) ** 0.72) * (isRiding ? 0.34 : 0.62) : 0.0;
+    if (this.cleanSrc && this.cleanGain) {
+      this.cleanSrc.playbackRate.setTargetAtTime(chainRate, t, 0.04);
+      this.cleanGain.gain.setTargetAtTime(chainLevel * (1 - rustFrac), t, 0.04);
+    }
+    if (this.rustSrc && this.rustGain) {
+      this.rustSrc.playbackRate.setTargetAtTime(chainRate * 0.96, t, 0.04);
+      this.rustGain.gain.setTargetAtTime(chainLevel * rustFrac * 1.18, t, 0.04);
+    }
+
+    // 2. CONTINUOUS RUBBER-ON-WET-ASPHALT DRIFT SKID SCREECH (zero when airborne or released!)
+    const skidVol = (isRiding && isSkidding && !isAirborne && frontRps > 0.8) ? Math.min(0.62, 0.28 + skidIntensity * 0.34) : 0.0;
+    if (this.skidSrc && this.skidGain) {
+      this.skidSrc.playbackRate.setTargetAtTime(0.86 + Math.min(0.38, frontRps * 0.045 + skidIntensity * 0.16), t, 0.04);
+      this.skidGain.gain.setTargetAtTime(skidVol, t, 0.035);
+    }
+
+    // 3. CARBON 3-SPOKE / DISC AERO WHOOSH + ROAD WIND RUSH!
+    const maxRps = Math.max(rearRps, frontRps);
+    const norm = Math.max(0, Math.min(1, maxRps / 8.5));
+    if (isRiding) {
+      const roadVol = isAirborne ? (0.015 + norm * 0.035) : (0.014 + norm * norm * 0.095);
+      this.windFilter.frequency.setTargetAtTime(isAirborne ? 820 + norm * 1100 : 280 + norm * 1350, t, 0.06);
+      this.windGain.gain.setTargetAtTime(roadVol, t, 0.06);
+    } else {
+      // Subtle garage wheel air slicing hiss when hand-spinning wheels!
+      this.windFilter.frequency.setTargetAtTime(340 + norm * 920, t, 0.06);
+      this.windGain.gain.setTargetAtTime(maxRps > 0.25 ? norm * 0.032 : 0.0, t, 0.06);
+    }
+    const aeroVol = maxRps > 0.35 ? (isAeroWheel ? (0.018 + norm * 0.040) : (0.006 + norm * 0.014)) * (isSkidding ? 0.3 : 1.0) : 0.0;
+    this.aeroOsc.frequency.setTargetAtTime(78 + norm * 145, t, 0.06);
+    this.aeroLfo.frequency.setTargetAtTime(Math.max(1.0, maxRps * (isAeroWheel ? 1.5 : 0.7)), t, 0.06);
+    this.aeroGain.gain.setTargetAtTime(aeroVol, t, 0.06);
   },
-  stop() {
-    if (!this.active) return;
-    try {
-      this.nSrc.stop(); this.aeroOsc.stop(); this.aeroLfo.stop();
-      this.master.disconnect();
-    } catch (e) {}
-    this.active = false;
+
+  muteRide() {
+    if (!this.started || !actx) return;
+    const t = actx.currentTime;
+    if (this.skidGain) this.skidGain.gain.setTargetAtTime(0, t, 0.04);
+    if (this.windGain) this.windGain.gain.setTargetAtTime(0, t, 0.05);
   },
 };
+const RideAudio = { start() { initAudio(); }, update() {}, stop() { FixieDriveAudio.muteRide(); } };
 
 /* ================= 2. SAVE & STATE ================= */
 const SAVE_KEY = 'siwoo_fixie_3d_v1';
@@ -1593,19 +1727,22 @@ let state = {
   tray: [],
   wheelVel: { front: 0, rear: 0 },
   rideSpeed: 0, rideLean: 0, skidding: false, sprinting: false,
+  skidMode: 'none', // 'none' | 'fish' | 'left' | 'right'
   skidHeld: false, skidAutoTimer: 0, skidPhase: 0, skidElapsed: 0, lastWhipHalf: -99,
-  laneZ: 0, prevRearWorld: null, rideAutoOrbit: false, rideAngleIdx: 0, steerAng: 0, rideDistM: 0,
+  laneZ: 0, latVelZ: 0, bikeY: 0, bikeVy: 0, camShake: 0, hitCooldown: 0,
+  prevRearWorld: null, rideAutoOrbit: false, rideAngleIdx: 0, steerAng: 0, rideDistM: 0, nextHazardDist: 18,
 };
 
-/* ================= 3. THREE.JS 3D LOS SANTOS CUSTOMS GARAGE ================= */
+/* ================= 3. THREE.JS 3D LOS SANTOS CUSTOMS GARAGE (60FPS MOBILE-OPTIMIZED) ================= */
+const IS_MOBILE = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || window.innerWidth < 768;
 const canvas = $('glCanvas');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: !IS_MOBILE || window.devicePixelRatio < 2, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, IS_MOBILE ? 1.35 : 1.75));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 0.96;
+renderer.toneMappingExposure = 1.02;
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = THREE.PCFShadowMap;
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color('#07090d');
@@ -1624,11 +1761,8 @@ new RGBELoader().load('assets/textures/auto_service_1k.hdr', hdrTex => {
   hdrTex.dispose();
 });
 
-// Post-processing: crisp UnrealBloom strictly on glowing neon & red LEDs
-const composer = new EffectComposer(renderer);
-composer.addPass(new RenderPass(scene, camera));
-const bloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.22, 0.45, 0.99);
-composer.addPass(bloomPass);
+// Direct WebGLRenderer (ZERO 12-pass Bloom FBO overhead -> silky smooth locked 60FPS on mobile!)
+const TEX_ANISO = IS_MOBILE ? 4 : 8;
 
 // OrbitControls (360° Free Rotation around turntable!)
 const controls = new OrbitControls(camera, canvas);
@@ -1647,7 +1781,7 @@ function loadTex(path, rx = 1, ry = 1, srgb = true) {
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.repeat.set(rx, ry);
   if (srgb) t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 8;
+  t.anisotropy = TEX_ANISO;
   return t;
 }
 const carbonCol    = loadTex('assets/textures/carbon_albedo.webp', 5, 5, true);
@@ -1717,7 +1851,7 @@ const keySpot = new THREE.SpotLight('#fff0dc', 11.0, 11, Math.PI / 3.6, 0.72, 1.
 keySpot.position.set(1.15, 3.65, 1.75);
 keySpot.target.position.set(0, 0.45, 0);
 keySpot.castShadow = true;
-keySpot.shadow.mapSize.set(1024, 1024);
+keySpot.shadow.mapSize.set(IS_MOBILE ? 512 : 1024, IS_MOBILE ? 512 : 1024);
 keySpot.shadow.bias = -0.0005;
 scene.add(keySpot);
 scene.add(keySpot.target);
@@ -1805,17 +1939,22 @@ update3DPosScreen('idle');
 // --- REAL CYCLES-BAKED GARAGE + LIVE GLOSSY FLOOR REFLECTION + NIGHT STREET ---
 const FLOOR_Y = -0.09;
 
-// Wall-to-wall subtle glossy mirror sheen across entire Cycles-baked floor (zero dark seam edge!)
-const mirrorFloor = new Reflector(new THREE.PlaneGeometry(8.2, 7.4), {
-  clipBias: 0.003,
-  textureWidth: 512,
-  textureHeight: 512,
-  color: 0x262b34,
-});
+// Lightweight HDRI-Reflective Glossy Epoxy Garage Floor Sheen (ZERO double-scene Reflector pass -> +100% mobile FPS!)
+const mirrorFloor = new THREE.Mesh(
+  new THREE.PlaneGeometry(8.2, 7.4),
+  new THREE.MeshPhysicalMaterial({
+    color: '#1b2029',
+    metalness: 0.78,
+    roughness: 0.16,
+    clearcoat: 1.0,
+    clearcoatRoughness: 0.10,
+    transparent: true,
+    opacity: 0.22,
+    depthWrite: false,
+  })
+);
 mirrorFloor.rotation.x = -Math.PI / 2;
 mirrorFloor.position.set(0.05, FLOOR_Y + 0.002, 0.5);
-mirrorFloor.material.transparent = true;
-mirrorFloor.material.opacity = 0.13;
 scene.add(mirrorFloor);
 
 // Seoul Night Street Exterior Backdrop visible right underneath the real photo-scanned Roll-Up Shutter Door!
@@ -2371,6 +2510,222 @@ function buildOutdoorRideWorld() {
 }
 buildOutdoorRideWorld();
 
+// =========================================================================
+// 5B. REALISTIC 3D HAN RIVER NIGHT HAZARDS: KOREAN POLICE CAR, CONES/BARRIER & JUMP RAMP!
+// =========================================================================
+const rideHazards = [];
+const POLICE_DOOR_TEX = (() => {
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 192;
+  const x = c.getContext('2d');
+  x.fillStyle = '#0f2752'; x.fillRect(0, 0, 512, 192);
+  x.fillStyle = '#facc15'; x.fillRect(0, 128, 512, 24);
+  x.fillStyle = '#f8fafc'; x.fillRect(0, 152, 512, 40);
+  x.fillStyle = '#ffffff'; x.font = '900 54px "Malgun Gothic", sans-serif';
+  x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.fillText('경찰  POLICE', 256, 66);
+  x.fillStyle = '#0f172a'; x.font = '900 28px "Arial Black", sans-serif';
+  x.fillText('112  SEOUL PATROL', 256, 172);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+})();
+// Pre-allocated single reusable Police Lightbar PointLight (ZERO runtime shader recompilation stutter!)
+const policeSirenLight = new THREE.PointLight('#ff2020', 0.0, 12.0, 1.6);
+policeSirenLight.position.set(0, 2.0, 0);
+rideWorld.add(policeSirenLight);
+
+const POLICE_REAR_TEX = (() => {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 128;
+  const x = c.getContext('2d');
+  x.fillStyle = '#eef2f7'; x.fillRect(0, 0, 256, 128);
+  x.fillStyle = '#0f2752'; x.fillRect(0, 0, 256, 46);
+  x.fillStyle = '#facc15'; x.fillRect(0, 46, 256, 12);
+  x.fillStyle = '#ffffff'; x.font = '900 24px "Malgun Gothic", sans-serif';
+  x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.fillText('경찰 112 POLICE', 128, 24);
+  // Crisp Korean white license plate
+  x.fillStyle = '#ffffff'; x.fillRect(76, 74, 104, 32);
+  x.strokeStyle = '#1e293b'; x.lineWidth = 3; x.strokeRect(76, 74, 104, 32);
+  x.fillStyle = '#0f172a'; x.font = '900 17px "Malgun Gothic", sans-serif';
+  x.fillText('112가 0112', 128, 91);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+})();
+
+const RAMP_DECK_TEX = (() => {
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 256;
+  const x = c.getContext('2d');
+  x.fillStyle = '#141c2b'; x.fillRect(0, 0, 512, 256);
+  // Side yellow safety strips along edges (z-edges = top & bottom of 512x256 top face!)
+  x.fillStyle = '#facc15'; x.fillRect(0, 0, 512, 16); x.fillRect(0, 240, 512, 16);
+  x.strokeStyle = 'rgba(255,255,255,0.08)'; x.lineWidth = 3;
+  for (let gx = 0; gx < 512; gx += 32) { x.beginPath(); x.moveTo(gx, 16); x.lineTo(gx, 240); x.stroke(); }
+  // Glowing Cyan & Amber Launch Chevrons pointing FORWARD (+X -> right of canvas = straight UP the ramp!)
+  for (let k = 0; k < 4; k++) {
+    const cx = 86 + k * 116;
+    x.strokeStyle = (k % 2 === 0) ? '#38bdf8' : '#facc15';
+    x.lineWidth = 18; x.lineCap = 'round'; x.lineJoin = 'round';
+    x.beginPath(); x.moveTo(cx - 34, 48); x.lineTo(cx + 22, 128); x.lineTo(cx - 34, 208); x.stroke();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+})();
+const BARRIER_STRIPE_TEX = (() => {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 64;
+  const x = c.getContext('2d');
+  x.fillStyle = '#f59e0b'; x.fillRect(0, 0, 256, 64);
+  x.fillStyle = '#111827';
+  for (let i = -64; i < 320; i += 48) {
+    x.beginPath(); x.moveTo(i, 64); x.lineTo(i + 24, 64); x.lineTo(i + 50, 0); x.lineTo(i + 26, 0); x.closePath(); x.fill();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+})();
+
+// Shared zero-allocation hazard materials (created ONCE at startup!)
+const HAZ_MATS = {
+  white:  new THREE.MeshStandardMaterial({ color: '#eef2f7', metalness: 0.25, roughness: 0.26 }),
+  navy:   new THREE.MeshStandardMaterial({ color: '#0f2752', metalness: 0.32, roughness: 0.28 }),
+  glass:  new THREE.MeshStandardMaterial({ color: '#091220', metalness: 0.72, roughness: 0.12 }),
+  dark:   new THREE.MeshStandardMaterial({ color: '#11161f', roughness: 0.82, metalness: 0.15 }),
+  rim:    new THREE.MeshStandardMaterial({ color: '#cbd5e1', metalness: 0.90, roughness: 0.20 }),
+  door:   new THREE.MeshStandardMaterial({ map: POLICE_DOOR_TEX, roughness: 0.30, metalness: 0.20 }),
+  rear:   new THREE.MeshStandardMaterial({ map: POLICE_REAR_TEX, roughness: 0.30, metalness: 0.15 }),
+  head:   new THREE.MeshBasicMaterial({ color: '#fef9c3', toneMapped: false }),
+  tail:   new THREE.MeshBasicMaterial({ color: '#ff2222', toneMapped: false }),
+  cone:   new THREE.MeshStandardMaterial({ color: '#f97316', roughness: 0.45, metalness: 0.06 }),
+  strip:  new THREE.MeshBasicMaterial({ color: '#f8fafc', toneMapped: false }),
+  board:  new THREE.MeshStandardMaterial({ map: BARRIER_STRIPE_TEX, roughness: 0.42 }),
+  steel:  new THREE.MeshStandardMaterial({ color: '#1e293b', metalness: 0.72, roughness: 0.35 }),
+  deck:   new THREE.MeshStandardMaterial({ map: RAMP_DECK_TEX, roughness: 0.48, metalness: 0.15 }),
+  neon:   new THREE.MeshBasicMaterial({ color: '#38bdf8', toneMapped: false }),
+};
+
+function createPoliceCar3D() {
+  const g = new THREE.Group();
+  // Sleek tapered Korean sedan patrol body (lower chassis + sloped aerodynamic windshield & rear glass!)
+  const lower = new THREE.Mesh(new THREE.BoxGeometry(4.32, 0.50, 1.72), HAZ_MATS.white);
+  lower.position.set(0, 0.48, 0);
+  // Crisp '경찰 POLICE 112' side door graphics + rear trunk Korean Police badge & license plate!
+  const doorL = new THREE.Mesh(new THREE.PlaneGeometry(2.38, 0.42), HAZ_MATS.door);
+  doorL.position.set(-0.08, 0.50, 0.868);
+  const doorR = doorL.clone(); doorR.rotation.y = Math.PI; doorR.position.z = -0.868;
+  const trunk = new THREE.Mesh(new THREE.PlaneGeometry(1.42, 0.46), HAZ_MATS.rear);
+  trunk.rotation.y = -Math.PI / 2; trunk.position.set(-2.168, 0.52, 0);
+  // Tapered aerodynamic roof & sloped front/rear windshields!
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.42, 1.44), HAZ_MATS.white);
+  roof.position.set(-0.24, 0.94, 0);
+  const sideWin = new THREE.Mesh(new THREE.BoxGeometry(1.58, 0.30, 1.46), HAZ_MATS.glass);
+  sideWin.position.set(-0.24, 0.93, 0);
+  const windF = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.08, 1.40), HAZ_MATS.glass);
+  windF.rotation.z = -0.62; windF.position.set(0.76, 0.91, 0);
+  const windR = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.08, 1.40), HAZ_MATS.glass);
+  windR.rotation.z = 0.58; windR.position.set(-1.22, 0.91, 0);
+  const hoodStripe = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.04, 1.18), HAZ_MATS.navy);
+  hoodStripe.position.set(1.42, 0.74, 0);
+  const bumpF = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.24, 1.76), HAZ_MATS.dark); bumpF.position.set(2.14, 0.34, 0);
+  const bumpR = bumpF.clone(); bumpR.position.x = -2.14;
+  [-0.60, 0.60].forEach(z => {
+    const hl = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.13, 0.34), HAZ_MATS.head); hl.position.set(2.17, 0.54, z);
+    const tl = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.13, 0.34), HAZ_MATS.tail); tl.position.set(-2.17, 0.55, z);
+    g.add(hl, tl);
+  });
+  const wGeo = new THREE.CylinderGeometry(0.31, 0.31, 0.22, 14); wGeo.rotateX(Math.PI / 2);
+  const rimGeo = new THREE.CylinderGeometry(0.18, 0.18, 0.23, 10); rimGeo.rotateX(Math.PI / 2);
+  [[-1.32, -0.80], [-1.32, 0.80], [1.32, -0.80], [1.32, 0.80]].forEach(([wx, wz]) => {
+    const wh = new THREE.Mesh(wGeo, HAZ_MATS.dark); wh.position.set(wx, 0.31, wz);
+    const rm = new THREE.Mesh(rimGeo, HAZ_MATS.rim); rm.position.set(wx, 0.31, wz);
+    g.add(wh, rm);
+  });
+  // ICONIC KOREAN POLICE FLASHING RED & BLUE ROOF LIGHTBAR (uses shared policeSirenLight -> ZERO shader recompile!)
+  const barBase = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.07, 1.12), HAZ_MATS.dark); barBase.position.set(-0.22, 1.19, 0);
+  const redMat  = new THREE.MeshBasicMaterial({ color: '#ff1e1e', toneMapped: false });
+  const blueMat = new THREE.MeshBasicMaterial({ color: '#1d8cff', toneMapped: false });
+  const barRed  = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.12, 0.46), redMat);  barRed.position.set(-0.22, 1.25, -0.27);
+  const barBlue = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.12, 0.46), blueMat); barBlue.position.set(-0.22, 1.25,  0.27);
+
+  g.add(lower, doorL, doorR, trunk, roof, sideWin, windF, windR, hoodStripe, bumpF, bumpR, barBase, barRed, barBlue);
+  g.userData = { barRed, barBlue, redMat, blueMat };
+  return g;
+}
+
+function createBarrier3D() {
+  const g = new THREE.Group();
+  const amberMat = new THREE.MeshBasicMaterial({ color: '#f59e0b', toneMapped: false });
+  const board = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.34, 1.68), HAZ_MATS.board);
+  board.position.set(0, 0.72, 0);
+  const legL = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.88, 0.08), HAZ_MATS.dark); legL.position.set(0, 0.44, -0.72);
+  const legR = legL.clone(); legR.position.z = 0.72;
+  const beaconL = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 6), amberMat); beaconL.position.set(0, 0.96, -0.68);
+  const beaconR = beaconL.clone(); beaconR.position.z = 0.68;
+  g.add(board, legL, legR, beaconL, beaconR);
+
+  const cones = [];
+  [[-0.65, -0.65], [-0.55, 0.0], [-0.65, 0.65]].forEach(([cx, cz]) => {
+    const cg = new THREE.Group();
+    const base = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.04, 0.32), HAZ_MATS.dark); base.position.y = 0.02;
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.64, 10), HAZ_MATS.cone); cone.position.y = 0.35;
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.095, 0.14, 10), HAZ_MATS.strip); band.position.y = 0.42;
+    cg.add(base, cone, band);
+    cg.position.set(cx, 0, cz);
+    g.add(cg);
+    cones.push(cg);
+  });
+  g.userData = { beaconL, beaconR, amberMat, cones };
+  return g;
+}
+
+function createJumpRamp3D() {
+  const g = new THREE.Group();
+  const rampLen = 3.4, rampW = 1.88, rampH = 0.78;
+  const slopeLen = Math.hypot(rampLen, rampH);
+  const slopeAng = Math.atan2(rampH, rampLen);
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(slopeLen, 0.07, rampW), HAZ_MATS.deck);
+  deck.rotation.z = slopeAng;
+  deck.position.set(0, rampH * 0.5, 0);
+  [-rampW * 0.5, rampW * 0.5].forEach(sz => {
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(slopeLen, 0.06, 0.06), HAZ_MATS.neon);
+    rail.rotation.z = slopeAng;
+    rail.position.set(0, rampH * 0.5 + 0.04, sz);
+    const prop = new THREE.Mesh(new THREE.BoxGeometry(0.12, rampH, 0.08), HAZ_MATS.steel);
+    prop.position.set(rampLen * 0.46, rampH * 0.5, sz);
+    g.add(rail, prop);
+  });
+  const backPanel = new THREE.Mesh(new THREE.BoxGeometry(0.10, rampH, rampW), HAZ_MATS.steel);
+  backPanel.position.set(rampLen * 0.48, rampH * 0.5, 0);
+  g.add(deck, backPanel);
+  return g;
+}
+
+function clearRideHazards() {
+  rideHazards.forEach(h => rideWorld.remove(h.mesh));
+  rideHazards.length = 0;
+}
+
+function spawnRideHazard(type, xPos, laneZ) {
+  let mesh, halfX, halfZ, speedRel = 0;
+  if (type === 'police') {
+    mesh = createPoliceCar3D();
+    halfX = 2.25; halfZ = 0.96; speedRel = 4.2; // cruising slowly forward at ~15 km/h!
+  } else if (type === 'ramp') {
+    mesh = createJumpRamp3D();
+    halfX = 1.75; halfZ = 1.04;
+  } else {
+    mesh = createBarrier3D();
+    halfX = 0.65; halfZ = 0.96;
+  }
+  mesh.position.set(xPos, 0, laneZ);
+  rideWorld.add(mesh);
+  rideHazards.push({ type, mesh, laneZ, halfX, halfZ, speedRel, passed: false, hit: false, sirenPlayed: false, launched: false });
+}
+
 // 3D Particle Effects Pool (Tiny Hot Sparks + Aerosol/Paint Mist + Air Burst + Soft Billowing Smoke Sprites!)
 const fxParticles = [];
 const sparkGeo = new THREE.SphereGeometry(0.0042, 6, 6);
@@ -2389,17 +2744,32 @@ const smokeTex = (() => {
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
 })();
+const sparkMatCache = {};
+function getCachedFxMat(colorHex, kind, isMist) {
+  const key = kind + '_' + colorHex;
+  if (!sparkMatCache[key]) {
+    sparkMatCache[key] = new THREE.MeshBasicMaterial({
+      color: colorHex,
+      transparent: isMist,
+      opacity: kind === 'paint' ? 0.44 : (kind === 'mist' ? 0.34 : (kind === 'air' ? 0.42 : 1.0)),
+      depthWrite: !isMist,
+      toneMapped: !isMist,
+    });
+  }
+  return sparkMatCache[key];
+}
 function emit3DParticles(pos, colorHex, count = 16, spread = 1.6, grav = 4.2, life = 0.55, kind = 'spark') {
   const isSmoke = kind === 'smoke';
   const isMist = kind === 'mist' || kind === 'air' || kind === 'paint' || isSmoke;
-  const mat = isSmoke ? null : new THREE.MeshBasicMaterial({
-    color: colorHex,
-    transparent: isMist,
-    opacity: kind === 'paint' ? 0.44 : (kind === 'mist' ? 0.34 : (kind === 'air' ? 0.42 : 1.0)),
-    depthWrite: !isMist,
-    toneMapped: !isMist,
-  });
-  for (let i = 0; i < count; i++) {
+  const mat = isSmoke ? null : getCachedFxMat(colorHex, kind, isMist);
+  const maxActive = IS_MOBILE ? 36 : 64;
+  const actualCount = IS_MOBILE ? Math.max(1, Math.round(count * 0.65)) : count;
+  for (let i = 0; i < actualCount; i++) {
+    if (fxParticles.length >= maxActive) {
+      const old = fxParticles.shift();
+      scene.remove(old.mesh);
+      if (old.isSmoke && old.mesh.material) old.mesh.material.dispose();
+    }
     let m;
     if (isSmoke) {
       const smMat = new THREE.SpriteMaterial({ map: smokeTex, color: colorHex, transparent: true, opacity: 0.42, depthWrite: false });
@@ -2867,6 +3237,8 @@ function setGarageVisible(show) {
   posWarmLight.visible = show;
   posScreenGlow.visible = show;
   keySpot.intensity = show ? 11.0 : 0.0;
+  keySpot.castShadow = show;
+  renderer.shadowMap.autoUpdate = show;
   backSpot.intensity = show ? 6.5 : 0.0;
   streetRim.intensity = show ? 1.45 : 0.0;
   scene.environmentIntensity = show ? 0.72 : 0.22;
@@ -2878,6 +3250,8 @@ function setGarageVisible(show) {
     scene.fog.density = 0.036;
     skidMarks.forEach(s => rideWorld.remove(s.mesh));
     skidMarks.length = 0;
+    clearRideHazards();
+    policeSirenLight.intensity = 0;
   } else {
     scene.background.set('#030712');
     scene.fog.color.set('#030712');
@@ -2985,18 +3359,32 @@ function setCamMode(mode) {
     bikeRoot.position.set(0, 0, 0);
     if (activeFWObj) activeFWObj.rotation.y = 0;
     state.laneZ = 0;
+    state.latVelZ = 0;
+    state.bikeY = 0; state.bikeVy = 0; state.camShake = 0; state.hitCooldown = 0;
     state.steerAng = 0;
-    state.rideSpeed = 34;
-    state.skidding = false; state.skidHeld = false; state.skidAutoTimer = 0; state.sprinting = false;
+    state.rideSpeed = 36;
+    state.rideDistM = 0;
+    state.nextHazardDist = 14;
+    clearRideHazards();
+    // Spawn immediate engaging opening course (Jump Ramp -> Construction Barrier -> Flashing Police Car!)
+    if (!location.hash.startsWith('#qa-')) {
+      spawnRideHazard('ramp', 26, 0.0);
+      spawnRideHazard('barrier', 46, -1.95);
+      spawnRideHazard('police', 68, 1.85);
+      state.nextHazardDist = 38;
+    }
+    state.skidding = false; state.skidMode = 'none'; state.skidHeld = false; state.skidAutoTimer = 0; state.sprinting = false;
     state.skidPhase = 0; state.skidElapsed = 0; state.prevRearWorld = null;
     state.rideAutoOrbit = false;
     $('rideAutoOrbitBtn').classList.remove('on');
     $('skidBtn').classList.remove('skidding');
+    $('skidLeftBtn').classList.remove('skidding');
+    $('skidRightBtn').classList.remove('skidding');
     $('sprintBtn').classList.remove('sprinting');
     applyRidePreset(0, true);
     if (!location.hash.startsWith('#qa-')) RideAudio.start();
-    $('joyHint').innerHTML = '화면 드래그: 360° 시점회전<br>조이스틱: 가속·감속·차선변경';
-    showToast('🌃 한강 야간 실주행 시작! ⚡댄싱 스프린트 · 📷1인칭 핸들 · 🐟물고기 스키딩!');
+    $('joyHint').innerHTML = '화면 드래그: 360° 시점회전<br>조이스틱: 가속·조향 · 좌/우 드리프트';
+    showToast('🚔 한강 야간 출격! 점프대·장애물·경찰차를 좌·우 스키딩 드리프트로 피하세요!');
   }
 }
 
@@ -3051,12 +3439,14 @@ window.addEventListener('pointermove', e => {
 });
 window.addEventListener('pointerup', e => { if (e.pointerId === lookDragId) lookDragId = null; });
 
-// Authentic Fishtail ("물고기 스키딩") Trigger: 1-tap = 2.2s multi-whip S-combo, hold = endless fishtailing!
-const startSkid = () => {
+// Authentic Fishtail + Left Drift + Right Drift Skidding Triggers!
+const startSkid = (mode = 'fish') => {
   if (state.camMode !== 'ride') return;
-  if (state.rideSpeed < 16) state.rideSpeed = 42; // instant sprint kick so fishtail skid always feels snappy!
+  initAudio();
+  if (state.rideSpeed < 16) state.rideSpeed = 42;
+  state.skidMode = mode;
   state.skidHeld = true;
-  state.skidAutoTimer = 2.2;
+  state.skidAutoTimer = (mode === 'fish') ? 2.2 : 0.75;
   if (!state.skidding) {
     state.skidPhase = 0;
     state.skidElapsed = 0;
@@ -3064,17 +3454,32 @@ const startSkid = () => {
     state.prevRearWorld = null;
   }
   state.skidding = true;
-  $('skidBtn').classList.add('skidding');
-  SFX.fishtailWhip(0);
-  showToast('🐟 물고기 스키딩!! 좌우 휩 S자 스키드마크!!');
+  $('skidBtn').classList.toggle('skidding', mode === 'fish');
+  $('skidLeftBtn').classList.toggle('skidding', mode === 'left');
+  $('skidRightBtn').classList.toggle('skidding', mode === 'right');
+  SFX.fishtailWhip(mode === 'right' ? 1 : 0);
+  if (mode === 'left') showToast('⬅️ 좌 드리프트 스키딩!!');
+  else if (mode === 'right') showToast('➡️ 우 드리프트 스키딩!!');
+  else showToast('🐟 물고기 스키딩!! 좌우 휩 S자 스키드마크!!');
 };
 const endSkid = () => {
   state.skidHeld = false;
+  if (state.skidMode !== 'fish') state.skidAutoTimer = 0;
 };
-$('skidBtn').addEventListener('pointerdown', e => { e.stopPropagation(); RideAudio.start(); startSkid(); });
+$('skidBtn').addEventListener('pointerdown', e => { e.stopPropagation(); startSkid('fish'); });
 $('skidBtn').addEventListener('pointerup', e => { e.stopPropagation(); endSkid(); });
 $('skidBtn').addEventListener('pointercancel', endSkid);
 $('skidBtn').addEventListener('pointerleave', endSkid);
+
+$('skidLeftBtn').addEventListener('pointerdown', e => { e.stopPropagation(); startSkid('left'); });
+$('skidLeftBtn').addEventListener('pointerup', e => { e.stopPropagation(); endSkid(); });
+$('skidLeftBtn').addEventListener('pointercancel', endSkid);
+$('skidLeftBtn').addEventListener('pointerleave', endSkid);
+
+$('skidRightBtn').addEventListener('pointerdown', e => { e.stopPropagation(); startSkid('right'); });
+$('skidRightBtn').addEventListener('pointerup', e => { e.stopPropagation(); endSkid(); });
+$('skidRightBtn').addEventListener('pointercancel', endSkid);
+$('skidRightBtn').addEventListener('pointerleave', endSkid);
 
 // Out-of-Saddle "댄싱 스프린트" Button (Hold for 68 km/h Standing Pedal Rock + Wind Rush!)
 const startSprint = () => {
@@ -3108,16 +3513,20 @@ $('rideAngleBtn').onclick = (e) => {
   applyRidePreset(state.rideAngleIdx + 1);
 };
 
-// Optional PC Keyboard support in Ride/Walk modes (Arrow/WASD + Spacebar Skid!)
+// Optional PC Keyboard support in Ride/Walk modes (Arrow/WASD + Q Left Drift / E Right Drift / Space Fishtail!)
 const keyHeld = {};
 window.addEventListener('keydown', e => {
   if (document.activeElement && ['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
   keyHeld[e.code] = true;
-  if (e.code === 'Space' && state.camMode === 'ride') { e.preventDefault(); startSkid(); }
+  if (state.camMode === 'ride') {
+    if (e.code === 'Space') { e.preventDefault(); startSkid('fish'); }
+    else if (e.code === 'KeyQ') { e.preventDefault(); startSkid('left'); }
+    else if (e.code === 'KeyE') { e.preventDefault(); startSkid('right'); }
+  }
 });
 window.addEventListener('keyup', e => {
   keyHeld[e.code] = false;
-  if (e.code === 'Space' && state.camMode === 'ride') endSkid();
+  if ((e.code === 'Space' || e.code === 'KeyQ' || e.code === 'KeyE') && state.camMode === 'ride') endSkid();
 });
 
 /* ================= 7. 3D PROJECTED REPAIR HOTSPOTS ================= */
@@ -3784,8 +4193,9 @@ document.querySelectorAll('#lvlGroup .seg-btn').forEach(b => b.onclick = () => {
 });
 document.querySelectorAll('.cat-tab').forEach(t => t.onclick = () => { state.activeCat = t.dataset.cat; renderPartCards(); });
 $('spinBtn').onclick = () => {
-  state.wheelVel.front = 0.55; state.wheelVel.rear = 0.55;
-  SFX.snap(); showToast('🌀 3D 바퀴 & 크랭크 고정기어 연동 회전!');
+  initAudio();
+  state.wheelVel.front = 0.58; state.wheelVel.rear = 0.66;
+  SFX.snap(); showToast('🌀 뒷바퀴 · 이즈미 트랙 체인 연동 회전!');
 };
 let handDemoStep = 0;
 $('handDemoBtn').onclick = () => {
@@ -4192,7 +4602,7 @@ function animate() {
     );
     camera.lookAt(camera.position.clone().add(lookDir));
   } else if (state.camMode === 'ride') {
-    // REALISTIC SEOUL HAN RIVER NIGHT FIXED-GEAR PHYSICS + OUT-OF-SADDLE DANCING SPRINT + FISHTAIL SKID + 1ST-PERSON POV!
+    // REALISTIC SEOUL HAN RIVER NIGHT FIXED-GEAR PHYSICS + LEFT/RIGHT DRIFT + JUMP RAMP + POLICE CAR & OBSTACLES!
     const keyAccel = (keyHeld['ArrowUp'] || keyHeld['KeyW'] || keyHeld['ShiftLeft']) ? 1 : 0;
     const keyBrake = (keyHeld['ArrowDown'] || keyHeld['KeyS']) ? 1 : 0;
     const keySteer = ((keyHeld['ArrowRight'] || keyHeld['KeyD']) ? 1 : 0) - ((keyHeld['ArrowLeft'] || keyHeld['KeyA']) ? 1 : 0);
@@ -4200,94 +4610,276 @@ function animate() {
     const joyDown = Math.max(0, joyVec.y, keyBrake);
     const steer = Math.max(-1, Math.min(1, joyVec.x + keySteer));
 
-    const isRideQA = (location.hash === '#qa-ride' || location.hash === '#qa-ride-360' || location.hash === '#qa-ride-bolide' || location.hash === '#qa-ride-pov');
-    const isSkidQA = (location.hash === '#qa-ride' || location.hash === '#qa-ride-360' || location.hash === '#qa-ride-bolide');
+    const isRideQA = ['#qa-ride', '#qa-ride-360', '#qa-ride-bolide', '#qa-ride-pov', '#qa-ride-action', '#qa-ride-jump'].includes(location.hash);
+    const isSkidQA = ['#qa-ride', '#qa-ride-360', '#qa-ride-bolide', '#qa-ride-action'].includes(location.hash);
     if (state.skidAutoTimer > 0 && !state.skidHeld && !isSkidQA) {
       state.skidAutoTimer = Math.max(0, state.skidAutoTimer - dt);
     }
-    const skidActive = (state.skidHeld || state.skidAutoTimer > 0 || isSkidQA) && state.rideSpeed > 7;
+    if (state.hitCooldown > 0) state.hitCooldown = Math.max(0, state.hitCooldown - dt);
+    const isAirborne = state.bikeY > 0.04 || state.bikeVy > 0.2;
+    const skidActive = !isAirborne && (state.skidHeld || state.skidAutoTimer > 0 || isSkidQA) && state.rideSpeed > 7;
     state.skidding = skidActive;
-    $('skidBtn').classList.toggle('skidding', skidActive);
+    $('skidBtn').classList.toggle('skidding', skidActive && state.skidMode === 'fish');
+    $('skidLeftBtn').classList.toggle('skidding', skidActive && state.skidMode === 'left');
+    $('skidRightBtn').classList.toggle('skidding', skidActive && state.skidMode === 'right');
 
     const prevLaneZ = state.laneZ;
     let targetSteerWheel = 0;
+    let skidIntensity = 0;
 
     if (skidActive) {
       state.skidElapsed += dt;
-      state.rideSpeed = isSkidQA ? 52 : Math.max(state.skidHeld ? 10 : 24, state.rideSpeed - 12.5 * dt);
-      state.skidPhase += dt * (6.8 + state.rideSpeed * 0.075);
+      state.rideSpeed = isSkidQA ? 54 : Math.max(state.skidHeld ? 12 : 24, state.rideSpeed - (state.skidMode === 'fish' ? 11.5 : 8.5) * dt);
 
-      const env = Math.min(1.0, state.skidElapsed / 0.16);
-      const wave = Math.sin(state.skidPhase) + 0.18 * Math.sin(3.0 * state.skidPhase);
-      const maxYaw = (0.48 + Math.min(0.14, state.rideSpeed * 0.0025)) * env;
-      const targetYaw = wave * maxYaw + steer * 0.18;
-
-      const curHalf = Math.floor((state.skidPhase + Math.PI * 0.5) / Math.PI);
-      if (curHalf !== state.lastWhipHalf && !isRideQA) {
-        state.lastWhipHalf = curHalf;
-        SFX.fishtailWhip(curHalf & 1);
+      const env = Math.min(1.0, state.skidElapsed / 0.14);
+      let targetYaw = 0;
+      if (state.skidMode === 'left') {
+        // TRUE SUSTAINED LEFT DRIFT: Rear tail whips out right (-yaw or +yaw: +yaw moves rear to +Z right, nose cuts left -Z!)
+        targetYaw = (0.58 + Math.min(0.14, state.rideSpeed * 0.0022)) * env + steer * 0.20;
+        const driftForceZ = -3.65 + steer * 2.15;
+        state.latVelZ = THREE.MathUtils.lerp(state.latVelZ, driftForceZ, 0.14);
+        skidIntensity = 0.92;
+      } else if (state.skidMode === 'right') {
+        // TRUE SUSTAINED RIGHT DRIFT: Rear tail kicks out left (-Z) while bike carves hard right (+Z)!
+        targetYaw = -(0.58 + Math.min(0.14, state.rideSpeed * 0.0022)) * env + steer * 0.20;
+        const driftForceZ = 3.65 + steer * 2.15;
+        state.latVelZ = THREE.MathUtils.lerp(state.latVelZ, driftForceZ, 0.14);
+        skidIntensity = 0.92;
+      } else {
+        // FISHTAIL WHIP SKID: Rapid alternating left-right S-wave!
+        state.skidPhase += dt * (6.8 + state.rideSpeed * 0.075);
+        const wave = Math.sin(state.skidPhase) + 0.18 * Math.sin(3.0 * state.skidPhase);
+        const maxYaw = (0.48 + Math.min(0.14, state.rideSpeed * 0.0025)) * env;
+        targetYaw = wave * maxYaw + steer * 0.22;
+        state.latVelZ = THREE.MathUtils.lerp(state.latVelZ, steer * 2.25 + Math.cos(state.skidPhase) * 0.55, 0.16);
+        skidIntensity = Math.min(1.0, Math.abs(wave));
+        const curHalf = Math.floor((state.skidPhase + Math.PI * 0.5) / Math.PI);
+        if (curHalf !== state.lastWhipHalf && !isRideQA) {
+          state.lastWhipHalf = curHalf;
+          SFX.fishtailWhip(curHalf & 1);
+        }
       }
 
-      // TRUE FRONT-AXLE PIVOT + Counter-Steering Handlebar AND Front Wheel!
-      bikeRoot.rotation.y = THREE.MathUtils.lerp(bikeRoot.rotation.y, targetYaw, 0.28);
+      // TRUE FRONT-AXLE PIVOT + Real Lateral Drift Slide + Counter-Steer!
+      bikeRoot.rotation.y = THREE.MathUtils.lerp(bikeRoot.rotation.y, targetYaw, 0.26);
       const yawNow = bikeRoot.rotation.y;
-      state.laneZ = Math.max(-1.85, Math.min(1.85, state.laneZ + steer * 1.45 * dt));
+      state.laneZ += state.latVelZ * dt;
       bikeRoot.position.x = 0.50 * (1.0 - Math.cos(yawNow));
       bikeRoot.position.z = state.laneZ + 0.50 * Math.sin(yawNow);
 
       // Opposite rider counter-lean + weight-forward nose dip + crisp asphalt tire chatter!
       bikeRoot.rotation.x = THREE.MathUtils.lerp(bikeRoot.rotation.x, -yawNow * 0.52 + Math.sin(t * 52) * 0.014, 0.28);
       bikeRoot.rotation.z = THREE.MathUtils.lerp(bikeRoot.rotation.z, -0.056, 0.22);
-      targetSteerWheel = -yawNow * 0.55;
+      targetSteerWheel = -yawNow * 0.58;
     } else {
       state.prevRearWorld = null;
       const isSprintNow = joyUp > 0.35 || state.sprinting;
-      // Authentic Fixed-Gear Momentum: Natural 30 km/h cruise, Sprint blasts smoothly to 68 km/h, Down back-pedal brakes!
-      const targetSpd = joyDown > 0.1 ? Math.max(0, 30 * (1 - joyDown)) : (joyUp > 0.08 ? (34 + joyUp * 34) : 32);
-      const accelLerp = joyDown > 0.1 ? 0.08 : (isSprintNow ? 0.045 : 0.032);
-      state.rideSpeed = THREE.MathUtils.lerp(state.rideSpeed, targetSpd, accelLerp);
+      const targetSpd = joyDown > 0.1 ? Math.max(0, 30 * (1 - joyDown)) : (joyUp > 0.08 ? (36 + joyUp * 32) : 34);
+      const accelLerp = joyDown > 0.1 ? 0.08 : (isSprintNow ? 0.045 : 0.030);
+      if (!isAirborne) state.rideSpeed = THREE.MathUtils.lerp(state.rideSpeed, targetSpd, accelLerp);
 
-      // Authentic Speed-Dependent Steering & Banked Lean + Out-of-Saddle "댄싱" Bike Rocking synced to Crank Downstroke!
+      // Real Steering Inertia + Subtle Road Crown Drift (if hands off, bike gently wanders slightly -> active control!)
       const speedNorm = Math.min(1.0, state.rideSpeed / 65);
-      state.laneZ = Math.max(-2.15, Math.min(2.15, state.laneZ + steer * (1.4 + speedNorm * 1.8) * dt));
+      const roadCrown = (!isRideQA && Math.abs(steer) < 0.05 && !isAirborne) ? Math.sin(t * 0.72) * 0.38 : 0;
+      const targetLatVel = isAirborne ? state.latVelZ * 0.992 : (steer * (2.1 + speedNorm * 2.4) + roadCrown);
+      state.latVelZ = THREE.MathUtils.lerp(state.latVelZ, targetLatVel, isAirborne ? 0.04 : 0.15);
+      state.laneZ += state.latVelZ * dt;
+
       const crankPhase = crankObj ? crankObj.rotation.z : t * 8.0;
-      const danceAmp = isSprintNow ? (0.095 * Math.min(1, joyUp)) : (0.018 * speedNorm);
+      const danceAmp = (!isAirborne && isSprintNow) ? (0.095 * Math.min(1, joyUp)) : (0.018 * speedNorm);
       const danceRock = Math.sin(crankPhase) * danceAmp;
-      const turnLean = steer * (0.16 + speedNorm * 0.20);
+      const turnLean = steer * (0.16 + speedNorm * 0.20) + state.latVelZ * 0.035;
       state.rideLean = THREE.MathUtils.lerp(state.rideLean, turnLean + danceRock, 0.16);
 
       bikeRoot.rotation.x = state.rideLean;
-      bikeRoot.rotation.y = THREE.MathUtils.lerp(bikeRoot.rotation.y, -steer * 0.14 - danceRock * 0.22, 0.14);
-      // Subtle forward aero pitch during high-speed sprint!
-      bikeRoot.rotation.z = THREE.MathUtils.lerp(bikeRoot.rotation.z, isSprintNow ? -0.022 : 0.0, 0.10);
+      bikeRoot.rotation.y = THREE.MathUtils.lerp(bikeRoot.rotation.y, -steer * 0.14 - danceRock * 0.20, 0.14);
+      // Dynamic Air Pitch during Jump Ramp Flight vs Sprint Tuck!
+      const targetPitchZ = isAirborne ? Math.max(-0.24, Math.min(0.32, state.bikeVy * 0.058)) : (isSprintNow ? -0.022 : 0.0);
+      bikeRoot.rotation.z = THREE.MathUtils.lerp(bikeRoot.rotation.z, targetPitchZ, 0.14);
       bikeRoot.position.x = THREE.MathUtils.lerp(bikeRoot.position.x, 0, 0.15);
-      bikeRoot.position.z = THREE.MathUtils.lerp(bikeRoot.position.z, state.laneZ, 0.18);
-      targetSteerWheel = -steer * 0.26 - danceRock * 0.35;
+      bikeRoot.position.z = THREE.MathUtils.lerp(bikeRoot.position.z, state.laneZ, 0.20);
+      targetSteerWheel = -steer * 0.26 - danceRock * 0.32;
     }
 
-    // Subtle Real Asphalt Surface Micro-Vibration on vertical Y (tires gripping textured road, zero dead-flat float!)
+    // REAL GUARDRAIL / CURB IMPACT PHYSICS (If you drift too wide without counter-steering -> sparks + scrape + bounce!)
+    const maxLaneZ = 3.12;
+    if (Math.abs(state.laneZ) > maxLaneZ && !isRideQA) {
+      const sgn = Math.sign(state.laneZ);
+      state.laneZ = sgn * maxLaneZ;
+      if (state.hitCooldown <= 0 && Math.abs(state.latVelZ) > 0.65) {
+        state.hitCooldown = 0.65;
+        state.latVelZ = -sgn * 3.1;
+        state.rideSpeed = Math.max(16, state.rideSpeed * 0.72);
+        state.camShake = 0.28;
+        SFX.crash();
+        emit3DParticles(new THREE.Vector3(0.15, 0.45, sgn * 3.35), '#fde047', 18, 2.2, 4.5, 0.45, 'spark');
+        showToast(sgn < 0 ? '💥 한강 가드레일 충돌! 반대로 조향하세요!' : '💥 도로 연석 충돌! 핸들 컨트롤 주의!');
+      } else {
+        state.latVelZ = -sgn * 0.8;
+      }
+    }
+
+    // REAL PARABOLIC JUMP RAMP AIRBORNE GRAVITY PHYSICS!
     const metersPerSec = state.rideSpeed / 3.6;
-    const roadVib = (Math.sin(t * 28 + state.rideDistM * 3.5) * 0.0022 + Math.sin(t * 61) * 0.0012) * Math.min(1.2, state.rideSpeed / 38) * (skidActive ? 2.4 : 1.0);
-    bikeRoot.position.y = Math.max(0, roadVib);
+    if (!isRideQA && (state.bikeY > 0 || state.bikeVy > 0)) {
+      state.bikeVy -= 13.5 * dt;
+      state.bikeY += state.bikeVy * dt;
+      if (state.bikeY <= 0) {
+        const landImpact = Math.abs(state.bikeVy);
+        state.bikeY = 0;
+        state.bikeVy = 0;
+        if (landImpact > 2.2 && !isRideQA) {
+          SFX.jumpLand();
+          state.camShake = Math.min(0.24, landImpact * 0.032);
+          emit3DParticles(new THREE.Vector3(-0.35, 0.06, state.laneZ), '#cbd5e1', 8, 0.65, 1.2, 0.35, 'spark');
+          save.cash += 150; persist(); renderHud();
+          showToast('🚀 점프 착지 완벽!! +₩150');
+        }
+      }
+    }
+
+    // Vertical Y: Airborne jump height OR subtle real asphalt vibration!
+    const roadVib = isAirborne ? 0 : ((Math.sin(t * 28 + state.rideDistM * 3.5) * 0.0022 + Math.sin(t * 61) * 0.0012) * Math.min(1.2, state.rideSpeed / 38) * (skidActive ? 2.4 : 1.0));
+    bikeRoot.position.y = state.bikeY + Math.max(0, roadVib);
 
     // Sync BOTH Handlebar AND Front Wheel Steering Together!
     state.steerAng = THREE.MathUtils.lerp(state.steerAng, targetSteerWheel, 0.28);
     if (activeBarObj) activeBarObj.rotation.y = state.steerAng;
     if (activeFWObj) activeFWObj.rotation.y = state.steerAng;
 
-    // Grounded Dual-Tire Contact Shadow & Wet Asphalt Red Taillight Reflection locked cleanly on the road!
+    // Grounded Dual-Tire Contact Shadow scales & softens realistically when jumping into the night air!
     if (bikeRoadShadow) {
       bikeRoadShadow.position.set(bikeRoot.position.x, 0.008, bikeRoot.position.z);
       bikeRoadShadow.rotation.z = bikeRoot.rotation.y;
+      const shScale = Math.max(0.45, 1.0 - state.bikeY * 0.26);
+      bikeRoadShadow.scale.setScalar(shScale);
+      bikeRoadShadow.material.opacity = Math.max(0.22, 1.0 - state.bikeY * 0.45);
     }
 
     const dxRoad = metersPerSec * dt;
     state.rideDistM += dxRoad;
-    // Scroll real photo-scanned Korean Han River wet asphalt 1:1 with true wheel speed (42 repeats over 264m)!
     if (rideRoadTex) rideRoadTex.offset.x += dxRoad * (42 / 264);
     if (rideWaterTex) {
       rideWaterTex.offset.x += dxRoad * 0.012;
       rideWaterTex.offset.y = Math.sin(t * 0.9) * 0.018;
+    }
+
+    // DYNAMIC 3D HAN RIVER HAZARDS SPAWNER (Police Car, Cones/Barricade, Jump Ramp + Combo Jump-Over!)
+    if (!isRideQA && state.rideDistM >= state.nextHazardDist) {
+      state.nextHazardDist = state.rideDistM + 26 + Math.random() * 14;
+      const lanes = [-2.05, 0.0, 2.05];
+      // Bias slightly toward player's current lane so Siwoo must actually steer/drift/jump!
+      const nearLane = lanes.reduce((a, b) => Math.abs(b - state.laneZ) < Math.abs(a - state.laneZ) ? b : a);
+      const laneZ = (Math.random() < 0.65) ? nearLane : lanes[Math.floor(Math.random() * 3)];
+      const rollH = Math.random();
+      if (rollH < 0.34) {
+        // Neon Jump Ramp (50% chance to place a barrier 8.5m behind it for awesome jump-over stunt!)
+        spawnRideHazard('ramp', 64, laneZ);
+        if (Math.random() < 0.55) spawnRideHazard('barrier', 72.5, laneZ);
+      } else if (rollH < 0.68) {
+        spawnRideHazard('police', 68, laneZ);
+      } else {
+        spawnRideHazard('barrier', 64, laneZ);
+      }
+    }
+
+    // UPDATE ALL 3D HAZARDS: Flashing Police Lightbars (via single pooled PointLight -> ZERO stutter!), Jump Ramp Takeoff & Collisions!
+    let closestPolice = null, closestPoliceD = 999;
+    for (let i = rideHazards.length - 1; i >= 0; i--) {
+      const h = rideHazards[i];
+      if (!isRideQA) h.mesh.position.x -= (metersPerSec - h.speedRel) * dt;
+
+      // Animate Flashing Korean Police Car Red/Blue Roof Lightbar + Warning Siren!
+      if (h.type === 'police') {
+        const flashRed = Math.floor(t * 7.5) % 2 === 0;
+        const ud = h.mesh.userData;
+        if (ud && ud.redMat) {
+          ud.redMat.color.set(flashRed ? '#ff1e1e' : '#330808');
+          ud.blueMat.color.set(flashRed ? '#0a1d44' : '#1d90ff');
+        }
+        const dp = Math.abs(h.mesh.position.x);
+        if (dp < closestPoliceD) { closestPoliceD = dp; closestPolice = h; }
+        if (!isRideQA && !h.sirenPlayed && h.mesh.position.x < 24 && h.mesh.position.x > 4) {
+          h.sirenPlayed = true;
+          SFX.policeSiren();
+        }
+      } else if (h.type === 'barrier' && h.mesh.userData.amberMat) {
+        const blink = Math.floor(t * 4.5) % 2 === 0;
+        h.mesh.userData.amberMat.color.set(blink ? '#facc15' : '#422006');
+      }
+
+      const dxH = h.mesh.position.x - bikeRoot.position.x;
+      const dzH = Math.abs(h.laneZ - state.laneZ);
+
+      if (!isRideQA) {
+        if (h.type === 'ramp') {
+          // Riding up & launching off the 3D sloped Neon Jump Ramp!
+          if (dxH < 1.65 && dxH > -1.75 && dzH < h.halfZ) {
+            const rampProg = Math.max(0, Math.min(1, (1.65 - dxH) / 3.30));
+            const rampSurfaceY = rampProg * 0.78;
+            if (state.bikeY < rampSurfaceY) {
+              state.bikeY = rampSurfaceY;
+              bikeRoot.rotation.z = THREE.MathUtils.lerp(bikeRoot.rotation.z, 0.24, 0.35);
+            }
+            if (rampProg > 0.80 && !h.launched && state.rideSpeed > 18) {
+              h.launched = true;
+              state.bikeVy = 5.4 + Math.min(2.4, state.rideSpeed * 0.036);
+              SFX.snap();
+              showToast('🚀 점프대 이륙!! 공중 부양!');
+            }
+          }
+        } else {
+          // Collision check for Korean Police Car & Construction Barrier!
+          const clearanceY = (h.type === 'police') ? 1.32 : 0.76;
+          if (!h.hit && Math.abs(dxH) < h.halfX + 0.35 && dzH < h.halfZ + 0.16) {
+            if (state.bikeY > clearanceY) {
+              // Cleared right OVER the obstacle in mid-air!!
+              if (!h.passed) {
+                h.passed = true;
+                save.cash += 200; persist(); renderHud();
+                showToast(h.type === 'police' ? '🔥 경찰차 공중 점프 추월!! +₩200' : '🔥 장애물 공중 점프!! +₩200');
+              }
+            } else if (state.hitCooldown <= 0) {
+              // REAL COLLISION IMPACT (sparks + camera shake + bounce + speed drop + cone scatter!)
+              h.hit = true;
+              state.hitCooldown = 0.95;
+              const bounceDir = (state.laneZ >= h.laneZ) ? 1 : -1;
+              state.latVelZ = bounceDir * 4.2;
+              state.rideSpeed = Math.max(14, state.rideSpeed * 0.48);
+              state.camShake = 0.38;
+              SFX.crash();
+              if (h.type === 'police') SFX.policeSiren();
+              emit3DParticles(new THREE.Vector3(0.45, 0.55, state.laneZ), '#fde047', 22, 2.8, 4.8, 0.52, 'spark');
+              if (h.type === 'barrier' && h.mesh.userData.cones) {
+                h.mesh.userData.cones.forEach((cn, idx) => { cn.rotation.z = (idx - 1) * 1.1; cn.position.x += 0.7; });
+              }
+              showToast(h.type === 'police' ? '💥 경찰차와 충돌! 좌·우 스키딩으로 피하세요!' : '💥 라바콘 장애물 충돌! 핸들·점프대 활용!');
+            }
+          } else if (!h.passed && !h.hit && dxH < -h.halfX - 0.8) {
+            h.passed = true;
+            // Stylish Close-Pass Drift Bonus!
+            if (skidActive && dzH < 2.2) {
+              const bonus = h.type === 'police' ? 150 : 100;
+              save.cash += bonus; persist(); renderHud();
+              showToast(h.type === 'police' ? `🚔 경찰차 드리프트 회피! +₩${bonus}` : `🔥 장애물 드리프트 회피! +₩${bonus}`);
+            }
+          }
+        }
+      }
+
+      if (h.mesh.position.x < -28) {
+        rideWorld.remove(h.mesh);
+        rideHazards.splice(i, 1);
+      }
+    }
+    // Sync single pooled Police Siren Light to nearest police cruiser (ZERO runtime shader recompile!)
+    if (closestPolice && closestPoliceD < 32) {
+      const flashRed = Math.floor(t * 7.5) % 2 === 0;
+      policeSirenLight.position.set(closestPolice.mesh.position.x - 0.2, 1.85, closestPolice.mesh.position.z);
+      policeSirenLight.color.set(flashRed ? '#ff1e1e' : '#1d90ff');
+      policeSirenLight.intensity = 9.5;
+    } else {
+      policeSirenLight.intensity = 0.0;
     }
 
     // Wrap 18 roadside modules seamlessly + Sync 2 LIVE OVERHEAD PASSING STREETLAMP POINT LIGHTS to nearest poles!
@@ -4311,7 +4903,7 @@ function animate() {
       if (hc.mesh.position.x > 68) hc.mesh.position.x -= 136;
     }
 
-    // Animate Night-Air Speed Streaks (fade in smoothly above 36 km/h -> intense rush at 65+ km/h!)
+    // Animate Night-Air Speed Streaks
     const windAlpha = Math.max(0, Math.min(0.46, (state.rideSpeed - 34) / 68));
     for (let w = 0; w < rideWindLines.length; w++) {
       const wl = rideWindLines[w];
@@ -4323,7 +4915,7 @@ function animate() {
       }
     }
 
-    // Scroll & fade connected S-wave rubber skid ribbon on wet asphalt!
+    // Scroll & fade connected rubber drift skid ribbon on wet asphalt!
     for (let i = skidMarks.length - 1; i >= 0; i--) {
       const sm = skidMarks[i];
       sm.mesh.position.x -= dxRoad;
@@ -4334,7 +4926,7 @@ function animate() {
       }
     }
 
-    // Carve CONTINUOUS CONNECTED S-WAVE RUBBER SKID RIBBON + ALTERNATING LATERAL TIRE SMOKE during 물고기 스키딩!
+    // Carve CONTINUOUS CONNECTED RUBBER DRIFT RIBBON + WISPY TIRE SMOKE during Left / Right / Fishtail Skidding!
     if (skidActive && state.rideSpeed > 5) {
       const yawNow = bikeRoot.rotation.y;
       const rearX = bikeRoot.position.x - 0.485 * Math.cos(yawNow);
@@ -4363,17 +4955,20 @@ function animate() {
         state.prevRearWorld = new THREE.Vector3(rearX, 0, rearZ);
       }
 
-      // Billowing white tire smoke whipping laterally outward at each fish-tail swing!
-      if (Math.random() < 0.92) {
+      if (Math.random() < 0.85) {
         const smokePos = new THREE.Vector3(rearX, 0.075, rearZ);
-        emit3DParticles(smokePos, '#f1f5f9', 2, 0.42, -0.52, 0.95, 'smoke');
+        emit3DParticles(smokePos, '#cbd5e1', 2, 0.38, -0.45, 0.82, 'smoke');
         const lastP = fxParticles[fxParticles.length - 1];
-        if (lastP) lastP.vel.z += -Math.cos(state.skidPhase) * 1.35;
+        if (lastP) {
+          const driftPush = state.skidMode === 'left' ? 1.2 : (state.skidMode === 'right' ? -1.2 : -Math.cos(state.skidPhase) * 1.25);
+          lastP.vel.z += driftPush;
+        }
       }
     }
 
-    // Physical wheel rotation: Front spins freely; Rear wheel & 49T crankset LOCK DEAD STILL (with micro tire chatter!) during skid!
+    // Physical wheel rotation + 1:1 Real-Time Fixie Chain & Wheel Sound Engine!
     const omega = (metersPerSec / 0.34) * dt;
+    const wheelRps = metersPerSec / (2 * Math.PI * 0.34);
     if (activeFWObj) activeFWObj.rotation.z -= omega;
     if (skidActive) {
       if (activeRWObj) activeRWObj.rotation.z += Math.sin(t * 55) * 0.008;
@@ -4382,38 +4977,57 @@ function animate() {
       if (crankObj) crankObj.rotation.z -= omega * (17 / 49);
     }
 
-    // Real-Time 49x17 Fixed-Gear Speedometer + Power Bar + Cadence RPM + Carbon Aero Sound Engine!
+    // Real-Time 49x17 Fixed-Gear Speedometer + Power Bar + Cadence RPM + Real Chain/Skid Audio!
     const rpm = skidActive ? 0 : Math.round((metersPerSec / 2.136) * (17 / 49) * 60);
     $('speedNum').textContent = Math.round(state.rideSpeed);
     const barPct = Math.max(4, Math.min(100, Math.round((state.rideSpeed / 68) * 100)));
     $('speedBarFill').style.width = barPct + '%';
-    $('speedMeta').textContent = skidActive ? '🔒 리어 락 · S자 스키딩!' : `${rpm} RPM · 49×17 기어`;
+    const metaStr = isAirborne ? '🚀 AIRBORNE 점프 중!'
+      : (skidActive ? (state.skidMode === 'left' ? '⬅️ 좌 드리프트 락!' : (state.skidMode === 'right' ? '➡️ 우 드리프트 락!' : '🔒 리어 락 · S자 스키딩!')) : `${rpm} RPM · 49×17 기어`);
+    $('speedMeta').textContent = metaStr;
     const isAeroW = ['disc', 'corima', 'princeton', 'trispoke'].includes(state.bike.rearWheel) || ['disc', 'corima', 'princeton', 'trispoke'].includes(state.bike.frontWheel);
-    if (!isRideQA) RideAudio.update(state.rideSpeed, skidActive, isAeroW);
+    const rustFracNow = state.needChain ? (1 - state.chainProg / 100) : 0;
+    if (!isRideQA) {
+      FixieDriveAudio.update({
+        rearRps: skidActive ? 0 : wheelRps,
+        frontRps: wheelRps,
+        rustFrac: rustFracNow,
+        isRiding: true,
+        isSkidding: skidActive,
+        isAirborne,
+        isAeroWheel: isAeroW,
+        skidIntensity,
+      });
+    }
 
-    // Dynamic Speed FOV Warp (44° cruise -> 57° full sprint!) for authentic visceral velocity feel!
+    // Dynamic Speed FOV Warp + Impact Camera Shake Decay!
     const isPovNow = !!RIDE_ANGLES[state.rideAngleIdx]?.pov;
     if (bikeHeadBeamMesh) bikeHeadBeamMesh.visible = !isPovNow;
-    const targetFov = (isPovNow ? 64 : 44) + Math.max(0, state.rideSpeed - 28) * 0.30;
+    const targetFov = (isPovNow ? 64 : 44) + Math.max(0, state.rideSpeed - 28) * 0.30 + (isAirborne ? 5.0 : 0);
     if (Math.abs(camera.fov - targetFov) > 0.08) {
       camera.fov = THREE.MathUtils.lerp(camera.fov, targetFov, 0.08);
       camera.updateProjectionMatrix();
     }
+    if (state.camShake > 0) state.camShake = Math.max(0, state.camShake - dt * 1.15);
+    const shkX = state.camShake > 0 ? (Math.random() - 0.5) * state.camShake * 0.24 : 0;
+    const shkY = state.camShake > 0 ? (Math.random() - 0.5) * state.camShake * 0.22 : 0;
 
     if (isPovNow) {
-      // TRUE 1ST-PERSON RIDER COCKPIT POV looking down over the real 3D handlebar & steering front wheel onto dark night road & Seoul skyline!
       const bobY = Math.sin(t * 14) * 0.008 * Math.min(1, state.rideSpeed / 40) + roadVib * 2.5;
       const leanZ = -bikeRoot.rotation.x * 0.22;
       const roll = bikeRoot.rotation.x * 0.35;
       camera.up.set(0, Math.cos(roll), Math.sin(roll));
-      camera.position.set(bikeRoot.position.x - 0.18, 1.18 + bobY, bikeRoot.position.z + leanZ);
-      camera.lookAt(bikeRoot.position.x + 8.5, 0.84 + bobY * 0.4, bikeRoot.position.z + state.steerAng * 2.6);
+      camera.position.set(bikeRoot.position.x - 0.18 + shkX, 1.18 + state.bikeY + bobY + shkY, bikeRoot.position.z + leanZ);
+      camera.lookAt(bikeRoot.position.x + 8.5, 0.84 + state.bikeY * 0.65 + bobY * 0.4, bikeRoot.position.z + state.steerAng * 2.6);
     } else {
-      // 360° Free Orbit Camera Tracking (follows lane changes smoothly WITHOUT fighting manual 360° drag!)
       const dLaneZ = state.laneZ - prevLaneZ;
       if (Math.abs(dLaneZ) > 0.0001) {
         camera.position.z += dLaneZ;
         controls.target.z += dLaneZ;
+      }
+      if (state.camShake > 0.01) {
+        camera.position.x += shkX * 0.35;
+        camera.position.y += shkY * 0.35;
       }
       if (state.rideAutoOrbit && !isRideQA) {
         const off = camera.position.clone().sub(controls.target);
@@ -4424,17 +5038,30 @@ function animate() {
     }
   }
 
-  // Free wheel spin inertia + True Fixed-Gear Crankset Lockstep!
+  // Free wheel spin inertia + True Fixed-Gear Crankset Lockstep + 1:1 Garage Chain/Wheel Sound!
   if (state.camMode !== 'ride') {
-    if (Math.abs(state.wheelVel.front) > 0.002 && activeFWObj) {
+    if (Math.abs(state.wheelVel.front) > 0.0015 && activeFWObj) {
       activeFWObj.rotation.z -= state.wheelVel.front;
-      state.wheelVel.front *= 0.965;
+      state.wheelVel.front *= 0.985;
+    } else {
+      state.wheelVel.front = 0;
     }
-    if (Math.abs(state.wheelVel.rear) > 0.002 && activeRWObj) {
+    if (Math.abs(state.wheelVel.rear) > 0.0015 && activeRWObj) {
       activeRWObj.rotation.z -= state.wheelVel.rear;
-      if (crankObj) crankObj.rotation.z -= state.wheelVel.rear * (17 / 48);
-      state.wheelVel.rear *= 0.965;
+      if (crankObj) crankObj.rotation.z -= state.wheelVel.rear * (17 / 49);
+      state.wheelVel.rear *= 0.985;
+    } else {
+      state.wheelVel.rear = 0;
     }
+    // Convert per-frame angular velocity (~60fps) to real wheel revolutions/sec for 1:1 Fixie Chain Sound!
+    const fRps = (Math.abs(state.wheelVel.front) * 60) / (2 * Math.PI);
+    const rRps = (Math.abs(state.wheelVel.rear) * 60) / (2 * Math.PI);
+    const isAeroW = ['disc', 'corima', 'princeton', 'trispoke'].includes(state.bike.rearWheel) || ['disc', 'corima', 'princeton', 'trispoke'].includes(state.bike.frontWheel);
+    const rustFrac = state.needChain ? (1 - state.chainProg / 100) : 0;
+    FixieDriveAudio.update({
+      rearRps: rRps, frontRps: fRps, rustFrac,
+      isRiding: false, isSkidding: false, isAirborne: false, isAeroWheel: isAeroW,
+    });
   }
 
   // --- ANIMATE 1ST-PERSON 3D GLOVED MECHANIC HANDS + CC0 TOOLS ---
@@ -4488,6 +5115,7 @@ function animate() {
     pt.age += dt;
     if (pt.age >= pt.life) {
       scene.remove(pt.mesh);
+      if (pt.isSmoke && pt.mesh.material) pt.mesh.material.dispose();
       fxParticles.splice(i, 1);
       continue;
     }
@@ -4513,7 +5141,7 @@ function animate() {
   place3DHotspot($('hsFlat'), state.pumpTarget === 'front' ? pFront : pRear, !!state.pumpTarget && state.pumpPsi < 100);
   place3DHotspot($('hsRust'), pChain, state.needChain && state.chainProg < 100);
 
-  composer.render();
+  renderer.render(scene, camera);
 }
 animate();
 
@@ -4521,7 +5149,6 @@ window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
-  composer.setSize(window.innerWidth, window.innerHeight);
 });
 
 // Optional QA screenshot hash hooks
@@ -4801,6 +5428,56 @@ function applyQAHook() {
     state.rideSpeed = 62;
     state.sprinting = true;
     applyRidePreset(1, true);
+  } else if (location.hash === '#qa-ride-action') {
+    // Showcase LEFT DRIFT SKID past Flashing Korean Police Car (경찰 POLICE 112) & Orange Construction Barrier on Han River!
+    openShowcaseBike(BIKE_BY_ID.bolide_hr, true);
+    setCamMode('ride');
+    state.rideAutoOrbit = false;
+    state.rideSpeed = 54;
+    state.laneZ = -1.25;
+    state.skidding = true; state.skidHeld = true; state.skidMode = 'left'; state.skidElapsed = 0.6;
+    const yawNow = 0.62;
+    bikeRoot.rotation.set(-0.32, yawNow, -0.05);
+    bikeRoot.position.set(0.50 * (1 - Math.cos(yawNow)), 0, state.laneZ + 0.50 * Math.sin(yawNow));
+    clearRideHazards();
+    spawnRideHazard('police', 8.8, 1.55);
+    spawnRideHazard('barrier', 17.5, -1.65);
+    spawnRideHazard('ramp', 25.0, 0.0);
+    // Bold curved left-drift black rubber skid mark behind rear wheel!
+    let prevX = bikeRoot.position.x - 0.485 * Math.cos(yawNow);
+    let prevZ = bikeRoot.position.z + 0.485 * Math.sin(yawNow);
+    for (let k = 1; k <= 26; k++) {
+      const nx = prevX - 0.25;
+      const nz = prevZ + 0.085;
+      const sm = new THREE.Mesh(skidMarkGeo, skidMarkMat);
+      sm.rotation.x = -Math.PI / 2;
+      sm.rotation.z = Math.atan2(-(prevZ - nz), prevX - nx);
+      sm.scale.x = Math.hypot(prevX - nx, prevZ - nz) + 0.05;
+      sm.position.set((prevX + nx) * 0.5, 0.011, (prevZ + nz) * 0.5);
+      rideWorld.add(sm); skidMarks.push({ mesh: sm, age: 0 });
+      prevX = nx; prevZ = nz;
+    }
+    emit3DParticles(new THREE.Vector3(-0.42, 0.10, state.laneZ + 0.35), '#cbd5e1', 8, 0.35, -0.18, 2.5, 'smoke');
+    camera.position.set(-4.15, 1.62, 0.85);
+    controls.target.set(3.2, 0.65, -0.15);
+    controls.update();
+  } else if (location.hash === '#qa-ride-jump') {
+    // Showcase Pinarello Bolide HR LAUNCHING MID-AIR off Glowing 3D Neon Jump Ramp over Construction Barrier with Police Car ahead!
+    openShowcaseBike(BIKE_BY_ID.bolide_hr, true);
+    setCamMode('ride');
+    state.rideAutoOrbit = false;
+    state.rideSpeed = 61;
+    state.laneZ = 0.0;
+    state.bikeY = 1.15; state.bikeVy = 2.6;
+    bikeRoot.position.set(0, 1.15, 0);
+    bikeRoot.rotation.set(0.06, 0.0, 0.24);
+    clearRideHazards();
+    spawnRideHazard('ramp', -2.4, 0.0);
+    spawnRideHazard('barrier', 3.6, 0.0);
+    spawnRideHazard('police', 12.2, -1.75);
+    camera.position.set(-3.85, 1.72, 3.35);
+    controls.target.set(1.6, 0.88, -0.20);
+    controls.update();
   } else if (location.hash === '#qa-saddles') {
     // Showcase 10-Saddle Dock + Brooks B17 Honey Copper-Riveted Leather Saddle close-up on BT EDGE!
     save.cash = 25000;
