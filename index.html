@@ -229,11 +229,11 @@
 
   /* Customer Order Pop-up Card (Photorealistic Korean Portrait + Reading Mission) */
   .order-card {
-    max-width: 390px;
+    max-width: min(330px, calc(100vw - min(156px, 39vw) - 22px));
     display: flex;
     align-items: flex-start;
-    gap: 9px;
-    padding: 8px 10px;
+    gap: 7px;
+    padding: 7px 8px;
     border-radius: 13px;
     background: rgba(10, 14, 22, 0.86);
     backdrop-filter: blur(10px);
@@ -250,9 +250,9 @@
     75% { transform: translateX(6px); }
   }
   .cust-avatar {
-    width: 52px;
-    height: 60px;
-    border-radius: 10px;
+    width: 44px;
+    height: 52px;
+    border-radius: 9px;
     object-fit: cover;
     object-position: center top;
     background: #1e293b;
@@ -264,7 +264,8 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 4px;
+    flex-wrap: wrap;
+    gap: 3px;
     margin-bottom: 3px;
   }
   .order-tag {
@@ -310,8 +311,8 @@
   /* My Garage Showcase Banner (when viewing owned dream bike) */
   .showcase-card {
     display: none;
-    max-width: 360px;
-    padding: 9px 12px;
+    max-width: min(330px, calc(100vw - min(156px, 39vw) - 22px));
+    padding: 8px 10px;
     border-radius: 13px;
     background: rgba(10, 14, 22, 0.88);
     backdrop-filter: blur(10px);
@@ -812,23 +813,43 @@
     overflow: hidden;
     transition: opacity 0.22s ease, transform 0.22s ease;
   }
+  .part-card.frame-card {
+    min-width: 96px;
+    padding: 5px 6px 6px;
+    gap: 2px;
+  }
+  .frame-thumb {
+    width: 78px;
+    height: 46px;
+    object-fit: contain;
+    display: block;
+    filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.72));
+  }
+  .bi-thumb {
+    width: 100%;
+    height: 70px;
+    object-fit: contain;
+    display: block;
+    margin: 2px 0;
+    filter: drop-shadow(0 3px 7px rgba(0, 0, 0, 0.65));
+  }
   #bgmDrawer.closed {
     right: 8px;
-    bottom: 190px;
-    width: 152px;
+    top: calc(max(8px, env(safe-area-inset-top)) + 64px);
+    width: min(156px, 39vw);
     opacity: 0;
     pointer-events: none;
-    transform: translateX(180px);
+    transform: translateX(190px);
   }
   #bgmDrawer.mini {
     right: 8px;
-    bottom: 190px;
-    width: 156px;
-    border-radius: 12px;
-    opacity: 0.95;
+    top: calc(max(8px, env(safe-area-inset-top)) + 64px);
+    width: min(156px, 39vw);
+    border-radius: 11px;
+    opacity: 0.96;
     pointer-events: auto;
     transform: translateX(0);
-    border-color: rgba(239, 68, 68, 0.55);
+    border-color: rgba(239, 68, 68, 0.62);
   }
   #bgmDrawer.open {
     left: 50%;
@@ -864,19 +885,20 @@
   .mini-bar {
     align-items: center;
     justify-content: space-between;
-    gap: 3px;
-    padding: 4px 5px;
+    gap: 2px;
+    padding: 3px 4px;
     background: rgba(8, 12, 20, 0.95);
   }
   .mini-btn {
     border: none;
     background: rgba(255, 255, 255, 0.12);
     color: #f8fafc;
-    border-radius: 6px;
-    padding: 4px 6px;
-    font-size: 11px;
+    border-radius: 5px;
+    padding: 3px 5px;
+    font-size: 10px;
     font-weight: 800;
     cursor: pointer;
+    flex-shrink: 0;
   }
   .mini-btn.red { background: rgba(239, 68, 68, 0.85); }
 
@@ -1038,11 +1060,6 @@
         <button class="seg-btn" data-cam="walk">🕹️샵 이동</button>
         <button class="seg-btn" data-cam="ride">🚴시승</button>
       </div>
-      <div class="seg-group" id="lvlGroup">
-        <button class="seg-btn red active" data-lvl="1">1단</button>
-        <button class="seg-btn red" data-lvl="2">2단</button>
-        <button class="seg-btn red" data-lvl="3">3단</button>
-      </div>
     </div>
 
     <!-- Work Order Card -->
@@ -1144,6 +1161,14 @@
       <div class="modal-title">📊 시우 학습 · 수집 리포트</div>
       <button class="close-x" data-close="reportModal">✕</button>
     </div>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:10px;padding:8px 10px">
+      <span style="font-size:11.5px;font-weight:800;color:#cbd5e1">📚 주문 난이도 (아빠 설정)</span>
+      <div class="seg-group" id="lvlGroup">
+        <button class="seg-btn red active" data-lvl="1">1단</button>
+        <button class="seg-btn red" data-lvl="2">2단</button>
+        <button class="seg-btn red" data-lvl="3">3단</button>
+      </div>
+    </div>
     <div class="stat-grid" id="reportStats"></div>
     <div id="reportMisses" style="font-size:11.5px;color:#fca5a5;background:rgba(239,68,68,0.12);border:1px solid rgba(239,68,68,0.3);border-radius:10px;padding:9px;line-height:1.5"></div>
     <button class="hud-btn" id="resetSaveBtn" style="align-self:flex-end;color:#fca5a5">기록 초기화</button>
@@ -1152,7 +1177,7 @@
 
 <!-- YOUTUBE BGM PLAYLIST DRAWER (SINGLE PERSISTENT HOST FOR SMOOTH MOBILE PLAYBACK) -->
 <div id="bgmBackdrop"></div>
-<div id="bgmDrawer" class="closed">
+<div id="bgmDrawer" class="mini">
   <div class="modal-head bgm-only-open">
     <div class="modal-title">🎵 시우 픽시샵 플레이리스트</div>
     <button class="close-x" id="bgmCloseBtn">✕</button>
@@ -1165,7 +1190,7 @@
   <!-- Compact Mini-Player Strip while Gaming -->
   <div class="mini-bar bgm-only-mini">
     <button class="mini-btn" id="miniPrevBtn">⏮</button>
-    <button class="mini-btn red" id="miniPlayBtn">⏸</button>
+    <button class="mini-btn red" id="miniPlayBtn">▶️</button>
     <button class="mini-btn" id="miniNextBtn">⏭</button>
     <button class="mini-btn" id="miniOpenBtn">🎵목록</button>
     <button class="mini-btn" id="miniStopBtn">✕</button>
@@ -2322,13 +2347,12 @@ function renderPartCards() {
   document.querySelectorAll('.cat-tab').forEach(t => t.classList.toggle('active', t.dataset.cat === state.activeCat));
 
   if (state.activeCat === 'model') {
-    // Put order-requested model near front so scrolling is effortless for a 3rd grader!
     const list = [...BIKES];
     list.forEach(b => {
       const card = document.createElement('button');
-      card.className = 'part-card' + (state.bike.modelId === b.id ? ' selected' : '');
+      card.className = 'part-card frame-card' + (state.bike.modelId === b.id ? ' selected' : '');
       const ownedMark = save.owned.includes(b.id) ? '★' : '';
-      card.innerHTML = `<div class="swatch" style="background:${b.paint.color}"></div><div class="p-name">${ownedMark}${b.koName}</div><div class="p-price">${b.brand}</div>`;
+      card.innerHTML = `<img class="frame-thumb" src="assets/thumbs/${b.id}.webp" alt="${b.koName}" loading="lazy"><div class="p-name">${ownedMark}${b.koName}</div><div class="p-price">${b.brand}</div>`;
       card.onclick = () => selectPart('modelId', b.id);
       sc.appendChild(card);
     });
@@ -2568,7 +2592,8 @@ function renderShowroom() {
     const card = document.createElement('div');
     card.className = 'bike-item' + (owned ? ' owned' : '') + (b.tier === '레전드' ? ' legend' : '');
     card.innerHTML = `
-      <div class="bi-top"><span class="bi-tier ${b.tier}">${b.tier}</span><span class="bi-swatch" style="background:${b.paint.color}"></span></div>
+      <div class="bi-top"><span class="bi-tier ${b.tier}">${b.tier}</span><span style="font-size:9.5px;font-weight:800;color:#94a3b8">${b.brand}</span></div>
+      <img class="bi-thumb" src="assets/thumbs/${b.id}.webp" alt="${b.koName}" loading="lazy">
       <div class="bi-name">${b.koName}</div>
       <div class="bi-tag">${b.tag}</div>
       <div class="bi-desc">${b.desc}</div>
@@ -2731,7 +2756,7 @@ try {
 }
 const savePlaylist = () => { try { localStorage.setItem(PL_KEY, JSON.stringify(playlist)); } catch (e) {} };
 
-let ytPlayer = null, ytReady = false, ytPlaying = false, ytCurIdx = 0, ytLoopOne = false, ytDrawerOpen = false, ytPendingPlay = false;
+let ytPlayer = null, ytReady = false, ytPlaying = false, ytCurIdx = 0, ytLoopOne = false, ytDrawerOpen = false, ytMiniPinned = true, ytPendingPlay = false;
 
 function extractYtId(raw) {
   const s = (raw || '').trim();
@@ -2758,7 +2783,7 @@ function updateBgmUI() {
     $('bgmBackdrop').classList.add('open');
   } else {
     $('bgmBackdrop').classList.remove('open');
-    dr.classList.add(ytPlaying ? 'mini' : 'closed');
+    dr.classList.add((ytPlaying || ytMiniPinned) ? 'mini' : 'closed');
   }
   renderPlaylist();
 }
@@ -2912,13 +2937,13 @@ function toggleSynthBeat() {
   updateBgmUI();
 }
 
-$('bgmBtn').onclick = () => { ytDrawerOpen = true; ensureYtApi(); updateBgmUI(); };
+$('bgmBtn').onclick = () => { ytMiniPinned = true; ytDrawerOpen = true; ensureYtApi(); updateBgmUI(); };
 $('bgmCloseBtn').onclick = () => { ytDrawerOpen = false; updateBgmUI(); };
 $('bgmBackdrop').onclick = () => { ytDrawerOpen = false; updateBgmUI(); };
 $('miniOpenBtn').onclick = () => { ytDrawerOpen = true; updateBgmUI(); };
 $('miniStopBtn').onclick = () => {
   if (ytPlayer && ytReady) ytPlayer.pauseVideo();
-  ytPlaying = false; ytDrawerOpen = false; updateBgmUI();
+  ytPlaying = false; ytMiniPinned = false; ytDrawerOpen = false; updateBgmUI();
 };
 $('bgmPlayBtn').onclick = toggleYtPlay;
 $('miniPlayBtn').onclick = toggleYtPlay;
@@ -2960,9 +2985,9 @@ $('bgmResetBtn').onclick = () => {
   showToast('🔄 기본 플레이리스트로 복원됨');
 };
 
-// Preload YouTube API silently in background so 1st tap plays instantly!
+// Preload YouTube API & show compact top-right mini-video dock immediately!
 ensureYtApi();
-renderPlaylist();
+updateBgmUI();
 $('showroomBtn').onclick = () => { renderShowroom(); $('showroomModal').classList.add('open'); };
 document.querySelectorAll('#srFilter .seg-btn').forEach(b => b.onclick = () => {
   srFilterMode = b.dataset.f;
