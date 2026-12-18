@@ -398,6 +398,109 @@
   .hs-pill.flat { background: rgba(220, 38, 38, 0.94); border: 2px solid #fecaca; color: #fff; }
   .hs-pill.rust { background: rgba(180, 83, 9, 0.94); border: 2px solid #fde047; color: #fef08a; }
 
+  /* Interactive Tactile Circular Wrench Spin Overlay (CCW Loosen ↺ -> CW Tighten ↻) */
+  #wrenchOverlay {
+    position: fixed;
+    inset: 0;
+    z-index: 42;
+    display: none;
+    pointer-events: auto;
+    touch-action: none;
+  }
+  #wrenchOverlay.show { display: block; }
+  #wrenchRingBox {
+    position: fixed;
+    left: 50%;
+    top: 50%;
+    width: 228px;
+    height: 228px;
+    transform: translate(-50%, -50%);
+    pointer-events: auto;
+    touch-action: none;
+    cursor: grab;
+  }
+  #wrenchRingBox:active { cursor: grabbing; }
+  #wrenchRingBox svg { width: 100%; height: 100%; overflow: visible; display: block; }
+  .wr-track { fill: rgba(6, 10, 18, 0.22); stroke: rgba(255, 255, 255, 0.20); stroke-width: 7; stroke-dasharray: 9 7; }
+  .wr-arc {
+    fill: none;
+    stroke: #38bdf8;
+    stroke-width: 8.5;
+    stroke-linecap: round;
+    transition: stroke 0.2s;
+    filter: drop-shadow(0 0 8px rgba(56, 189, 248, 0.85));
+  }
+  #wrenchOverlay.tighten .wr-arc {
+    stroke: #facc15;
+    filter: drop-shadow(0 0 8px rgba(250, 204, 21, 0.85));
+  }
+  .wr-knob {
+    fill: #ffffff;
+    stroke: #38bdf8;
+    stroke-width: 4;
+    filter: drop-shadow(0 0 10px rgba(56, 189, 248, 0.95));
+  }
+  #wrenchOverlay.tighten .wr-knob {
+    stroke: #facc15;
+    filter: drop-shadow(0 0 10px rgba(250, 204, 21, 0.95));
+  }
+  .wr-hud-card {
+    position: fixed;
+    left: 50%;
+    bottom: max(18px, env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    width: min(92vw, 350px);
+    background: rgba(9, 14, 24, 0.90);
+    border: 1.5px solid rgba(56, 189, 248, 0.65);
+    border-radius: 16px;
+    padding: 11px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.65);
+    pointer-events: auto;
+  }
+  #wrenchOverlay.tighten .wr-hud-card { border-color: rgba(250, 204, 21, 0.72); }
+  .wr-dir-icon {
+    font-size: 26px;
+    line-height: 1;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: rgba(56, 189, 248, 0.18);
+    border: 1px solid rgba(56, 189, 248, 0.55);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #7dd3fc;
+    font-weight: 900;
+    flex-shrink: 0;
+    animation: wrSpinHint 1.6s linear infinite;
+  }
+  #wrenchOverlay.tighten .wr-dir-icon {
+    background: rgba(250, 204, 21, 0.18);
+    border-color: rgba(250, 204, 21, 0.65);
+    color: #fde047;
+    animation: wrSpinHintCW 1.6s linear infinite;
+  }
+  @keyframes wrSpinHint { from { transform: rotate(0deg); } to { transform: rotate(-360deg); } }
+  @keyframes wrSpinHintCW { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+  .wr-info { flex: 1; min-width: 0; }
+  .wr-title { font-size: 12.5px; font-weight: 900; color: #f8fafc; }
+  .wr-sub { font-size: 10.5px; font-weight: 700; color: #94a3b8; margin-top: 2px; }
+  .wr-close {
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    background: rgba(255, 255, 255, 0.08);
+    color: #e2e8f0;
+    border-radius: 9px;
+    padding: 7px 10px;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
   /* GTA MISSION PASSED Center Banner */
   #missionBanner {
     position: fixed;
@@ -1290,6 +1393,25 @@
     <button class="drift-btn" id="skidRightBtn">➡️ 우 스키딩</button>
   </div>
   <button class="skid-btn" id="skidBtn">🐟 물고기 스키딩!</button>
+</div>
+
+<!-- Interactive Circular Finger-Spin Wrench Overlay -->
+<div id="wrenchOverlay">
+  <div id="wrenchRingBox">
+    <svg viewBox="0 0 228 228">
+      <circle class="wr-track" cx="114" cy="114" r="94" />
+      <circle class="wr-arc" id="wrArc" cx="114" cy="114" r="94" stroke-dasharray="590.6" stroke-dashoffset="590.6" transform="rotate(-90 114 114)" />
+      <circle class="wr-knob" id="wrKnob" cx="208" cy="114" r="14" />
+    </svg>
+  </div>
+  <div class="wr-hud-card">
+    <div class="wr-dir-icon" id="wrDirIcon">↺</div>
+    <div class="wr-info">
+      <div class="wr-title" id="wrTitle">1단계 · 시계 반대 방향으로 돌려 풀기 (0%)</div>
+      <div class="wr-sub" id="wrSub">손가락으로 원을 그리며 반시계(↺)로 돌리세요</div>
+    </div>
+    <button class="wr-close" id="wrCloseBtn">닫기</button>
+  </div>
 </div>
 
 <!-- Tire Pump Bar -->
@@ -3362,6 +3484,7 @@ function setCamMode(mode) {
   controls.enabled = (mode === 'orbit' || mode === 'ride');
   camGoalPos = null;
   if (mode !== 'orbit') {
+    if (typeof closeWrenchSpin === 'function') closeWrenchSpin(false);
     if (wrenchRig) wrenchRig.visible = false;
     if (sprayRig) sprayRig.visible = false;
     if (pumpRig) pumpRig.visible = false;
@@ -3590,31 +3713,237 @@ function place3DHotspot(el, worldPos, show) {
   el.style.top = y + 'px';
 }
 
-function tightenBolt(which) {
-  if (state.bolts[which] <= 0) return;
-  state.bolts[which]--;
-  SFX.wrench();
+// =========================================================================
+// INTERACTIVE HANDS-ON CIRCULAR WRENCH SPIN (↺ CCW Loosen -> ↻ CW Tighten!)
+// 1:1 Finger Polar Angle Tracking -> Real 3D Gloved Hand + Chrome Ratchet Wrench
+// =========================================================================
+const WRENCH_CIRC = 2 * Math.PI * 94; // 590.62
+const wrenchSpin = {
+  active: false,
+  target: null,       // 'front' | 'rear' | 'stem'
+  phase: 'loosen',    // 'loosen' (CCW ↺ 360°) -> 'tighten' (CW ↻ 540°)
+  progDeg: 0,
+  goalDeg: 360,
+  visualAngle: 0,     // screen polar angle (radians, 0 = right, CW positive)
+  dragPtrId: null,
+  lastPtrAng: 0,
+  clickAccum: 0,
+  wrongAccum: 0,
+};
 
-  // Trigger REAL 3D Gloved Mechanic Hand + Chrome Ratchet Wrench cranking right on the bolt!
-  handAnim.wrenchTarget = which;
-  handAnim.wrenchTimer = 0.65;
-  const bp = which === 'front' ? pFront : which === 'rear' ? pRear : pStem;
-  if (wrenchRig) {
-    wrenchRig.position.set(bp.x, bp.y, bp.z + 0.032);
-    wrenchRig.visible = true;
-  }
-  emit3DParticles(new THREE.Vector3(bp.x, bp.y, bp.z + 0.04), '#fde047', 16, 1.5, 4.5, 0.48, 'spark');
-
-  if (state.bolts[which] === 0) {
-    showToast('🔧 볼트 단단히 고정 완료!');
-    if (which === 'front') state.wheelVel.front = 0.42;
-    if (which === 'rear') state.wheelVel.rear = 0.42;
-  }
-  updateBuildCTA();
+function getBoltWorldPos(which) {
+  return which === 'front' ? pFront : which === 'rear' ? pRear : pStem;
 }
-$('hsBoltFront').onclick = () => tightenBolt('front');
-$('hsBoltRear').onclick = () => tightenBolt('rear');
-$('hsBoltStem').onclick = () => tightenBolt('stem');
+
+function updateWrenchDialUI() {
+  const ov = $('wrenchOverlay');
+  if (!ov) return;
+  const pct = Math.max(0, Math.min(100, Math.round((wrenchSpin.progDeg / wrenchSpin.goalDeg) * 100)));
+  const isTighten = wrenchSpin.phase === 'tighten';
+  ov.classList.toggle('tighten', isTighten);
+  const arc = $('wrArc');
+  if (arc) {
+    arc.style.strokeDashoffset = (WRENCH_CIRC * (1 - pct / 100)).toFixed(1);
+    // Flip arc sweep direction visually: CCW fills counter-clockwise, CW fills clockwise!
+    arc.setAttribute('transform', isTighten ? 'rotate(-90 114 114)' : 'translate(228,0) scale(-1,1) rotate(-90 114 114)');
+  }
+  const knob = $('wrKnob');
+  if (knob) {
+    knob.setAttribute('cx', (114 + Math.cos(wrenchSpin.visualAngle) * 94).toFixed(1));
+    knob.setAttribute('cy', (114 + Math.sin(wrenchSpin.visualAngle) * 94).toFixed(1));
+  }
+  const partName = wrenchSpin.target === 'front' ? '앞바퀴' : (wrenchSpin.target === 'rear' ? '뒷바퀴' : '스템');
+  $('wrDirIcon').textContent = isTighten ? '↻' : '↺';
+  $('wrTitle').textContent = isTighten
+    ? `2단계 · ${partName} 볼트 시계 방향 조이기 (${pct}%)`
+    : `1단계 · ${partName} 볼트 반시계 풀기 (${pct}%)`;
+  $('wrSub').textContent = isTighten
+    ? '손가락으로 원을 그리며 시계 방향(↻)으로 조이세요'
+    : '손가락으로 원을 그리며 시계 반대 방향(↺)으로 푸세요';
+}
+
+function positionWrenchDialOnBolt() {
+  if (!wrenchSpin.active || !wrenchSpin.target) return;
+  const bp = getBoltWorldPos(wrenchSpin.target);
+  projV.copy(bp).project(camera);
+  const sx = Math.max(124, Math.min(window.innerWidth - 124, (projV.x * 0.5 + 0.5) * window.innerWidth));
+  const sy = Math.max(134, Math.min(window.innerHeight - 165, (-projV.y * 0.5 + 0.5) * window.innerHeight));
+  const box = $('wrenchRingBox');
+  if (box) {
+    box.style.left = sx + 'px';
+    box.style.top  = sy + 'px';
+  }
+}
+
+function syncWrench3DRig() {
+  if (!wrenchRig || !wrenchSpin.active || !wrenchSpin.target) return;
+  const bp = getBoltWorldPos(wrenchSpin.target);
+  const frac = Math.min(1, wrenchSpin.progDeg / wrenchSpin.goalDeg);
+  // Real axial bolt travel: backs OUT smoothly during CCW loosen, pulls IN tightly during CW tighten!
+  const zTravel = wrenchSpin.phase === 'loosen'
+    ? (0.028 + frac * 0.020)
+    : (0.048 - frac * 0.020);
+  wrenchRig.position.set(bp.x, bp.y, bp.z + zTravel);
+  // Exact 1:1 Screen-to-3D polar angle mapping (screen CW+ -> Three.js Z-)!
+  wrenchRig.rotation.set(0.06, -0.04, -wrenchSpin.visualAngle);
+  wrenchRig.visible = true;
+}
+
+function openWrenchSpin(which) {
+  if (!which || state.bolts[which] <= 0) return;
+  if (state.camMode !== 'orbit') setCamMode('orbit');
+  initAudio();
+  wrenchSpin.active = true;
+  wrenchSpin.target = which;
+  wrenchSpin.phase = 'loosen';
+  wrenchSpin.progDeg = 0;
+  wrenchSpin.goalDeg = 360;
+  wrenchSpin.visualAngle = 0.35;
+  wrenchSpin.clickAccum = 0;
+  wrenchSpin.wrongAccum = 0;
+  wrenchSpin.dragPtrId = null;
+  handAnim.wrenchTimer = 0;
+  controls.enabled = false;
+  $('bottomDock').style.display = 'none';
+  $('wrenchOverlay').classList.add('show');
+
+  const bp = getBoltWorldPos(which);
+  const camZ = which === 'stem' ? 0.94 : 1.04;
+  flyCam(bp.x + (which === 'rear' ? -0.04 : 0.04), bp.y + 0.05, camZ, bp.x, bp.y, 0.04);
+  syncWrench3DRig();
+  updateWrenchDialUI();
+  positionWrenchDialOnBolt();
+}
+
+function closeWrenchSpin(returnCam = false) {
+  if (!wrenchSpin.active) return;
+  wrenchSpin.active = false;
+  wrenchSpin.dragPtrId = null;
+  wrenchSpin.target = null;
+  $('wrenchOverlay').classList.remove('show', 'tighten');
+  if (wrenchRig) wrenchRig.visible = false;
+  if (state.camMode === 'orbit') {
+    controls.enabled = true;
+    $('bottomDock').style.display = 'flex';
+    if (returnCam) flyCam(1.48, 0.96, 2.86, 0.0, 0.52, 0.0);
+  }
+}
+
+function handleWrenchPointerDown(e) {
+  if (!wrenchSpin.active) return;
+  if (e.target && e.target.closest && e.target.closest('.wr-hud-card')) return;
+  e.stopPropagation();
+  initAudio();
+  const rect = $('wrenchRingBox').getBoundingClientRect();
+  const cx = rect.left + rect.width * 0.5;
+  const cy = rect.top + rect.height * 0.5;
+  wrenchSpin.dragPtrId = e.pointerId;
+  wrenchSpin.lastPtrAng = Math.atan2(e.clientY - cy, e.clientX - cx);
+  wrenchSpin.visualAngle = wrenchSpin.lastPtrAng;
+  try { $('wrenchOverlay').setPointerCapture(e.pointerId); } catch (_) {}
+  syncWrench3DRig();
+  updateWrenchDialUI();
+}
+
+function handleWrenchPointerMove(e) {
+  if (!wrenchSpin.active || e.pointerId !== wrenchSpin.dragPtrId) return;
+  e.stopPropagation();
+  const rect = $('wrenchRingBox').getBoundingClientRect();
+  const cx = rect.left + rect.width * 0.5;
+  const cy = rect.top + rect.height * 0.5;
+  const dist = Math.hypot(e.clientX - cx, e.clientY - cy);
+  if (dist < 14) return; // avoid angle jitter right at dead center
+
+  const ang = Math.atan2(e.clientY - cy, e.clientX - cx);
+  let delta = ang - wrenchSpin.lastPtrAng;
+  while (delta > Math.PI) delta -= Math.PI * 2;
+  while (delta < -Math.PI) delta += Math.PI * 2;
+  wrenchSpin.lastPtrAng = ang;
+  wrenchSpin.visualAngle = ang;
+
+  const deltaDeg = delta * (180 / Math.PI); // + = Clockwise (↻), - = Counter-Clockwise (↺)
+  const wantSign = wrenchSpin.phase === 'loosen' ? -1 : 1;
+  const usefulDeg = deltaDeg * wantSign;
+
+  if (usefulDeg > 0) {
+    wrenchSpin.progDeg = Math.min(wrenchSpin.goalDeg, wrenchSpin.progDeg + usefulDeg);
+    wrenchSpin.clickAccum += usefulDeg;
+    wrenchSpin.wrongAccum = 0;
+
+    // Tactile metallic ratchet click & micro-spark every 32 degrees of real torque!
+    if (wrenchSpin.clickAccum >= 32) {
+      wrenchSpin.clickAccum -= 32;
+      const frac = wrenchSpin.progDeg / wrenchSpin.goalDeg;
+      if (!playSample('wrench', 0.80, (wrenchSpin.phase === 'loosen' ? 0.92 : 1.02) + frac * 0.26, 0.03)) SFX.wrench();
+      const bp = getBoltWorldPos(wrenchSpin.target);
+      emit3DParticles(new THREE.Vector3(bp.x, bp.y, bp.z + 0.04), wrenchSpin.phase === 'loosen' ? '#7dd3fc' : '#fde047', 6, 1.1, 4.2, 0.34, 'spark');
+    }
+
+    // Sync state.bolts[target] live (3 -> 2 -> 1)
+    if (wrenchSpin.phase === 'tighten') {
+      const rem = Math.max(1, 3 - Math.floor((wrenchSpin.progDeg / wrenchSpin.goalDeg) * 2.9));
+      state.bolts[wrenchSpin.target] = rem;
+    }
+
+    // Stage Completion Check!
+    if (wrenchSpin.progDeg >= wrenchSpin.goalDeg) {
+      if (wrenchSpin.phase === 'loosen') {
+        // Stage 1 (CCW Loosen) Complete -> Snap into Stage 2 (CW Tighten)!
+        SFX.snap();
+        const bp = getBoltWorldPos(wrenchSpin.target);
+        emit3DParticles(new THREE.Vector3(bp.x, bp.y, bp.z + 0.05), '#38bdf8', 16, 1.6, 4.2, 0.44, 'spark');
+        wrenchSpin.phase = 'tighten';
+        wrenchSpin.progDeg = 0;
+        wrenchSpin.goalDeg = 540;
+        wrenchSpin.clickAccum = 0;
+        showToast('🔓 풀기 완료! 이제 ↻ 시계 방향으로 조이세요');
+      } else {
+        // Stage 2 (CW Tighten) Complete -> Bolt Torqued Tight!
+        const doneWhich = wrenchSpin.target;
+        state.bolts[doneWhich] = 0;
+        SFX.ok();
+        const bp = getBoltWorldPos(doneWhich);
+        emit3DParticles(new THREE.Vector3(bp.x, bp.y, bp.z + 0.05), '#fde047', 24, 1.8, 4.5, 0.52, 'spark');
+        if (doneWhich === 'front') state.wheelVel.front = 0.48;
+        if (doneWhich === 'rear')  state.wheelVel.rear  = 0.48;
+        closeWrenchSpin(true);
+        updateBuildCTA();
+        showToast('🔧 볼트 토크 체결 완료!');
+        return;
+      }
+    }
+  } else if (usefulDeg < 0) {
+    // Authentic one-way ratchet freewheel tick when turning back/wrong direction!
+    wrenchSpin.wrongAccum += Math.abs(usefulDeg);
+    if (wrenchSpin.wrongAccum >= 38) {
+      wrenchSpin.wrongAccum -= 38;
+      playSample('wrench', 0.24, 1.62, 0.04);
+      $('wrSub').textContent = wrenchSpin.phase === 'loosen'
+        ? '⚠️ 반대! 시계 반대 방향(↺)으로 돌리세요'
+        : '⚠️ 반대! 시계 방향(↻)으로 돌리세요';
+    }
+  }
+
+  syncWrench3DRig();
+  updateWrenchDialUI();
+}
+
+function handleWrenchPointerUp(e) {
+  if (e.pointerId === wrenchSpin.dragPtrId) wrenchSpin.dragPtrId = null;
+}
+
+$('wrenchOverlay').addEventListener('pointerdown', handleWrenchPointerDown);
+$('wrenchOverlay').addEventListener('pointermove', handleWrenchPointerMove);
+$('wrenchOverlay').addEventListener('pointerup', handleWrenchPointerUp);
+$('wrenchOverlay').addEventListener('pointercancel', handleWrenchPointerUp);
+$('wrCloseBtn').onclick = e => { e.stopPropagation(); closeWrenchSpin(true); };
+
+function tightenBolt(which) {
+  openWrenchSpin(which);
+}
+$('hsBoltFront').onclick = () => openWrenchSpin('front');
+$('hsBoltRear').onclick  = () => openWrenchSpin('rear');
+$('hsBoltStem').onclick  = () => openWrenchSpin('stem');
 
 $('hsFlat').onclick = () => {
   $('pumpBar').classList.add('show');
@@ -3973,7 +4302,9 @@ function verifyBuild() {
   }
   const o = state.order;
   if (state.bolts.front + state.bolts.rear + state.bolts.stem > 0) {
-    SFX.warn(); showToast('🔧 먼저 반짝이는 3D 볼트를 조여주세요!'); return;
+    const firstLoose = state.bolts.front > 0 ? 'front' : (state.bolts.rear > 0 ? 'rear' : 'stem');
+    openWrenchSpin(firstLoose);
+    return;
   }
   if (state.pumpTarget && state.pumpPsi < 100) {
     SFX.warn(); $('pumpBar').classList.add('show'); showToast('💨 펑크 난 바퀴 펌프질을 완료하세요!'); return;
@@ -4260,9 +4591,9 @@ $('handDemoBtn').onclick = () => {
     return;
   }
   // In Work mode: focus active repair if pending, else demonstrate wrench / spray / pump live!
-  if (state.bolts.front > 0) { tightenBolt('front'); flyCam(1.12, 0.54, 1.18, 0.45, 0.34, 0.05); return; }
-  if (state.bolts.rear > 0)  { tightenBolt('rear');  flyCam(-1.12, 0.54, 1.18, -0.45, 0.34, 0.05); return; }
-  if (state.bolts.stem > 0)  { tightenBolt('stem');  flyCam(0.95, 1.12, 1.08, 0.32, 0.84, 0.04); return; }
+  if (state.bolts.front > 0) { openWrenchSpin('front'); return; }
+  if (state.bolts.rear > 0)  { openWrenchSpin('rear');  return; }
+  if (state.bolts.stem > 0)  { openWrenchSpin('stem');  return; }
   if (state.needChain && state.chainProg < 100) { $('hsRust').click(); return; }
   if (state.pumpTarget && state.pumpPsi < 100)  { $('hsFlat').click(); return; }
 
@@ -5073,13 +5404,17 @@ function animate() {
     }
   }
 
-  // Update 3D projected repair hotspots
-  $('hsBoltFrontTxt').textContent = `${3 - state.bolts.front}/3`;
-  $('hsBoltRearTxt').textContent  = `${3 - state.bolts.rear}/3`;
-  $('hsBoltStemTxt').textContent  = `${3 - state.bolts.stem}/3`;
-  place3DHotspot($('hsBoltFront'), pFront, state.bolts.front > 0);
-  place3DHotspot($('hsBoltRear'),  pRear,  state.bolts.rear > 0);
-  place3DHotspot($('hsBoltStem'),  pStem,  state.bolts.stem > 0);
+  // Update 3D projected repair hotspots (hide individual bolt badges while tactile circular wrench dial is active!)
+  if (wrenchSpin.active) {
+    positionWrenchDialOnBolt();
+    syncWrench3DRig();
+  }
+  $('hsBoltFrontTxt').textContent = '돌리기';
+  $('hsBoltRearTxt').textContent  = '돌리기';
+  $('hsBoltStemTxt').textContent  = '돌리기';
+  place3DHotspot($('hsBoltFront'), pFront, !wrenchSpin.active && state.bolts.front > 0);
+  place3DHotspot($('hsBoltRear'),  pRear,  !wrenchSpin.active && state.bolts.rear > 0);
+  place3DHotspot($('hsBoltStem'),  pStem,  !wrenchSpin.active && state.bolts.stem > 0);
   place3DHotspot($('hsFlat'), state.pumpTarget === 'front' ? pFront : pRear, !!state.pumpTarget && state.pumpPsi < 100);
   place3DHotspot($('hsRust'), pChain, state.needChain && state.chainProg < 100);
 
@@ -5132,20 +5467,21 @@ function applyQAHook() {
     openShowcaseBike(BIKE_BY_ID.bt_stealth, true);
     setCamMode('walk');
   } else if (location.hash === '#qa-wrench') {
-    // Close-up QA of 3D Gloved Mechanic Hand + Real CC0 Ratchet Wrench on Front Axle Bolt!
+    // Close-up QA of Interactive Circular Finger-Spin Wrench (↺ CCW Loosen -> ↻ CW Tighten) on Front Axle Bolt!
     openShowcaseBike(BIKE_BY_ID.cervelo_t4, true);
     state.appMode = 'work';
-    state.bolts.front = 2;
-    if (wrenchRig) {
-      wrenchRig.position.set(pFront.x, pFront.y, pFront.z + 0.032);
-      wrenchRig.rotation.set(0.08, -0.05, -0.28);
-      wrenchRig.visible = true;
-    }
-    emit3DParticles(new THREE.Vector3(pFront.x, pFront.y, pFront.z + 0.04), '#fde047', 16, 0.9, 1.5, 2.0, 'spark');
-    camera.position.set(1.12, 0.56, 1.18);
-    controls.target.set(0.45, 0.34, 0.06);
+    state.bolts.front = 3;
+    openWrenchSpin('front');
+    wrenchSpin.progDeg = 165;
+    wrenchSpin.visualAngle = -0.65;
+    camera.position.set(pFront.x + 0.04, pFront.y + 0.05, 1.04);
+    controls.target.set(pFront.x, pFront.y, 0.04);
     controls.update();
     camGoalPos = null;
+    syncWrench3DRig();
+    updateWrenchDialUI();
+    positionWrenchDialOnBolt();
+    emit3DParticles(new THREE.Vector3(pFront.x, pFront.y, pFront.z + 0.04), '#7dd3fc', 12, 0.9, 1.5, 2.0, 'spark');
   } else if (location.hash === '#qa-spray') {
     // Close-up QA of 3D Gloved Mechanic Hand + Real WD-40 Lubricant Spray on Rusty Chain!
     openShowcaseBike(BIKE_BY_ID.look_r96, true);
