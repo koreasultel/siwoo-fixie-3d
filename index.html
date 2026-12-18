@@ -1849,7 +1849,8 @@ let state = {
   skidMode: 'none', // 'none' | 'fish' | 'left' | 'right'
   skidHeld: false, skidAutoTimer: 0, skidPhase: 0, skidElapsed: 0, lastWhipHalf: -99,
   laneZ: 0, latVelZ: 0, bikeY: 0, bikeVy: 0, camShake: 0, hitCooldown: 0,
-  bikeX: -34, bikeZ: 2.65, bikeHeading: 0, bikeYawSlip: 0, camTrackHeading: 0,
+  bikeX: -46, bikeZ: 2.65, bikeHeading: 0, bikeYawSlip: 0, camTrackHeading: 0,
+  camRelOff: { x: -4.5, y: 0.70, z: 0.22 }, isDraggingCam: false,
   wanted: 0, escapeTimer: 0, manualCamTimer: 0,
   prevRearWorld: null, rideAutoOrbit: false, rideAngleIdx: 0, steerAng: 0, rideDistM: 0, nextHazardDist: 18,
 };
@@ -2290,7 +2291,7 @@ function getBrandDecalTex(bike) {
 /* ================= 5. LOAD ALL BLENDER 5.3 + CYCLES BAKED + POLY HAVEN CC0 + 3D HANDS ================= */
 const loader = new GLTFLoader();
 const ASSETS = {
-  frames: {}, wheels: {}, bars: {}, saddles: {},
+  frames: {}, wheels: {}, bars: {}, saddles: {}, vehicles: {},
   crankset: null, chain: null, turntable: null, roomBaked: null, propsReal: null,
   handWrench: null, handSpray: null, handsPump: null, handPaint: null,
 };
@@ -2300,6 +2301,7 @@ const loadQueue = [
   ...['trispoke', 'deeprim', 'disc', 'corima', 'princeton', 'chrome'].map(k => ({ type: 'wheels', k, url: `assets/models/wheel_${k}.glb` })),
   ...['drop', 'bullhorn', 'riser', 'tt'].map(k => ({ type: 'bars', k, url: `assets/models/bar_${k}.glb` })),
   ...SADDLES.map(s => ({ type: 'saddles', k: s.id, url: `assets/models/saddle_${s.id}.glb` })),
+  ...['sedan', 'taxi', 'suv', 'bus'].map(k => ({ type: 'vehicles', k, url: `assets/models/car_${k}.glb` })),
   { type: 'single', k: 'crankset',   url: 'assets/models/fixie_crankset.glb' },
   { type: 'single', k: 'chain',      url: 'assets/models/fixie_chain.glb' },
   { type: 'single', k: 'turntable',  url: 'assets/models/turntable_stand.glb' },
@@ -2847,7 +2849,7 @@ async function boot3D() {
   let done = 0;
   await Promise.all(loadQueue.map(item => new Promise((res, rej) => {
     loader.load(item.url, gltf => {
-      if (!['roomBaked', 'propsReal', 'handWrench', 'handSpray', 'handsPump', 'handPaint'].includes(item.k)) {
+      if (item.type !== 'vehicles' && !['roomBaked', 'propsReal', 'handWrench', 'handSpray', 'handsPump', 'handPaint'].includes(item.k)) {
         enhanceMaterials(gltf.scene);
       }
       if (item.type === 'single') ASSETS[item.k] = gltf.scene;
@@ -2857,6 +2859,8 @@ async function boot3D() {
       res();
     }, undefined, rej);
   })));
+
+  if (seoulGtaWorld) seoulGtaWorld.attachRealVehicles(ASSETS.vehicles);
 
   // 1. Cycles Ray-Traced Baked Architectural Garage Room (Real Global Illumination & AO!)
   ASSETS.roomBaked.traverse(n => {
@@ -3285,6 +3289,17 @@ function bikeLocalToWorld(lx, ly, lz, heading = state.bikeHeading) {
     state.bikeZ - lx * s + lz * c
   );
 }
+function captureUserCamOffset() {
+  const dx = camera.position.x - controls.target.x;
+  const dy = camera.position.y - controls.target.y;
+  const dz = camera.position.z - controls.target.z;
+  const c = Math.cos(state.camTrackHeading), s = Math.sin(state.camTrackHeading);
+  state.camRelOff = {
+    x: dx * c - dz * s,
+    y: dy,
+    z: dx * s + dz * c,
+  };
+}
 function applyRidePreset(idx, silent = false) {
   state.rideAngleIdx = ((idx % RIDE_ANGLES.length) + RIDE_ANGLES.length) % RIDE_ANGLES.length;
   const p = RIDE_ANGLES[state.rideAngleIdx];
@@ -3305,17 +3320,29 @@ function applyRidePreset(idx, silent = false) {
     camera.position.copy(cp);
     controls.target.copy(lt);
     controls.update();
+    captureUserCamOffset();
   }
   if (!silent) showToast(p.pov ? '👁️ 1인칭 핸들 시점' : `📷 시점: ${p.name}`);
 }
-// Yield auto-360° orbit & pause chase recentering while Siwoo manually drags around the bike!
+// Preserve user's exact manually zoomed distance & angle permanently (NEVER snaps back or zooms in during skid!)
 controls.addEventListener('start', () => {
   if (state.camMode === 'ride') {
-    state.manualCamTimer = 2.6;
+    state.isDraggingCam = true;
     if (state.rideAutoOrbit) {
       state.rideAutoOrbit = false;
       $('rideAutoOrbitBtn').classList.remove('on');
     }
+  }
+});
+controls.addEventListener('change', () => {
+  if (state.camMode === 'ride' && state.isDraggingCam && !RIDE_ANGLES[state.rideAngleIdx]?.pov) {
+    captureUserCamOffset();
+  }
+});
+controls.addEventListener('end', () => {
+  if (state.camMode === 'ride' && !RIDE_ANGLES[state.rideAngleIdx]?.pov) {
+    state.isDraggingCam = false;
+    captureUserCamOffset();
   }
 });
 
@@ -4890,9 +4917,10 @@ function animate() {
 
     const isPovNow = !!RIDE_ANGLES[state.rideAngleIdx]?.pov;
     if (bikeHeadBeamMesh) bikeHeadBeamMesh.visible = !isPovNow;
-    const targetFov = (isPovNow ? 64 : 46) + Math.max(0, state.rideSpeed - 28) * 0.25 + (isAirborne ? 4.0 : 0) - (skidActive ? 2.4 : 0);
+    // LOCKED CONSTANT FOV: ZERO auto zoom-in/zoom-out during skidding, braking, or acceleration!
+    const targetFov = isPovNow ? 64 : 46;
     if (Math.abs(camera.fov - targetFov) > 0.08) {
-      camera.fov = THREE.MathUtils.lerp(camera.fov, targetFov, 0.08);
+      camera.fov = targetFov;
       camera.updateProjectionMatrix();
     }
     if (state.camShake > 0) state.camShake = Math.max(0, state.camShake - dt * 1.15);
@@ -4909,31 +4937,44 @@ function animate() {
     } else if (!isRideQA) {
       const dX = state.bikeX - prevBikeX;
       const dZ = state.bikeZ - prevBikeZ;
-      camera.position.x += dX;
-      camera.position.z += dZ;
-      controls.target.x += dX;
-      controls.target.z += dZ;
-
-      if (state.rideAutoOrbit) {
+      if (state.isDraggingCam) {
+        // While user drags/pinches: follow translation only and record their exact chosen distance & angle!
+        camera.position.x += dX;
+        camera.position.z += dZ;
+        controls.target.x += dX;
+        controls.target.z += dZ;
+        controls.update();
+        captureUserCamOffset();
+      } else if (state.rideAutoOrbit) {
+        camera.position.x += dX;
+        camera.position.z += dZ;
+        controls.target.x += dX;
+        controls.target.z += dZ;
         const off = camera.position.clone().sub(controls.target);
         off.applyAxisAngle(new THREE.Vector3(0, 1, 0), 0.38 * dt);
         camera.position.copy(controls.target).add(off);
-      } else if (state.manualCamTimer <= 0 && state.rideSpeed > 3) {
+        controls.update();
+        captureUserCamOffset();
+      } else {
+        // STRICTLY PRESERVE USER'S EXACT CAMERA DISTANCE, HEIGHT & ANGLE (ZERO zoom-in on skid!)
         let dH = state.bikeHeading - state.camTrackHeading;
         while (dH > Math.PI) dH -= Math.PI * 2;
         while (dH < -Math.PI) dH += Math.PI * 2;
         state.camTrackHeading += dH * Math.min(1, dt * 4.4);
         const p = RIDE_ANGLES[state.rideAngleIdx];
-        const desPos = bikeLocalToWorld(p.off[0], p.off[1], p.off[2], state.camTrackHeading);
         const desTgt = bikeLocalToWorld(p.tgt[0], p.tgt[1], p.tgt[2], state.camTrackHeading);
-        camera.position.lerp(desPos, Math.min(1, dt * 5.2));
-        controls.target.lerp(desTgt, Math.min(1, dt * 7.5));
+        const cT = Math.cos(state.camTrackHeading), sT = Math.sin(state.camTrackHeading);
+        const ro = state.camRelOff || { x: -4.5, y: 0.70, z: 0.22 };
+        const offX = ro.x * cT + ro.z * sT;
+        const offZ = -ro.x * sT + ro.z * cT;
+        controls.target.copy(desTgt);
+        camera.position.set(
+          desTgt.x + offX + (state.camShake > 0.01 ? shkX * 0.35 : 0),
+          desTgt.y + ro.y + (state.camShake > 0.01 ? shkY * 0.35 : 0),
+          desTgt.z + offZ
+        );
+        controls.update();
       }
-      if (state.camShake > 0.01) {
-        camera.position.x += shkX * 0.35;
-        camera.position.y += shkY * 0.35;
-      }
-      controls.update();
     } else {
       controls.update();
     }

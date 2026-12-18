@@ -1,13 +1,12 @@
 // =========================================================================
-// SIWOO FIXIE 3D — 양천구 신월동 · 목동센트럴아이파크위브 OPEN-WORLD GTA ENGINE
-// Real Neighborhood Landmarks: 목동센트럴아이파크위브, 신월로, 신정네거리역(2호선),
-// 신곡시장, 서서울호수공원(소리분수), 계남근린공원, 서울택시, 6715 버스, 양천경찰서 112
+// SIWOO FIXIE 3D — 양천구 신월동 · 목동센트럴아이파크위브 REAL 3D OPEN-WORLD GTA
+// Real 10k-15k vert .glb Vehicles (Police Sedan, Seoul Taxi, SUV, 6715 Bus)
+// + PolyHaven CC0 Photo-Scanned PBR Asphalt & Real Leafy Branch Street Trees
+// + Photoreal Korean Storefront & Mokdong Central IPARK We've Night Towers
 // =========================================================================
 
 export function createSeoulGtaWorld(THREE, rideWorld, deps) {
   const {
-    hanRoadCol,
-    hanRoadNrm,
     hanPanoTex,
     policeSirenLight,
     ridePassLampA,
@@ -17,31 +16,38 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
 
   const WORLD_LIMIT = 81.5;
   const ROAD_CENTERS = [-72, 0, 72];
-  const ROAD_HALF_W = 5.5;
-  const SIDEWALK_OUTER = 8.4;
+  const ROAD_HALF_W = 5.4;
 
-  const colliders = [];   // { minX, maxX, minZ, maxZ, label }
-  const jumpRamps = [];   // { x, z, heading, len, halfW, height, launched }
-  const streetLamps = []; // { x, z, warm }
-  const trafficLights = []; // { ewR, ewY, ewG, nsR, nsY, nsG }
-  const fountainJets = [];  // animated Seoseoul Lake Park sound fountain columns
-  const trafficCars = [];   // AI sedans, taxis, 6715 buses, and Yangcheon Police 112 cruisers!
-  const buildingBlocks = []; // for crisp GTA minimap rendering
+  const colliders = [];
+  const jumpRamps = [];
+  const streetLamps = [];
+  const trafficLights = [];
+  const fountainJets = [];
+  const trafficCars = [];
+  const buildingBlocks = [];
   let lakeWaterTex = null;
   let trafficPhaseTimer = 0;
-  let ewGreenState = 'green'; // 'green' | 'yellow' | 'red'
+  let ewGreenState = 'green';
   let nsGreenState = 'red';
 
-  // ---- 1. LOAD PHOTOREALISTIC KOREAN BUILDING & IPARK NIGHT TEXTURES + EMISSIVE MAPS ----
+  // ---- 1. LOAD REAL PHOTO-SCANNED PBR ASPHALT, REAL LEAFY TREE ALPHA, & KOREAN BUILDING FACADES ----
   const texLoader = new THREE.TextureLoader();
   function loadTex(url, rx = 1, ry = 1, isColor = true) {
     const t = texLoader.load(url);
     if (isColor) t.colorSpace = THREE.SRGBColorSpace;
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
     t.repeat.set(rx, ry);
-    t.anisotropy = isMobile ? 2 : 6;
+    t.anisotropy = isMobile ? 4 : 8;
     return t;
   }
+
+  const asphaltDiff  = loadTex('assets/textures/seoul_asphalt_diff.webp', 26, 2.2, true);
+  const asphaltNrm   = loadTex('assets/textures/seoul_asphalt_nrm.webp',  26, 2.2, false);
+  const asphaltRough = loadTex('assets/textures/seoul_asphalt_rough.webp', 26, 2.2, false);
+
+  const treeLeafTex  = texLoader.load('assets/textures/seoul_tree_leaf.webp');
+  treeLeafTex.colorSpace = THREE.SRGBColorSpace;
+  treeLeafTex.anisotropy = isMobile ? 2 : 4;
 
   const storefrontCol = loadTex('assets/textures/seoul_storefront.webp', 1, 1, true);
   const storefrontEm  = loadTex('assets/textures/seoul_storefront_em.webp', 1, 1, true);
@@ -50,7 +56,6 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
   const iparkCol      = loadTex('assets/textures/ipark_facade.webp', 1, 2, true);
   const iparkEm       = loadTex('assets/textures/ipark_facade_em.webp', 1, 2, true);
 
-  // Clone with custom repeat for wider/taller buildings without reloading images
   function makeBuildingMat(colTex, emTex, rx, ry, emInt = 0.88, tint = '#ffffff') {
     const c = colTex.clone(); c.needsUpdate = true; c.repeat.set(rx, ry);
     const e = emTex.clone();  e.needsUpdate = true; e.repeat.set(rx, ry);
@@ -60,47 +65,72 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
       emissiveMap: e,
       emissiveIntensity: emInt,
       color: new THREE.Color(tint),
-      roughness: 0.74,
-      metalness: 0.12,
+      roughness: 0.78,
+      metalness: 0.08,
     });
   }
 
-  // Cached shared materials (zero draw-call bloat!)
-  const matStore2  = makeBuildingMat(storefrontCol, storefrontEm, 1.0, 1.0, 0.96, '#eef2f7');
-  const matStore3  = makeBuildingMat(storefrontCol, storefrontEm, 1.5, 1.0, 0.96, '#eef2f7');
-  const matComm2x2 = makeBuildingMat(commUpperCol, commUpperEm, 1.5, 1.25, 0.85, '#cbd5e1');
-  const matComm3x2 = makeBuildingMat(commUpperCol, commUpperEm, 2.0, 1.5, 0.85, '#d6cfc7');
-  const matCommBrick = makeBuildingMat(commUpperCol, commUpperEm, 1.5, 1.0, 0.85, '#c4a89d');
-  const matIparkTower = makeBuildingMat(iparkCol, iparkEm, 2.0, 2.5, 0.92, '#dce3ec');
-  const matIparkSide  = makeBuildingMat(iparkCol, iparkEm, 1.0, 2.5, 0.88, '#c5d0de');
-  const matRoofDark   = new THREE.MeshStandardMaterial({ color: '#141923', roughness: 0.9, metalness: 0.08 });
-  const matSidewalk   = new THREE.MeshStandardMaterial({ color: '#272e3a', roughness: 0.88, metalness: 0.04 });
-  const matCurb       = new THREE.MeshStandardMaterial({ color: '#475569', roughness: 0.82, metalness: 0.06 });
-  const matPole       = new THREE.MeshStandardMaterial({ color: '#293445', metalness: 0.78, roughness: 0.34 });
-  const matSteel      = new THREE.MeshStandardMaterial({ color: '#94a3b8', metalness: 0.85, roughness: 0.25 });
-  const matGlassCanopy = new THREE.MeshStandardMaterial({ color: '#1e3a5f', roughness: 0.14, metalness: 0.65, transparent: true, opacity: 0.72 });
-  const matParkGrass  = new THREE.MeshStandardMaterial({ color: '#0c1c12', roughness: 0.96, metalness: 0.02 });
-  const matLampWarm   = new THREE.MeshBasicMaterial({ color: '#fef08a', toneMapped: false });
-  const matLampCool   = new THREE.MeshBasicMaterial({ color: '#e0f2fe', toneMapped: false });
+  const matStore2     = makeBuildingMat(storefrontCol, storefrontEm, 1.0, 1.0, 0.98, '#eef2f7');
+  const matStore3     = makeBuildingMat(storefrontCol, storefrontEm, 1.5, 1.0, 0.98, '#eef2f7');
+  const matComm2x2    = makeBuildingMat(commUpperCol, commUpperEm, 1.5, 1.25, 0.86, '#cbd5e1');
+  const matComm3x2    = makeBuildingMat(commUpperCol, commUpperEm, 2.0, 1.5, 0.86, '#d6cfc7');
+  const matCommBrick  = makeBuildingMat(commUpperCol, commUpperEm, 1.5, 1.0, 0.86, '#c4a89d');
+  const matIparkTower = makeBuildingMat(iparkCol, iparkEm, 2.0, 2.5, 0.94, '#dce3ec');
+  const matIparkSide  = makeBuildingMat(iparkCol, iparkEm, 1.0, 2.5, 0.90, '#c5d0de');
+  const matRoofDark   = new THREE.MeshStandardMaterial({ color: '#111620', roughness: 0.92, metalness: 0.06 });
 
-  // Soft streetlamp ground light pool texture
-  function makeLightPoolMat(rgb) {
+  // Procedural Korean Sidewalk Granite Block Pavement Texture (realistic urban tiles, NOT flat grey plastic!)
+  const sidewalkTex = (() => {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+    const x = c.getContext('2d');
+    x.fillStyle = '#2d333d'; x.fillRect(0, 0, 256, 256);
+    for (let gy = 0; gy < 256; gy += 32) {
+      for (let gx = 0; gx < 256; gx += 32) {
+        const v = 38 + ((gx * 7 + gy * 13) % 14);
+        x.fillStyle = `rgb(${v},${v + 3},${v + 8})`;
+        x.fillRect(gx + 1, gy + 1, 30, 30);
+      }
+    }
+    x.strokeStyle = 'rgba(10,14,20,0.55)'; x.lineWidth = 2;
+    for (let g = 0; g <= 256; g += 32) {
+      x.beginPath(); x.moveTo(g, 0); x.lineTo(g, 256); x.stroke();
+      x.beginPath(); x.moveTo(0, g); x.lineTo(256, g); x.stroke();
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(14, 14);
+    t.anisotropy = isMobile ? 2 : 4;
+    return t;
+  })();
+
+  const matSidewalk    = new THREE.MeshStandardMaterial({ map: sidewalkTex, roughness: 0.86, metalness: 0.05 });
+  const matCurb        = new THREE.MeshStandardMaterial({ color: '#5b6472', roughness: 0.82, metalness: 0.06 });
+  const matPole        = new THREE.MeshStandardMaterial({ color: '#27313f', metalness: 0.78, roughness: 0.34 });
+  const matSteel       = new THREE.MeshStandardMaterial({ color: '#94a3b8', metalness: 0.85, roughness: 0.25 });
+  const matGlassCanopy = new THREE.MeshStandardMaterial({ color: '#1b3a5c', roughness: 0.14, metalness: 0.65, transparent: true, opacity: 0.72 });
+  const matParkGrass   = new THREE.MeshStandardMaterial({ color: '#0c1d13', roughness: 0.96, metalness: 0.02 });
+  const matLampWarm    = new THREE.MeshBasicMaterial({ color: '#fef08a', toneMapped: false });
+  const matLampCool    = new THREE.MeshBasicMaterial({ color: '#e0f2fe', toneMapped: false });
+
+  function makeLightPoolMat(rgb, alpha = 0.18) {
     const pc = document.createElement('canvas');
     pc.width = 128; pc.height = 128;
     const px = pc.getContext('2d');
     const pg = px.createRadialGradient(64, 64, 4, 64, 64, 64);
-    pg.addColorStop(0, `rgba(${rgb}, 0.16)`);
-    pg.addColorStop(0.52, `rgba(${rgb}, 0.05)`);
+    pg.addColorStop(0, `rgba(${rgb}, ${alpha})`);
+    pg.addColorStop(0.50, `rgba(${rgb}, ${alpha * 0.32})`);
     pg.addColorStop(1, `rgba(${rgb}, 0.0)`);
     px.fillStyle = pg; px.fillRect(0, 0, 128, 128);
     const t = new THREE.CanvasTexture(pc);
     t.colorSpace = THREE.SRGBColorSpace;
     return new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
   }
-  const warmPoolMat = makeLightPoolMat('253, 215, 130');
-  const coolPoolMat = makeLightPoolMat('140, 210, 255');
+  const warmPoolMat  = makeLightPoolMat('253, 212, 128', 0.19);
+  const coolPoolMat  = makeLightPoolMat('145, 205, 255', 0.16);
+  const shopSpillMat = makeLightPoolMat('255, 224, 165', 0.24);
+  const carBeamMat   = makeLightPoolMat('254, 249, 195', 0.28);
 
-  // Helper: Crisp Canvas Texture for Korean Neon Signs, Road Gantries & Landmarks
   function makeSignMat(text, subText, bgHex, fgHex, borderHex, w = 256, h = 128, vertical = false, emissiveBloom = false) {
     const c = document.createElement('canvas');
     c.width = w; c.height = h;
@@ -120,9 +150,7 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
       const fs = Math.min(w * 0.68, (h - 24) / Math.max(1, chars.length) * 0.88);
       x.font = `900 ${Math.round(fs)}px "Malgun Gothic", "Pretendard", sans-serif`;
       const step = (h - 24) / Math.max(1, chars.length);
-      chars.forEach((ch, idx) => {
-        x.fillText(ch, w * 0.5, 12 + step * (idx + 0.5));
-      });
+      chars.forEach((ch, idx) => x.fillText(ch, w * 0.5, 12 + step * (idx + 0.5)));
     } else if (subText) {
       x.font = `900 ${Math.round(h * 0.31)}px "Malgun Gothic", "Pretendard", sans-serif`;
       x.fillText(text, w * 0.5, h * 0.36);
@@ -139,70 +167,77 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
     return new THREE.MeshBasicMaterial({ map: tex, toneMapped: !emissiveBloom });
   }
 
-  // ---- 2. SKY DOME & 360° SEOUL NIGHT PANORAMA HORIZON ----
+  // ---- 2. CLEAN DEEP SEOUL NIGHT SKY DOME & SUBTLE DISTANT HORIZON ----
   const skyDome = new THREE.Mesh(
-    new THREE.SphereGeometry(210, 24, 16),
-    new THREE.MeshBasicMaterial({ color: '#040916', side: THREE.BackSide, fog: false })
+    new THREE.SphereGeometry(220, 24, 16),
+    new THREE.MeshBasicMaterial({ color: '#050a15', side: THREE.BackSide, fog: false })
   );
   rideWorld.add(skyDome);
 
   const panoCyl = new THREE.Mesh(
-    new THREE.CylinderGeometry(175, 175, 86, 64, 1, true),
-    new THREE.MeshBasicMaterial({ map: hanPanoTex, side: THREE.BackSide, fog: false })
+    new THREE.CylinderGeometry(185, 185, 72, 64, 1, true),
+    new THREE.MeshBasicMaterial({ map: hanPanoTex, color: '#8da2be', side: THREE.BackSide, fog: false })
   );
-  panoCyl.rotation.y = -Math.PI * 0.35;
-  panoCyl.position.set(0, 14, 0);
+  panoCyl.rotation.y = -Math.PI * 0.42;
+  panoCyl.position.set(0, 12, 0);
   rideWorld.add(panoCyl);
 
-  // ---- 3. OPEN-WORLD GROUND, ASPHALT ROADS, DOUBLE-YELLOW LINES & 4-WAY CROSSWALKS ----
-  // Dark ground base
+  // ---- 3. REAL PHOTO-SCANNED POLYHAVEN PBR ASPHALT ROADS & WEATHERED MARKINGS ----
   const groundBase = new THREE.Mesh(
     new THREE.PlaneGeometry(360, 360),
-    new THREE.MeshStandardMaterial({ color: '#0b0f17', roughness: 0.94, metalness: 0.02 })
+    new THREE.MeshStandardMaterial({ color: '#0c1017', roughness: 0.94, metalness: 0.02 })
   );
   groundBase.rotation.x = -Math.PI / 2;
   groundBase.position.y = -0.04;
   rideWorld.add(groundBase);
 
-  // Seamless dark Korean urban asphalt texture for avenues (uses photo-scanned hanRoadCol + normal!)
-  const roadTexEW = hanRoadCol.clone(); roadTexEW.needsUpdate = true;
-  roadTexEW.wrapS = roadTexEW.wrapT = THREE.RepeatWrapping;
-  roadTexEW.repeat.set(22, 1.35);
-  const roadNrmEW = hanRoadNrm.clone(); roadNrmEW.needsUpdate = true;
-  roadNrmEW.wrapS = roadNrmEW.wrapT = THREE.RepeatWrapping;
-  roadNrmEW.repeat.set(22, 1.35);
-
-  const roadMatBase = new THREE.MeshStandardMaterial({
-    map: roadTexEW,
-    normalMap: roadNrmEW,
-    normalScale: new THREE.Vector2(0.45, 0.45),
-    color: new THREE.Color('#3b4452'),
-    roughness: 0.66,
-    metalness: 0.05,
+  const roadMatEW = new THREE.MeshStandardMaterial({
+    map: asphaltDiff,
+    normalMap: asphaltNrm,
+    normalScale: new THREE.Vector2(0.75, 0.75),
+    roughnessMap: asphaltRough,
+    color: new THREE.Color('#474d57'),
+    roughness: 0.78,
+    metalness: 0.06,
   });
 
-  // 3 East-West Avenues (Z = -72, 0, +72) & 3 North-South Avenues (X = -72, 0, +72)
-  const yellowLineMat = new THREE.MeshBasicMaterial({ color: '#eab308' });
-  const whiteLineMat  = new THREE.MeshBasicMaterial({ color: '#e2e8f0' });
-  const dashGeoX = new THREE.PlaneGeometry(2.6, 0.13);
-  const dashGeoZ = new THREE.PlaneGeometry(0.13, 2.6);
+  const aspDiffNS = asphaltDiff.clone(); aspDiffNS.needsUpdate = true; aspDiffNS.repeat.set(2.2, 26);
+  const aspNrmNS  = asphaltNrm.clone();  aspNrmNS.needsUpdate = true;  aspNrmNS.repeat.set(2.2, 26);
+  const aspRghNS  = asphaltRough.clone(); aspRghNS.needsUpdate = true; aspRghNS.repeat.set(2.2, 26);
+  const roadMatNS = new THREE.MeshStandardMaterial({
+    map: aspDiffNS,
+    normalMap: aspNrmNS,
+    normalScale: new THREE.Vector2(0.75, 0.75),
+    roughnessMap: aspRghNS,
+    color: new THREE.Color('#474d57'),
+    roughness: 0.78,
+    metalness: 0.06,
+  });
+
+  // Weathered semi-transparent painted asphalt markings (catches headlights/sirens realistically instead of glowing like plastic!)
+  const yellowLineMat = new THREE.MeshStandardMaterial({
+    color: '#d4a024', roughness: 0.88, metalness: 0.02, transparent: true, opacity: 0.78,
+  });
+  const whiteLineMat = new THREE.MeshStandardMaterial({
+    color: '#cfd6e0', roughness: 0.88, metalness: 0.02, transparent: true, opacity: 0.68,
+  });
+  const dashGeoX = new THREE.PlaneGeometry(2.5, 0.12);
+  const dashGeoZ = new THREE.PlaneGeometry(0.12, 2.5);
 
   ROAD_CENTERS.forEach(cz => {
-    const road = new THREE.Mesh(new THREE.PlaneGeometry(168, ROAD_HALF_W * 2), roadMatBase);
+    const road = new THREE.Mesh(new THREE.PlaneGeometry(168, ROAD_HALF_W * 2), roadMatEW);
     road.rotation.x = -Math.PI / 2;
     road.position.set(0, 0.002, cz);
     rideWorld.add(road);
 
-    // Double yellow center lines between intersections!
     [-36, 36].forEach(midX => {
-      [-0.14, 0.14].forEach(offZ => {
-        const yl = new THREE.Mesh(new THREE.PlaneGeometry(54, 0.11), yellowLineMat);
+      [-0.13, 0.13].forEach(offZ => {
+        const yl = new THREE.Mesh(new THREE.PlaneGeometry(54, 0.10), yellowLineMat);
         yl.rotation.x = -Math.PI / 2;
         yl.position.set(midX, 0.009, cz + offZ);
         rideWorld.add(yl);
       });
-      // White lane dashes on both directions
-      [-2.75, 2.75].forEach(laneOff => {
+      [-2.7, 2.7].forEach(laneOff => {
         for (let dx = -24; dx <= 24; dx += 6.0) {
           const dl = new THREE.Mesh(dashGeoX, whiteLineMat);
           dl.rotation.x = -Math.PI / 2;
@@ -213,16 +248,6 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
     });
   });
 
-  const roadTexNS = hanRoadCol.clone(); roadTexNS.needsUpdate = true;
-  roadTexNS.wrapS = roadTexNS.wrapT = THREE.RepeatWrapping;
-  roadTexNS.repeat.set(1.35, 22);
-  const roadMatNS = new THREE.MeshStandardMaterial({
-    map: roadTexNS,
-    color: new THREE.Color('#3b4452'),
-    roughness: 0.66,
-    metalness: 0.05,
-  });
-
   ROAD_CENTERS.forEach(cx => {
     const road = new THREE.Mesh(new THREE.PlaneGeometry(ROAD_HALF_W * 2, 168), roadMatNS);
     road.rotation.x = -Math.PI / 2;
@@ -230,13 +255,13 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
     rideWorld.add(road);
 
     [-36, 36].forEach(midZ => {
-      [-0.14, 0.14].forEach(offX => {
-        const yl = new THREE.Mesh(new THREE.PlaneGeometry(0.11, 54), yellowLineMat);
+      [-0.13, 0.13].forEach(offX => {
+        const yl = new THREE.Mesh(new THREE.PlaneGeometry(0.10, 54), yellowLineMat);
         yl.rotation.x = -Math.PI / 2;
         yl.position.set(cx + offX, 0.010, midZ);
         rideWorld.add(yl);
       });
-      [-2.75, 2.75].forEach(laneOff => {
+      [-2.7, 2.7].forEach(laneOff => {
         for (let dz = -24; dz <= 24; dz += 6.0) {
           const dl = new THREE.Mesh(dashGeoZ, whiteLineMat);
           dl.rotation.x = -Math.PI / 2;
@@ -247,25 +272,26 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
     });
   });
 
-  // Crisp 4-Way Crosswalk Zebra Stripes & Working Korean Overhead Traffic Lights at Intersections!
-  const stripeGeoEW = new THREE.PlaneGeometry(2.8, 0.48);
-  const stripeGeoNS = new THREE.PlaneGeometry(0.48, 2.8);
-  const stopBarEW = new THREE.PlaneGeometry(0.32, 4.9);
-  const stopBarNS = new THREE.PlaneGeometry(4.9, 0.32);
+  // Real textured intersection squares + weathered 4-way crosswalks & stop lines!
+  const intDiff = asphaltDiff.clone(); intDiff.needsUpdate = true; intDiff.repeat.set(2.2, 2.2);
+  const intNrm  = asphaltNrm.clone();  intNrm.needsUpdate = true;  intNrm.repeat.set(2.2, 2.2);
+  const intMat  = new THREE.MeshStandardMaterial({
+    map: intDiff, normalMap: intNrm, normalScale: new THREE.Vector2(0.7, 0.7),
+    color: new THREE.Color('#434952'), roughness: 0.76, metalness: 0.06,
+  });
+  const stripeGeoEW = new THREE.PlaneGeometry(2.6, 0.44);
+  const stripeGeoNS = new THREE.PlaneGeometry(0.44, 2.6);
+  const stopBarEW   = new THREE.PlaneGeometry(0.28, 4.7);
+  const stopBarNS   = new THREE.PlaneGeometry(4.7, 0.28);
 
   function addCrosswalks(ix, iz) {
-    // Dark intersection center square covering seams cleanly
-    const patch = new THREE.Mesh(
-      new THREE.PlaneGeometry(ROAD_HALF_W * 2 + 0.4, ROAD_HALF_W * 2 + 0.4),
-      new THREE.MeshStandardMaterial({ color: '#262d38', roughness: 0.72, metalness: 0.04 })
-    );
+    const patch = new THREE.Mesh(new THREE.PlaneGeometry(ROAD_HALF_W * 2 + 0.3, ROAD_HALF_W * 2 + 0.3), intMat);
     patch.rotation.x = -Math.PI / 2;
     patch.position.set(ix, 0.006, iz);
     rideWorld.add(patch);
 
-    // East & West crosswalks
-    [-7.3, 7.3].forEach(ox => {
-      for (let s = -4.2; s <= 4.21; s += 1.05) {
+    [-7.1, 7.1].forEach(ox => {
+      for (let s = -4.1; s <= 4.11; s += 1.02) {
         const st = new THREE.Mesh(stripeGeoEW, whiteLineMat);
         st.rotation.x = -Math.PI / 2;
         st.position.set(ix + ox, 0.012, iz + s);
@@ -273,12 +299,11 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
       }
       const sb = new THREE.Mesh(stopBarEW, whiteLineMat);
       sb.rotation.x = -Math.PI / 2;
-      sb.position.set(ix + ox + (ox > 0 ? 2.1 : -2.1), 0.012, iz + (ox > 0 ? -2.7 : 2.7));
+      sb.position.set(ix + ox + (ox > 0 ? 2.0 : -2.0), 0.012, iz + (ox > 0 ? -2.6 : 2.6));
       rideWorld.add(sb);
     });
-    // North & South crosswalks
-    [-7.3, 7.3].forEach(oz => {
-      for (let s = -4.2; s <= 4.21; s += 1.05) {
+    [-7.1, 7.1].forEach(oz => {
+      for (let s = -4.1; s <= 4.11; s += 1.02) {
         const st = new THREE.Mesh(stripeGeoNS, whiteLineMat);
         st.rotation.x = -Math.PI / 2;
         st.position.set(ix + s, 0.012, iz + oz);
@@ -286,7 +311,7 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
       }
       const sb = new THREE.Mesh(stopBarNS, whiteLineMat);
       sb.rotation.x = -Math.PI / 2;
-      sb.position.set(ix + (oz > 0 ? 2.7 : -2.7), 0.012, iz + oz + (oz > 0 ? 2.1 : -2.1));
+      sb.position.set(ix + (oz > 0 ? 2.6 : -2.6), 0.012, iz + oz + (oz > 0 ? 2.0 : -2.0));
       rideWorld.add(sb);
     });
   }
@@ -297,46 +322,43 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
     const tlGroup = { ewR: [], ewY: [], ewG: [], nsR: [], nsY: [], nsG: [] };
     const boxMat = new THREE.MeshStandardMaterial({ color: '#111827', roughness: 0.55, metalness: 0.5 });
 
-    // Place 2 diagonal cantilevered Korean overhead traffic poles (NW & SE corners)
     [
-      { px: -6.8, pz: -6.8, rotY: 0, isEW: true },
-      { px:  6.8, pz:  6.8, rotY: Math.PI, isEW: true },
-      { px:  6.8, pz: -6.8, rotY: -Math.PI / 2, isEW: false },
-      { px: -6.8, pz:  6.8, rotY:  Math.PI / 2, isEW: false },
+      { px: -6.5, pz: -6.5, rotY: 0, isEW: true },
+      { px:  6.5, pz:  6.5, rotY: Math.PI, isEW: true },
+      { px:  6.5, pz: -6.5, rotY: -Math.PI / 2, isEW: false },
+      { px: -6.5, pz:  6.5, rotY:  Math.PI / 2, isEW: false },
     ].forEach((cfg, idx) => {
       const p = new THREE.Group();
       p.position.set(cfg.px, 0, cfg.pz);
       p.rotation.y = cfg.rotY;
-      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.14, 5.9, 8), matPole);
-      pole.position.y = 2.95;
-      const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.09, 6.2, 8), matPole);
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.13, 5.8, 8), matPole);
+      pole.position.y = 2.9;
+      const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.085, 6.0, 8), matPole);
       arm.rotation.x = Math.PI / 2;
-      arm.position.set(0, 5.45, 3.1);
-      // Horizontal Korean 3-lamp signal housing
-      const housing = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.44, 1.38), boxMat);
-      housing.position.set(0, 5.45, 4.1);
+      arm.position.set(0, 5.4, 3.0);
+      const housing = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.42, 1.36), boxMat);
+      housing.position.set(0, 5.4, 4.0);
       const rM = new THREE.MeshBasicMaterial({ color: '#ef4444', toneMapped: false });
       const yM = new THREE.MeshBasicMaterial({ color: '#3b2e07', toneMapped: false });
       const gM = new THREE.MeshBasicMaterial({ color: '#0b3b1e', toneMapped: false });
-      const lR = new THREE.Mesh(new THREE.CircleGeometry(0.14, 12), rM);
-      const lY = new THREE.Mesh(new THREE.CircleGeometry(0.14, 12), yM);
-      const lG = new THREE.Mesh(new THREE.CircleGeometry(0.14, 12), gM);
-      [-0.42, 0, 0.42].forEach((oz, li) => {
+      const lR = new THREE.Mesh(new THREE.CircleGeometry(0.135, 12), rM);
+      const lY = new THREE.Mesh(new THREE.CircleGeometry(0.135, 12), yM);
+      const lG = new THREE.Mesh(new THREE.CircleGeometry(0.135, 12), gM);
+      [-0.41, 0, 0.41].forEach((oz, li) => {
         const m = li === 0 ? lR : (li === 1 ? lY : lG);
         m.rotation.y = -Math.PI / 2;
-        m.position.set(-0.15, 5.45, 4.1 + oz);
+        m.position.set(-0.15, 5.4, 4.0 + oz);
         p.add(m);
       });
       if (cfg.isEW) { tlGroup.ewR.push(rM); tlGroup.ewY.push(yM); tlGroup.ewG.push(gM); }
       else          { tlGroup.nsR.push(rM); tlGroup.nsY.push(yM); tlGroup.nsG.push(gM); }
 
-      // Iconic Korean Blue/Green Overhead Street Direction Board on first pole!
       if (idx === 0 && signMain) {
         const sMat = makeSignMat(signMain, signSub, '#0f5132', '#ffffff', '#e2e8f0', 512, 160, false, false);
-        const sb = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.92, 3.1), [
+        const sb = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.90, 3.1), [
           matPole, sMat, matPole, matPole, matPole, matPole
         ]);
-        sb.position.set(0, 5.45, 1.85);
+        sb.position.set(0, 5.4, 1.8);
         p.add(sb);
       }
       p.add(pole, arm, housing);
@@ -346,69 +368,67 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
     trafficLights.push(tlGroup);
   }
 
-  // Build all 9 intersections with crosswalks & central 5 intersections with working traffic lights!
-  ROAD_CENTERS.forEach(ix => {
-    ROAD_CENTERS.forEach(iz => {
-      addCrosswalks(ix, iz);
-    });
-  });
+  ROAD_CENTERS.forEach(ix => ROAD_CENTERS.forEach(iz => addCrosswalks(ix, iz)));
   addKoreanTrafficLightGantry(0, 0,   '신정네거리역 · 신월로', '← 서서울호수   목동·안양천 →');
   addKoreanTrafficLightGantry(-72, 0, '신곡시장 · 목동센트럴', '↑ 서서울호수공원   신월로 →');
   addKoreanTrafficLightGantry(72, 0,  '안양천 · 한강 자전거길', '← 신정네거리역   계남공원 →');
   addKoreanTrafficLightGantry(0, -72, '서서울호수공원 · 남부순환로', '소리분수 야경 · 호수 산책로');
   addKoreanTrafficLightGantry(0, 72,  '계남근린공원 · 양천 학원가', '← 신곡시장   한강 연결로 →');
 
-  // ---- 4. SIDEWALK BLOCK PLATFORMS + BUILDING BUILDER HELPER ----
+  // ---- 4. GRANITE SIDEWALK BLOCKS + CURB TRIM + KOREAN COMMERCIAL BUILDINGS ----
   function addSidewalkBlock(cx, cz, w, d) {
     const sw = new THREE.Mesh(new THREE.BoxGeometry(w, 0.16, d), matSidewalk);
     sw.position.set(cx, 0.08, cz);
-    rideWorld.add(sw);
+    const curbRim = new THREE.Mesh(new THREE.BoxGeometry(w + 0.24, 0.14, d + 0.24), matCurb);
+    curbRim.position.set(cx, 0.07, cz);
+    rideWorld.add(curbRim, sw);
     buildingBlocks.push({ cx, cz, w, d });
   }
+  [[-36, -36], [36, -36], [-36, 36], [36, 36]].forEach(([bx, bz]) => addSidewalkBlock(bx, bz, 56.2, 56.2));
 
-  // 4 inner blocks centered at (±36, ±36), size 56m x 56m (sidewalk edge ±8m from road centers!)
-  [[-36, -36], [36, -36], [-36, 36], [36, 36]].forEach(([bx, bz]) => {
-    addSidewalkBlock(bx, bz, 55.2, 55.2);
-  });
-
-  // Helper: Add a photorealistic Korean commercial building (Ground Storefront + Upper Floors + Protruding Neon Signs!)
   function addKoreanBuilding(cx, cz, w, d, upperH, opts = {}) {
     const {
       storeMat = matStore2,
       upperMat = matComm2x2,
-      storeH = 3.85,
-      signs = [], // [{ side:'S'|'N'|'E'|'W', text, bg, fg, vert, yOff, along }]
+      storeH = 3.9,
+      signs = [],
       registerCollider = true,
       label = '건물',
+      spillSide = null, // 'S' | 'N' | 'E' | 'W' warm storefront glow onto sidewalk!
     } = opts;
     const g = new THREE.Group();
     g.position.set(cx, 0.16, cz);
 
-    // 1st Floor Illuminated Korean Storefront Strip
     const groundMesh = new THREE.Mesh(new THREE.BoxGeometry(w, storeH, d), [
       storeMat, storeMat, matRoofDark, matRoofDark, storeMat, storeMat
     ]);
     groundMesh.position.y = storeH * 0.5;
     g.add(groundMesh);
 
-    // Upper Commercial / Brick Office Floors
     if (upperH > 0.5) {
       const upperMesh = new THREE.Mesh(new THREE.BoxGeometry(w + 0.08, upperH, d + 0.08), [
         upperMat, upperMat, matRoofDark, matRoofDark, upperMat, upperMat
       ]);
       upperMesh.position.y = storeH + upperH * 0.5;
-      g.add(upperMesh);
-
-      // Rooftop parapet trim + tiny rooftop AC box silhouette
-      const parapet = new THREE.Mesh(new THREE.BoxGeometry(w + 0.22, 0.45, d + 0.22), matRoofDark);
+      const parapet = new THREE.Mesh(new THREE.BoxGeometry(w + 0.24, 0.45, d + 0.24), matRoofDark);
       parapet.position.y = storeH + upperH + 0.22;
-      g.add(parapet);
+      g.add(upperMesh, parapet);
     }
 
-    // Protruding Glowing Vertical & Horizontal Korean Neon Signboards!
+    // Warm storefront light spill onto the granite sidewalk right outside lit glass windows!
+    if (spillSide) {
+      const sp = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.92, 4.6), shopSpillMat);
+      sp.rotation.x = -Math.PI / 2;
+      if (spillSide === 'S') sp.position.set(0, 0.02, d * 0.5 + 2.1);
+      else if (spillSide === 'N') sp.position.set(0, 0.02, -d * 0.5 - 2.1);
+      else if (spillSide === 'E') { sp.rotation.z = Math.PI / 2; sp.position.set(w * 0.5 + 2.1, 0.02, 0); }
+      else { sp.rotation.z = Math.PI / 2; sp.position.set(-w * 0.5 - 2.1, 0.02, 0); }
+      g.add(sp);
+    }
+
     signs.forEach(s => {
       const isVert = !!s.vert;
-      const sw = isVert ? 0.92 : (s.w || 3.8);
+      const sw = isVert ? 0.90 : (s.w || 3.8);
       const sh = isVert ? (s.h || 3.6) : (s.h || 1.05);
       const sd = 0.24;
       const sMat = makeSignMat(s.text, s.sub || '', s.bg || '#0f172a', s.fg || '#ffffff', s.border || s.fg, isVert ? 128 : 384, isVert ? 384 : 112, isVert, true);
@@ -418,19 +438,10 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
       );
       const yPos = s.yOff ?? (isVert ? (storeH + Math.min(upperH * 0.55, 4.2)) : (storeH + 0.52));
       const al = s.along || 0;
-      if (s.side === 'S') {
-        sm.position.set(al, yPos, d * 0.5 + (isVert ? sw * 0.55 : sd * 0.55));
-        if (isVert) sm.rotation.y = 0;
-      } else if (s.side === 'N') {
-        sm.position.set(al, yPos, -d * 0.5 - (isVert ? sw * 0.55 : sd * 0.55));
-        if (!isVert) sm.rotation.y = Math.PI;
-      } else if (s.side === 'E') {
-        sm.position.set(w * 0.5 + (isVert ? sw * 0.55 : sd * 0.55), yPos, al);
-        sm.rotation.y = isVert ? Math.PI / 2 : Math.PI / 2;
-      } else {
-        sm.position.set(-w * 0.5 - (isVert ? sw * 0.55 : sd * 0.55), yPos, al);
-        sm.rotation.y = isVert ? Math.PI / 2 : -Math.PI / 2;
-      }
+      if (s.side === 'S') sm.position.set(al, yPos, d * 0.5 + (isVert ? sw * 0.55 : sd * 0.55));
+      else if (s.side === 'N') { sm.position.set(al, yPos, -d * 0.5 - (isVert ? sw * 0.55 : sd * 0.55)); if (!isVert) sm.rotation.y = Math.PI; }
+      else if (s.side === 'E') { sm.position.set(w * 0.5 + (isVert ? sw * 0.55 : sd * 0.55), yPos, al); sm.rotation.y = Math.PI / 2; }
+      else { sm.position.set(-w * 0.5 - (isVert ? sw * 0.55 : sd * 0.55), yPos, al); sm.rotation.y = isVert ? Math.PI / 2 : -Math.PI / 2; }
       g.add(sm);
     });
 
@@ -440,31 +451,31 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
     }
   }
 
-  // ---- 5. NORTHWEST BLOCK (-63..-9, -63..-9): ★ 목동센트럴아이파크위브 대단지 & 시우 픽시샵! ★ ----
-  // 5A. Grand Illuminated Korean Luxury Apartment Main Entrance Gate (문주) right on 신월로 (-36, -9.8)!
+  // ---- 5. NW BLOCK: ★ 목동센트럴아이파크위브 정문 문주 · 고층 아파트 4개 동 · 시우 픽시샵! ★ ----
   (() => {
     const gate = new THREE.Group();
-    gate.position.set(-36, 0.16, -10.5);
-    const stoneMat = new THREE.MeshStandardMaterial({ color: '#2b3444', roughness: 0.45, metalness: 0.22 });
+    gate.position.set(-34, 0.16, -9.8);
+    const stoneMat = new THREE.MeshStandardMaterial({ color: '#2b3444', roughness: 0.44, metalness: 0.24 });
     const trimGold = new THREE.MeshBasicMaterial({ color: '#fde68a', toneMapped: false });
-    const pillL = new THREE.Mesh(new THREE.BoxGeometry(2.2, 5.4, 2.2), stoneMat); pillL.position.set(-6.4, 2.7, 0);
-    const pillR = pillL.clone(); pillR.position.x = 6.4;
-    const beam  = new THREE.Mesh(new THREE.BoxGeometry(16.4, 1.85, 2.5), stoneMat); beam.position.set(0, 5.55, 0);
-    const ledStrip = new THREE.Mesh(new THREE.BoxGeometry(15.6, 0.10, 0.10), trimGold); ledStrip.position.set(0, 4.62, 1.28);
-    const gateSignMat = makeSignMat('목동센트럴 아이파크위브', 'MOKDONG CENTRAL IPARK WE\'VE · 1단지 정문', '#0f172a', '#f8fafc', '#38bdf8', 768, 160, false, true);
-    const gateBoard = new THREE.Mesh(new THREE.PlaneGeometry(13.8, 1.52), gateSignMat);
-    gateBoard.position.set(0, 5.56, 1.28);
-    const gateBoardBack = gateBoard.clone(); gateBoardBack.rotation.y = Math.PI; gateBoardBack.position.z = -1.28;
-    gate.add(pillL, pillR, beam, ledStrip, gateBoard, gateBoardBack);
+    const pillL = new THREE.Mesh(new THREE.BoxGeometry(2.0, 5.4, 2.0), stoneMat); pillL.position.set(-6.2, 2.7, 0);
+    const pillR = pillL.clone(); pillR.position.x = 6.2;
+    const beam  = new THREE.Mesh(new THREE.BoxGeometry(16.0, 1.85, 2.3), stoneMat); beam.position.set(0, 5.55, 0);
+    const ledStrip = new THREE.Mesh(new THREE.BoxGeometry(15.2, 0.10, 0.10), trimGold); ledStrip.position.set(0, 4.62, 1.18);
+    const gateSignMat = makeSignMat('목동센트럴 아이파크위브', 'MOKDONG CENTRAL IPARK WE\'VE · 정문', '#0f172a', '#f8fafc', '#38bdf8', 768, 160, false, true);
+    const gateBoard = new THREE.Mesh(new THREE.PlaneGeometry(13.6, 1.50), gateSignMat);
+    gateBoard.position.set(0, 5.56, 1.18);
+    const gateBoardBack = gateBoard.clone(); gateBoardBack.rotation.y = Math.PI; gateBoardBack.position.z = -1.18;
+    const gateGlow = new THREE.Mesh(new THREE.PlaneGeometry(14, 5.5), shopSpillMat);
+    gateGlow.rotation.x = -Math.PI / 2; gateGlow.position.set(0, 0.02, 2.2);
+    gate.add(pillL, pillR, beam, ledStrip, gateBoard, gateBoardBack, gateGlow);
     rideWorld.add(gate);
-    colliders.push({ minX: -43.5, maxX: -41.2, minZ: -11.7, maxZ: -9.3, label: '아이파크 문주' });
-    colliders.push({ minX: -30.8, maxX: -28.5, minZ: -11.7, maxZ: -9.3, label: '아이파크 문주' });
+    colliders.push({ minX: -41.2, maxX: -39.0, minZ: -11.0, maxZ: -8.6, label: '아이파크 문주' });
+    colliders.push({ minX: -29.0, maxX: -26.8, minZ: -11.0, maxZ: -8.6, label: '아이파크 문주' });
   })();
 
-  // 5B. 3 Iconic Tall Modern IPARK Apartment Towers rising over 목동센트럴아이파크위브!
   [
     { x: -48, z: -26, w: 18, d: 11, h: 30, dong: '101동' },
-    { x: -24, z: -30, w: 18, d: 11, h: 34, dong: '103동' },
+    { x: -24, z: -28, w: 18, d: 11, h: 34, dong: '103동' },
     { x: -44, z: -48, w: 20, d: 11, h: 32, dong: '105동' },
     { x: -20, z: -50, w: 16, d: 11, h: 28, dong: '107동' },
   ].forEach(tw => {
@@ -474,11 +485,10 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
       matIparkSide, matIparkSide, matRoofDark, matRoofDark, matIparkTower, matIparkTower
     ]);
     body.position.y = tw.h * 0.5;
-    // Sleek rooftop IPARK architectural sky crown + illuminated IPARK emblem!
-    const crown = new THREE.Mesh(new THREE.BoxGeometry(tw.w + 0.4, 1.4, tw.d + 0.4), matRoofDark);
-    crown.position.y = tw.h + 0.7;
-    const crownGlow = new THREE.Mesh(new THREE.BoxGeometry(tw.w + 0.5, 0.18, tw.d + 0.5), new THREE.MeshBasicMaterial({ color: '#60a5fa', toneMapped: false }));
-    crownGlow.position.y = tw.h + 1.32;
+    const crown = new THREE.Mesh(new THREE.BoxGeometry(tw.w + 0.4, 1.3, tw.d + 0.4), matRoofDark);
+    crown.position.y = tw.h + 0.65;
+    const crownGlow = new THREE.Mesh(new THREE.BoxGeometry(tw.w + 0.5, 0.16, tw.d + 0.5), new THREE.MeshBasicMaterial({ color: '#60a5fa', toneMapped: false }));
+    crownGlow.position.y = tw.h + 1.24;
     const ipLogo = new THREE.Mesh(
       new THREE.PlaneGeometry(7.2, 1.5),
       makeSignMat(`IPARK · ${tw.dong}`, '', '#0c1932', '#ffffff', '#38bdf8', 384, 96, false, true)
@@ -489,16 +499,16 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
     colliders.push({ minX: tw.x - tw.w * 0.5, maxX: tw.x + tw.w * 0.5, minZ: tw.z - tw.d * 0.5, maxZ: tw.z + tw.d * 0.5, label: '아이파크 아파트' });
   });
 
-  // 5C. 단지 내 상가: 시우 픽시샵 + 편의점 + 메가커피 + 스타벅스 right along 신월로 (`Z = -13.5`)!
-  addKoreanBuilding(-54, -14.2, 16, 8.6, 5.2, {
-    storeMat: matStore3, upperMat: matCommBrick, label: '시우 픽시샵 상가',
+  // 단지 내 상가 (tightly framing 신월로 with glowing storefronts & sidewalk light spill!)
+  addKoreanBuilding(-52, -13.2, 16, 8.4, 5.2, {
+    storeMat: matStore3, upperMat: matCommBrick, label: '시우 픽시샵 상가', spillSide: 'S',
     signs: [
       { side: 'S', text: '시우 FIXIE SHOP', sub: '픽시 튜닝 · 정비 · 신월동', bg: '#7f1d1d', fg: '#ffffff', border: '#fde047', w: 5.4, h: 1.25, along: 1.2 },
       { side: 'S', text: '편의점', bg: '#047857', fg: '#ffffff', border: '#6ee7b7', vert: true, h: 3.1, along: -6.2 },
     ]
   });
-  addKoreanBuilding(-18.5, -14.2, 16.5, 8.6, 8.8, {
-    storeMat: matStore3, upperMat: matComm2x2, label: '단지앞 상가',
+  addKoreanBuilding(-17.5, -13.2, 16.5, 8.4, 9.2, {
+    storeMat: matStore3, upperMat: matComm2x2, label: '단지앞 상가', spillSide: 'S',
     signs: [
       { side: 'S', text: '메가커피 · 다이소', sub: '목동센트럴 상가', bg: '#1e293b', fg: '#fde047', border: '#facc15', w: 5.2, h: 1.15, along: -1.0 },
       { side: 'S', text: '신월동', bg: '#1d4ed8', fg: '#ffffff', border: '#93c5fd', vert: true, h: 3.8, along: 6.4 },
@@ -506,16 +516,13 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
     ]
   });
 
-  // ---- 6. NORTHEAST BLOCK (+9..+63, -63..-9): ★ 2호선 신정네거리역 사거리 상권! ★ ----
-  // 6A. Iconic Seoul Metro Line 2 Glass Subway Exit Canopy (`2호선 신정네거리역 3번출구`) right at corner (+13, -13)!
+  // ---- 6. NE BLOCK: ★ 2호선 신정네거리역 사거리 상권! ★ ----
   (() => {
     const sub = new THREE.Group();
-    sub.position.set(13.5, 0.16, -12.8);
-    // Curved glass canopy roof + steel ribs + green Line 2 neon header!
+    sub.position.set(13.2, 0.16, -12.0);
     const archGeo = new THREE.CylinderGeometry(2.35, 2.35, 6.2, 14, 1, true, 0, Math.PI);
     archGeo.rotateZ(Math.PI / 2);
-    const canopy = new THREE.Mesh(archGeo, matGlassCanopy);
-    canopy.position.set(0, 1.35, 0);
+    const canopy = new THREE.Mesh(archGeo, matGlassCanopy); canopy.position.set(0, 1.35, 0);
     const wallL = new THREE.Mesh(new THREE.BoxGeometry(6.2, 1.35, 0.22), matCurb); wallL.position.set(0, 0.68, -2.25);
     const wallR = wallL.clone(); wallR.position.z = 2.25;
     const stairPit = new THREE.Mesh(new THREE.BoxGeometry(5.8, 0.12, 4.1), new THREE.MeshBasicMaterial({ color: '#0b192c' }));
@@ -527,27 +534,26 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
     subBoardFront.position.set(0, 2.85, 2.35);
     sub.add(canopy, wallL, wallR, stairPit, subBoard, subBoardFront);
     rideWorld.add(sub);
-    colliders.push({ minX: 10.2, maxX: 16.8, minZ: -15.3, maxZ: -10.3, label: '신정네거리역 출구' });
+    colliders.push({ minX: 10.0, maxX: 16.5, minZ: -14.5, maxZ: -9.5, label: '신정네거리역 출구' });
   })();
 
-  // Dense Seoul commercial buildings around 신정네거리역 사거리!
-  addKoreanBuilding(30, -16, 20, 11, 14, {
-    storeMat: matStore3, upperMat: matComm3x2, label: '신정네거리 상가',
+  addKoreanBuilding(30, -14.6, 20, 11, 14, {
+    storeMat: matStore3, upperMat: matComm3x2, label: '신정네거리 상가', spillSide: 'S',
     signs: [
       { side: 'S', text: '노래방', bg: '#701a75', fg: '#f5d0fe', border: '#e879f9', vert: true, h: 4.4, along: -6.5 },
       { side: 'S', text: '치킨·호프', bg: '#9a3412', fg: '#fef08a', border: '#fb923c', vert: true, h: 4.2, along: 6.8 },
       { side: 'S', text: '신정네거리 프라자', sub: 'PC방 · 당구장 · 학원', bg: '#1e3a8a', fg: '#ffffff', border: '#60a5fa', w: 6.2, h: 1.2 },
     ]
   });
-  addKoreanBuilding(53, -17, 16, 12, 11, {
-    storeMat: matStore2, upperMat: matComm2x2, label: '목동방면 상가',
+  addKoreanBuilding(53, -15.5, 16, 12, 11, {
+    storeMat: matStore2, upperMat: matComm2x2, label: '목동방면 상가', spillSide: 'S',
     signs: [
       { side: 'S', text: '피시방', bg: '#0c4a6e', fg: '#38bdf8', border: '#38bdf8', vert: true, h: 4.0, along: -4.8 },
       { side: 'E', text: '한강·안양천', sub: '직진 200m →', bg: '#0f5132', fg: '#ffffff', border: '#86efac', w: 4.8, h: 1.2 },
     ]
   });
   addKoreanBuilding(20, -39, 18, 16, 17, {
-    storeMat: matStore3, upperMat: matComm3x2, label: '역세권 오피스텔',
+    storeMat: matStore3, upperMat: matComm3x2, label: '역세권 오피스텔', spillSide: 'W',
     signs: [
       { side: 'W', text: '양천학원', bg: '#1e3a8a', fg: '#ffffff', border: '#93c5fd', vert: true, h: 4.6, along: 2.0 },
       { side: 'W', text: '편의점', bg: '#047857', fg: '#ffffff', border: '#6ee7b7', vert: true, h: 3.4, along: -5.5 },
@@ -555,22 +561,20 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
   });
   addKoreanBuilding(48, -44, 22, 18, 20, {
     storeMat: matStore3, upperMat: matIparkTower, label: '신정 타워',
-    signs: [
-      { side: 'N', text: '서서울호수공원', sub: '맞은편 진입', bg: '#0f5132', fg: '#ffffff', border: '#6ee7b7', w: 6.0, h: 1.2 },
-    ]
+    signs: [{ side: 'N', text: '서서울호수공원', sub: '맞은편 진입', bg: '#0f5132', fg: '#ffffff', border: '#6ee7b7', w: 6.0, h: 1.2 }]
   });
 
-  // ---- 7. SOUTHWEST BLOCK (-63..-9, +9..+63): ★ 신곡시장 & 동네 상가 거리! ★ ----
-  addKoreanBuilding(-22, 16.5, 22, 11, 10, {
-    storeMat: matStore3, upperMat: matCommBrick, label: '신곡시장 입구 상가',
+  // ---- 7. SW BLOCK: ★ 신곡시장 & 신월동 상가 거리! ★ ----
+  addKoreanBuilding(-21, 14.8, 22, 11, 10, {
+    storeMat: matStore3, upperMat: matCommBrick, label: '신곡시장 입구 상가', spillSide: 'N',
     signs: [
       { side: 'N', text: '신곡시장', sub: '양천구 전통시장 · 먹거리', bg: '#9a3412', fg: '#fef08a', border: '#facc15', w: 6.4, h: 1.35, along: -3.0 },
       { side: 'N', text: '떡볶이', bg: '#b91c1c', fg: '#ffffff', border: '#fca5a5', vert: true, h: 3.6, along: 7.5 },
       { side: 'E', text: 'GS더프레시', bg: '#0369a1', fg: '#ffffff', border: '#7dd3fc', vert: true, h: 4.0, along: 1.0 },
     ]
   });
-  addKoreanBuilding(-50, 16.5, 20, 11, 8.5, {
-    storeMat: matStore3, upperMat: matComm2x2, label: '신월동 상가',
+  addKoreanBuilding(-49, 14.8, 20, 11, 8.8, {
+    storeMat: matStore3, upperMat: matComm2x2, label: '신월동 상가', spillSide: 'N',
     signs: [
       { side: 'N', text: 'GS더프레시 양천신월', sub: '24시 마트 · 베이커리', bg: '#0c4a6e', fg: '#ffffff', border: '#38bdf8', w: 6.0, h: 1.2 },
       { side: 'N', text: '치킨', bg: '#c2410c', fg: '#fef08a', border: '#fdba74', vert: true, h: 3.4, along: -6.8 },
@@ -578,26 +582,21 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
   });
   addKoreanBuilding(-24, 44, 22, 18, 12, {
     storeMat: matStore2, upperMat: matComm3x2, label: '신곡동 빌라단지',
-    signs: [
-      { side: 'E', text: '태권도', bg: '#1e40af', fg: '#fde047', border: '#93c5fd', vert: true, h: 4.0, along: -3.0 },
-    ]
+    signs: [{ side: 'E', text: '태권도', bg: '#1e40af', fg: '#fde047', border: '#93c5fd', vert: true, h: 4.0, along: -3.0 }]
   });
   addKoreanBuilding(-51, 45, 18, 18, 11, {
     storeMat: matStore2, upperMat: matCommBrick, label: '신월 주택상가',
-    signs: [
-      { side: 'W', text: '신곡시장', bg: '#9a3412', fg: '#fef08a', border: '#facc15', vert: true, h: 4.0 },
-    ]
+    signs: [{ side: 'W', text: '신곡시장', bg: '#9a3412', fg: '#fef08a', border: '#facc15', vert: true, h: 4.0 }]
   });
 
-  // ---- 8. SOUTHEAST BLOCK (+9..+63, +9..+63): ★ 계남근린공원 & 양천 학원가! ★ ----
-  addKoreanBuilding(23, 17, 20, 12, 13, {
-    storeMat: matStore3, upperMat: matComm3x2, label: '양천 학원빌딩',
+  // ---- 8. SE BLOCK: ★ 계남근린공원 & 양천 학원가! ★ ----
+  addKoreanBuilding(23, 15.2, 20, 11, 13, {
+    storeMat: matStore3, upperMat: matComm3x2, label: '양천 학원빌딩', spillSide: 'N',
     signs: [
       { side: 'N', text: '목동·양천 학원가', sub: '카페 · 문구 · 서점', bg: '#1e293b', fg: '#f8fafc', border: '#38bdf8', w: 6.2, h: 1.2 },
       { side: 'W', text: '노래방', bg: '#701a75', fg: '#f5d0fe', border: '#e879f9', vert: true, h: 4.2, along: 1.5 },
     ]
   });
-  // Green Wooded 계남근린공원 Park Lawn + Night Trees + Park Signboard!
   const parkLawn = new THREE.Mesh(new THREE.BoxGeometry(50, 0.22, 34), matParkGrass);
   parkLawn.position.set(36, 0.11, 44);
   rideWorld.add(parkLawn);
@@ -609,16 +608,15 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
   parkBoard.rotation.y = -Math.PI / 2;
   rideWorld.add(parkBoard);
 
-  // ---- 9. NORTH EDGE (Z < -81): ★ 서서울호수공원 (LAKE WATER + ANIMATED 소리분수!) ★ ----
+  // ---- 9. NORTH EDGE (Z < -81): ★ 서서울호수공원 (LAKE + SOFT WATER-MIST 소리분수!) ★ ----
   (() => {
-    const wc = document.createElement('canvas');
-    wc.width = 512; wc.height = 256;
+    const wc = document.createElement('canvas'); wc.width = 512; wc.height = 256;
     const wx = wc.getContext('2d');
     const wg = wx.createLinearGradient(0, 0, 0, 256);
-    wg.addColorStop(0, '#040b18'); wg.addColorStop(0.5, '#081a34'); wg.addColorStop(1, '#050e20');
+    wg.addColorStop(0, '#050d1c'); wg.addColorStop(0.5, '#091f3d'); wg.addColorStop(1, '#061126');
     wx.fillStyle = wg; wx.fillRect(0, 0, 512, 256);
-    for (let i = 0; i < 360; i++) {
-      wx.fillStyle = (i % 6 === 0) ? 'rgba(56,189,248,0.18)' : ((i % 9 === 0) ? 'rgba(253,224,130,0.16)' : 'rgba(148,163,184,0.06)');
+    for (let i = 0; i < 420; i++) {
+      wx.fillStyle = (i % 6 === 0) ? 'rgba(56,189,248,0.20)' : ((i % 9 === 0) ? 'rgba(253,224,130,0.18)' : 'rgba(148,163,184,0.07)');
       wx.fillRect(Math.random() * 512, Math.random() * 256, 10 + Math.random() * 24, 1.8);
     }
     lakeWaterTex = new THREE.CanvasTexture(wc);
@@ -634,36 +632,40 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
     lake.position.set(0, -0.35, -110);
     rideWorld.add(lake);
 
-    // Lakeside wooden/steel boardwalk railing along Z = -81.6
-    const rail = new THREE.Mesh(new THREE.BoxGeometry(168, 0.92, 0.14), matSteel);
-    rail.position.set(0, 0.46, -81.6);
-    rideWorld.add(rail);
+    // Lakeside concrete promenade + steel rail + glowing amber boardwalk bollards!
+    const prom = new THREE.Mesh(new THREE.BoxGeometry(168, 0.22, 3.6), matSidewalk);
+    prom.position.set(0, 0.11, -79.4);
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(168, 0.88, 0.12), matSteel);
+    rail.position.set(0, 0.56, -81.1);
+    rideWorld.add(prom, rail);
+    for (let bx = -64; bx <= 64; bx += 16) {
+      const bol = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.78, 8), matPole);
+      bol.position.set(bx, 0.50, -80.8);
+      const bTop = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.12, 8), matLampWarm);
+      bTop.position.set(bx, 0.84, -80.8);
+      rideWorld.add(bol, bTop);
+    }
 
-    // Iconic Glowing Seoseoul Lake Park Landmark Sign + Animated 소리분수 (Sound Fountain Water Light Columns!)
     const lakeSign = new THREE.Mesh(
       new THREE.BoxGeometry(8.5, 1.8, 0.24),
       makeSignMat('서서울호수공원', 'SEO-SEOUL LAKE PARK · 소리분수 야경', '#0c4a6e', '#ffffff', '#38bdf8', 640, 144, false, true)
     );
-    lakeSign.position.set(0, 2.9, -82.2);
+    lakeSign.position.set(0, 2.9, -81.8);
     rideWorld.add(lakeSign);
 
     const jetTex = (() => {
-      const jc = document.createElement('canvas');
-      jc.width = 64; jc.height = 128;
+      const jc = document.createElement('canvas'); jc.width = 64; jc.height = 128;
       const jx = jc.getContext('2d');
       const jg = jx.createLinearGradient(0, 128, 0, 0);
       jg.addColorStop(0.0, 'rgba(224,242,254,0.0)');
-      jg.addColorStop(0.18, 'rgba(186,230,253,0.72)');
-      jg.addColorStop(0.55, 'rgba(125,211,252,0.42)');
+      jg.addColorStop(0.20, 'rgba(186,230,253,0.72)');
+      jg.addColorStop(0.58, 'rgba(125,211,252,0.40)');
       jg.addColorStop(1.0, 'rgba(56,189,248,0.0)');
       jx.fillStyle = jg; jx.fillRect(0, 0, 64, 128);
-      // Horizontal radial feather so spray plume has zero hard polygon edges!
       jx.globalCompositeOperation = 'destination-in';
       const hg = jx.createLinearGradient(0, 0, 64, 0);
-      hg.addColorStop(0.0, 'rgba(0,0,0,0)');
-      hg.addColorStop(0.32, 'rgba(0,0,0,1)');
-      hg.addColorStop(0.68, 'rgba(0,0,0,1)');
-      hg.addColorStop(1.0, 'rgba(0,0,0,0)');
+      hg.addColorStop(0.0, 'rgba(0,0,0,0)'); hg.addColorStop(0.32, 'rgba(0,0,0,1)');
+      hg.addColorStop(0.68, 'rgba(0,0,0,1)'); hg.addColorStop(1.0, 'rgba(0,0,0,0)');
       jx.fillStyle = hg; jx.fillRect(0, 0, 64, 128);
       const t = new THREE.CanvasTexture(jc); t.colorSpace = THREE.SRGBColorSpace;
       return t;
@@ -672,9 +674,7 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
       const rc = document.createElement('canvas'); rc.width = 64; rc.height = 64;
       const rx = rc.getContext('2d');
       const rg = rx.createRadialGradient(32, 32, 3, 32, 32, 30);
-      rg.addColorStop(0.0, 'rgba(186,230,253,0.65)');
-      rg.addColorStop(0.55, 'rgba(56,189,248,0.22)');
-      rg.addColorStop(1.0, 'rgba(56,189,248,0.0)');
+      rg.addColorStop(0.0, 'rgba(186,230,253,0.62)'); rg.addColorStop(0.55, 'rgba(56,189,248,0.22)'); rg.addColorStop(1.0, 'rgba(56,189,248,0.0)');
       rx.fillStyle = rg; rx.fillRect(0, 0, 64, 64);
       const t = new THREE.CanvasTexture(rc); t.colorSpace = THREE.SRGBColorSpace;
       return t;
@@ -684,8 +684,8 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
     for (let j = -5; j <= 5; j++) {
       const colHex = j % 3 === 0 ? '#38bdf8' : (j % 3 === 1 ? '#a78bfa' : '#fde68a');
       const jm = new THREE.MeshBasicMaterial({
-        map: jetTex, color: colHex,
-        transparent: true, opacity: 0.78, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false,
+        map: jetTex, color: colHex, transparent: true, opacity: 0.78,
+        blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false,
       });
       const jetGrp = new THREE.Group();
       const p1 = new THREE.Mesh(jetGeo, jm);
@@ -694,24 +694,21 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
       jetGrp.position.set(j * 4.4, 2.0, -94);
       rideWorld.add(jetGrp);
       const splash = new THREE.Mesh(splashGeo, new THREE.MeshBasicMaterial({
-        map: ringTex, color: colHex, transparent: true, opacity: 0.65, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false,
+        map: ringTex, color: colHex, transparent: true, opacity: 0.62, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false,
       }));
-      splash.rotation.x = -Math.PI / 2;
-      splash.position.set(j * 4.4, -0.31, -94);
+      splash.rotation.x = -Math.PI / 2; splash.position.set(j * 4.4, -0.31, -94);
       rideWorld.add(splash);
       fountainJets.push({ mesh: jetGrp, phase: j * 0.55 });
     }
   })();
 
-  // ---- 10. OUTER PERIMETER SEOUL SKYLINE BUILDINGS & EAST HANGANG/ANYANGCHEON BRIDGE BACKDROP ----
-  // West & South outer Seoul apartment skyline walls so every direction feels like real dense Seoul!
+  // ---- 10. OUTER SEOUL APARTMENT HORIZON & ILLUMINATED ANYANGCHEON/HAN-RIVER BRIDGE (CLEAN SKY!) ----
   for (let z = -56; z <= 56; z += 28) {
     addKoreanBuilding(-92, z, 14, 22, 18 + (Math.abs(z) % 12), { storeMat: matStore2, upperMat: matIparkTower, registerCollider: false });
   }
   for (let x = -56; x <= 56; x += 28) {
     addKoreanBuilding(x, 92, 22, 14, 15 + (Math.abs(x) % 10), { storeMat: matStore3, upperMat: matComm3x2, registerCollider: false });
   }
-  // East Edge (X > 83): Illuminated Han River / Anyangcheon Bridge + Distant Lotte World Tower Glow!
   (() => {
     const eastWater = new THREE.Mesh(
       new THREE.PlaneGeometry(52, 180),
@@ -720,54 +717,66 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
     eastWater.rotation.x = -Math.PI / 2;
     eastWater.position.set(108, -0.35, 0);
     rideWorld.add(eastWater);
-
-    const bridgeDeck = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.2, 160), new THREE.MeshStandardMaterial({ color: '#1b263b', roughness: 0.6 }));
+    const bridgeDeck = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.1, 160), new THREE.MeshStandardMaterial({ color: '#1b263b', roughness: 0.6 }));
     bridgeDeck.position.set(96, 6.4, 0);
     const bridgeNeon = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.22, 160), new THREE.MeshBasicMaterial({ color: '#38bdf8', toneMapped: false }));
     bridgeNeon.position.set(94.3, 5.9, 0);
     rideWorld.add(bridgeDeck, bridgeNeon);
     [-48, 0, 48].forEach(pz => {
-      const pier = new THREE.Mesh(new THREE.BoxGeometry(2.8, 7.6, 3.0), matPole);
+      const pier = new THREE.Mesh(new THREE.BoxGeometry(2.6, 7.6, 2.8), matPole);
       pier.position.set(96, 3.2, pz);
       rideWorld.add(pier);
     });
-    // Iconic tapered Seoul Lotte World Tower silhouette glowing on eastern horizon!
-    const tower = new THREE.Mesh(
-      new THREE.CylinderGeometry(1.1, 4.8, 66, 8),
-      new THREE.MeshBasicMaterial({ color: '#1e293b', fog: false })
-    );
-    tower.position.set(148, 33, -18);
-    const towerTip = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.18, 1.25, 11, 8),
-      new THREE.MeshBasicMaterial({ color: '#c4b5fd', toneMapped: false, fog: false })
-    );
-    towerTip.position.set(148, 66, -18);
-    rideWorld.add(tower, towerTip);
   })();
 
-  // ---- 11. ORGANIC MULTI-LAYER STREET TREES & COBRA-HEAD LED STREETLAMPS ----
-  const trunkGeo = new THREE.CylinderGeometry(0.075, 0.13, 2.6, 8);
-  const trunkMat = new THREE.MeshStandardMaterial({ color: '#241b14', roughness: 0.94 });
-  const leafGeo  = new THREE.SphereGeometry(1.0, 9, 7);
-  const leafMatA = new THREE.MeshStandardMaterial({ color: '#11291a', roughness: 0.92, metalness: 0.02 });
-  const leafMatB = new THREE.MeshStandardMaterial({ color: '#183622', roughness: 0.90, metalness: 0.02 });
+  // ---- 11. REAL PHOTO-SCANNED LEAFY ALPHA-CUTOUT 3D STREET TREES (ZERO GREEN SPHERES!) ----
+  const trunkGeo  = new THREE.CylinderGeometry(0.065, 0.125, 2.85, 7);
+  const branchGeo = new THREE.CylinderGeometry(0.028, 0.055, 1.45, 5);
+  const trunkMat  = new THREE.MeshStandardMaterial({ color: '#2b211a', roughness: 0.94 });
+  const leafCardGeo = new THREE.PlaneGeometry(1.75, 1.75);
+  const leafCardMat = new THREE.MeshStandardMaterial({
+    map: treeLeafTex,
+    color: new THREE.Color('#6b8f68'),
+    alphaTest: 0.36,
+    side: THREE.DoubleSide,
+    roughness: 0.86,
+    metalness: 0.02,
+  });
 
   function addStreetTree(tx, tz) {
     const t = new THREE.Group();
     t.position.set(tx, 0.16, tz);
-    const tr = new THREE.Mesh(trunkGeo, trunkMat); tr.position.y = 1.30;
+    // Natural tapered bark trunk + 3 woody diverging limbs
+    const tr = new THREE.Mesh(trunkGeo, trunkMat); tr.position.y = 1.42;
     t.add(tr);
-    [
-      [0.0, 3.25, 0.0, 1.12, 0.86, 1.12, leafMatA],
-      [-0.65, 2.85, 0.32, 0.78, 0.68, 0.78, leafMatB],
-      [0.68, 2.92, -0.28, 0.80, 0.65, 0.80, leafMatA],
-      [0.12, 3.82, 0.10, 0.74, 0.62, 0.74, leafMatB],
-      [-0.25, 2.70, -0.58, 0.66, 0.58, 0.66, leafMatA],
-    ].forEach(([px, py, pz, sx, sy, sz, m]) => {
-      const pf = new THREE.Mesh(leafGeo, m);
-      pf.scale.set(sx, sy, sz);
-      pf.position.set(px, py, pz);
-      t.add(pf);
+    [[0.42, 0.3], [-0.45, 2.4], [0.38, 4.4]].forEach(([tilt, yaw]) => {
+      const br = new THREE.Mesh(branchGeo, trunkMat);
+      br.position.set(Math.cos(yaw) * 0.32, 2.75, Math.sin(yaw) * 0.32);
+      br.rotation.set(Math.sin(yaw) * tilt, yaw, -Math.cos(yaw) * tilt);
+      t.add(br);
+    });
+    // 14 intersecting angled photo-scanned leafy branch cards -> rich realistic botanical silhouette!
+    const seed = Math.abs(Math.sin(tx * 12.9898 + tz * 78.233)) * 6.28;
+    const layers = [
+      [0.0, 3.55, 0.0, 1.15, 0.15, 0.0],
+      [0.0, 3.55, 0.0, 1.15, 0.15, Math.PI / 2],
+      [0.65, 3.15, 0.35, 0.95, 0.35, 0.5],
+      [-0.65, 3.20, -0.30, 0.95, -0.32, 1.8],
+      [0.35, 3.10, -0.68, 0.92, 0.28, 2.7],
+      [-0.42, 3.15, 0.62, 0.92, -0.25, 3.9],
+      [0.0, 4.10, 0.15, 0.88, 0.42, 0.8],
+      [0.0, 4.10, -0.15, 0.88, -0.42, 2.4],
+      [0.72, 2.75, -0.25, 0.82, 0.48, 1.1],
+      [-0.70, 2.80, 0.25, 0.82, -0.46, 4.3],
+      [0.25, 2.80, 0.72, 0.80, 0.44, 5.1],
+      [-0.25, 2.78, -0.72, 0.80, -0.44, 0.3],
+    ];
+    layers.forEach(([px, py, pz, sc, rx, ry]) => {
+      const card = new THREE.Mesh(leafCardGeo, leafCardMat);
+      card.position.set(px, py, pz);
+      card.scale.setScalar(sc);
+      card.rotation.set(rx, ry + seed, rx * 0.5);
+      t.add(card);
     });
     rideWorld.add(t);
   }
@@ -782,7 +791,7 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
     arm.position.set(0, 5.5, 0.82);
     const head = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.08, 0.52), warm ? matLampWarm : matLampCool);
     head.position.set(0, 5.44, 1.48);
-    const pool = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 6.2), warm ? warmPoolMat : coolPoolMat);
+    const pool = new THREE.Mesh(new THREE.PlaneGeometry(7.8, 6.6), warm ? warmPoolMat : coolPoolMat);
     pool.rotation.x = -Math.PI / 2;
     pool.position.set(0, 0.02, 2.2);
     g.add(pole, arm, head, pool);
@@ -790,28 +799,25 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
     streetLamps.push({ x: lx, z: lz, warm });
   }
 
-  // Place streetlamps & street trees neatly along 신월로 & 신정네거리역대로 & 공원
   [-54, -22, 22, 54].forEach((pos, idx) => {
-    addStreetLamp(pos, -6.2, 0, idx % 2 === 0);
-    addStreetLamp(pos,  6.2, Math.PI, idx % 2 === 1);
-    addStreetLamp(-6.2, pos, Math.PI / 2, idx % 2 === 0);
-    addStreetLamp( 6.2, pos, -Math.PI / 2, idx % 2 === 1);
-    addStreetLamp(pos, -78.2, 0, true);
-    addStreetLamp(78.2, pos, -Math.PI / 2, idx % 2 === 0);
-    addStreetTree(pos + 7, -7.2);
-    addStreetTree(pos - 7,  7.2);
+    addStreetLamp(pos, -6.1, 0, idx % 2 === 0);
+    addStreetLamp(pos,  6.1, Math.PI, idx % 2 === 1);
+    addStreetLamp(-6.1, pos, Math.PI / 2, idx % 2 === 0);
+    addStreetLamp( 6.1, pos, -Math.PI / 2, idx % 2 === 1);
+    addStreetLamp(pos, -78.0, 0, true);
+    addStreetLamp(78.0, pos, -Math.PI / 2, idx % 2 === 0);
+    addStreetTree(pos + 7, -7.0);
+    addStreetTree(pos - 7,  7.0);
   });
-  // Lush trees inside 계남근린공원!
-  for (let gx = 16; gx <= 56; gx += 10) {
-    for (let gz = 34; gz <= 56; gz += 11) {
+  for (let gx = 16; gx <= 56; gx += 12) {
+    for (let gz = 34; gz <= 56; gz += 12) {
       addStreetTree(gx + ((gz * 3) % 4) - 2, gz);
     }
   }
 
-  // ---- 12. 3D NEON STUNT JUMP RAMPS PLACED AT FUN OPEN-WORLD SPOTS ----
+  // ---- 12. 3D NEON STUNT JUMP RAMPS ----
   const rampDeckTex = (() => {
-    const c = document.createElement('canvas');
-    c.width = 256; c.height = 128;
+    const c = document.createElement('canvas'); c.width = 256; c.height = 128;
     const x = c.getContext('2d');
     x.fillStyle = '#141c2b'; x.fillRect(0, 0, 256, 128);
     x.fillStyle = '#facc15'; x.fillRect(0, 0, 256, 8); x.fillRect(0, 120, 256, 8);
@@ -847,328 +853,230 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
     rideWorld.add(g);
     jumpRamps.push({ x: rx, z: rz, heading: headingRad, len, halfW: w * 0.58, height: h, cooldown: 0 });
   }
-  // Place jump ramps on 신월로, 서서울호수공원대로, 안양천/한강 연결대로, 계남공원대로!
-  addOpenWorldRamp(34, 2.8, 0);                 // 신정네거리역 동쪽 직진 점프대!
-  addOpenWorldRamp(72, -32, Math.PI / 2);       // 안양천·한강 연결로 북향 점프대!
-  addOpenWorldRamp(-32, -72, Math.PI);          // 서서울호수공원 호숫가 점프대!
-  addOpenWorldRamp(34, 72, 0);                  // 계남근린공원 앞 점프대!
+  addOpenWorldRamp(34, 2.7, 0);
+  addOpenWorldRamp(72, -32, Math.PI / 2);
+  addOpenWorldRamp(-32, -72, Math.PI);
+  addOpenWorldRamp(34, 72, 0);
 
-  // ---- 13. SCULPTED SMOOTH 3D KOREAN VEHICLES (ZERO CRUDE BOXES!) ----
-  // True aerodynamic beveled curved side-profile ExtrudeGeometry for Hyundai Sonata/Avante sedans & Korean City Bus!
-  const sedanLowerGeo = (() => {
-    const s = new THREE.Shape();
-    s.moveTo(-2.28, 0.25);
-    s.lineTo( 2.26, 0.23);
-    s.quadraticCurveTo(2.38, 0.34, 2.34, 0.58); // smooth front bumper nose
-    s.quadraticCurveTo(2.26, 0.72, 1.38, 0.78); // sleek tapered hood
-    s.lineTo(-1.55, 0.82);                      // shoulder beltline
-    s.quadraticCurveTo(-2.22, 0.80, -2.30, 0.62); // smooth fastback trunk lip
-    s.quadraticCurveTo(-2.34, 0.38, -2.28, 0.25); // rear bumper taper
-    const g = new THREE.ExtrudeGeometry(s, {
-      depth: 1.66, bevelEnabled: true, bevelThickness: 0.065, bevelSize: 0.045, bevelSegments: 3, curveSegments: 8,
-    });
-    g.translate(0, 0, -0.83);
-    return g;
-  })();
-
-  const sedanCabinGeo = (() => {
-    const s = new THREE.Shape();
-    s.moveTo(-1.58, 0.76);
-    s.lineTo( 1.20, 0.75);
-    s.quadraticCurveTo(0.75, 1.15, 0.36, 1.36);  // sloped aerodynamic A-pillar windshield!
-    s.quadraticCurveTo(-0.22, 1.43, -0.82, 1.36); // curved sedan roofline
-    s.quadraticCurveTo(-1.26, 1.16, -1.58, 0.76); // fastback C-pillar rear window!
-    const g = new THREE.ExtrudeGeometry(s, {
-      depth: 1.34, bevelEnabled: true, bevelThickness: 0.06, bevelSize: 0.04, bevelSegments: 3, curveSegments: 8,
-    });
-    g.translate(0, 0, -0.67);
-    return g;
-  })();
-
-  const sedanGlassGeo = (() => {
-    const s = new THREE.Shape();
-    s.moveTo(-1.42, 0.84);
-    s.lineTo( 1.06, 0.83);
-    s.quadraticCurveTo(0.66, 1.13, 0.31, 1.29);
-    s.quadraticCurveTo(-0.22, 1.34, -0.76, 1.29);
-    s.quadraticCurveTo(-1.14, 1.12, -1.42, 0.84);
-    const g = new THREE.ExtrudeGeometry(s, {
-      depth: 1.50, bevelEnabled: false, curveSegments: 8,
-    });
-    g.translate(0, 0, -0.75);
-    return g;
-  })();
-
-  const busBodyGeo = (() => {
-    const s = new THREE.Shape();
-    s.moveTo(-4.55, 0.38);
-    s.lineTo( 4.55, 0.38);
-    s.quadraticCurveTo(4.76, 0.55, 4.74, 1.55); // sleek Korean Super Aero City bus nose
-    s.quadraticCurveTo(4.68, 2.75, 4.35, 2.98); // curved upper windshield brow
-    s.lineTo(-4.42, 2.98);
-    s.quadraticCurveTo(-4.68, 2.86, -4.68, 2.40);
-    s.lineTo(-4.65, 0.55);
-    s.closePath();
-    const g = new THREE.ExtrudeGeometry(s, {
-      depth: 2.34, bevelEnabled: true, bevelThickness: 0.07, bevelSize: 0.06, bevelSegments: 3, curveSegments: 8,
-    });
-    g.translate(0, 0, -1.17);
-    return g;
-  })();
-
-  const carTireGeo = new THREE.CylinderGeometry(0.32, 0.32, 0.23, 16); carTireGeo.rotateX(Math.PI / 2);
-  const carRimGeo  = new THREE.CylinderGeometry(0.19, 0.19, 0.24, 10); carRimGeo.rotateX(Math.PI / 2);
-  const busTireGeo = new THREE.CylinderGeometry(0.46, 0.46, 0.28, 16); busTireGeo.rotateX(Math.PI / 2);
-  const busRimGeo  = new THREE.CylinderGeometry(0.24, 0.24, 0.29, 10); busRimGeo.rotateX(Math.PI / 2);
-
-  const carGlassMat  = new THREE.MeshStandardMaterial({ color: '#07111e', metalness: 0.88, roughness: 0.08, side: THREE.DoubleSide });
-  const carTireMat   = new THREE.MeshStandardMaterial({ color: '#11151d', roughness: 0.84, metalness: 0.10 });
-  const carRimMat    = new THREE.MeshStandardMaterial({ color: '#d8e0ea', metalness: 0.92, roughness: 0.18 });
-  const carHeadMat   = new THREE.MeshBasicMaterial({ color: '#fef9c3', toneMapped: false });
-  const carTailMat   = new THREE.MeshBasicMaterial({ color: '#ff2222', toneMapped: false });
-  const carGrilleMat = new THREE.MeshStandardMaterial({ color: '#0f172a', metalness: 0.72, roughness: 0.28 });
+  // ---- 13. REAL 10,000-15,000 VERTEX SCULPTED 3D .GLB KOREAN VEHICLES ----
+  // Recolors ONLY body paint swatches on the GLB's palette canvas while keeping black tires & silver rims 100% intact!
+  const carHeadMat = new THREE.MeshBasicMaterial({ color: '#fef9c3', toneMapped: false });
+  const carTailMat = new THREE.MeshBasicMaterial({ color: '#ff2222', toneMapped: false });
+  const carDarkMat = new THREE.MeshStandardMaterial({ color: '#0f172a', metalness: 0.72, roughness: 0.28 });
 
   const policeDoorMat = new THREE.MeshStandardMaterial({
     map: (() => {
-      const c = document.createElement('canvas'); c.width = 512; c.height = 160;
+      const c = document.createElement('canvas'); c.width = 512; c.height = 144;
       const x = c.getContext('2d');
-      x.fillStyle = '#0f2752'; x.fillRect(0, 0, 512, 104);
-      x.fillStyle = '#facc15'; x.fillRect(0, 104, 512, 22);
-      x.fillStyle = '#f8fafc'; x.fillRect(0, 126, 512, 34);
-      x.fillStyle = '#ffffff'; x.font = '900 46px "Malgun Gothic", sans-serif';
+      x.fillStyle = '#0f2752'; x.fillRect(0, 0, 512, 92);
+      x.fillStyle = '#facc15'; x.fillRect(0, 92, 512, 20);
+      x.fillStyle = '#f8fafc'; x.fillRect(0, 112, 512, 32);
+      x.fillStyle = '#ffffff'; x.font = '900 44px "Malgun Gothic", sans-serif';
       x.textAlign = 'center'; x.textBaseline = 'middle';
-      x.fillText('양천경찰  POLICE', 256, 54);
-      x.fillStyle = '#0f172a'; x.font = '900 22px "Arial Black", sans-serif';
-      x.fillText('112  SEOUL PATROL', 256, 143);
+      x.fillText('양천경찰  POLICE', 256, 48);
+      x.fillStyle = '#0f172a'; x.font = '900 20px "Arial Black", sans-serif';
+      x.fillText('112  SEOUL PATROL', 256, 128);
       const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
     })(), roughness: 0.26, metalness: 0.22
   });
 
-  const taxiDoorMat = new THREE.MeshStandardMaterial({
-    map: (() => {
-      const c = document.createElement('canvas'); c.width = 384; c.height = 128;
-      const x = c.getContext('2d');
-      x.fillStyle = '#ea580c'; x.fillRect(0, 0, 384, 128);
-      x.fillStyle = '#ffffff'; x.fillRect(0, 92, 384, 22);
-      x.fillStyle = '#ffffff'; x.font = '900 42px "Malgun Gothic", sans-serif';
-      x.textAlign = 'center'; x.textBaseline = 'middle';
-      x.fillText('서울택시  TAXI', 192, 48);
-      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
-    })(), roughness: 0.24, metalness: 0.25
-  });
-
-  const busSideMat = (() => {
-    const c = document.createElement('canvas'); c.width = 512; c.height = 160;
-    const x = c.getContext('2d');
-    x.fillStyle = '#1d4ed8'; x.fillRect(0, 0, 512, 160);
-    x.fillStyle = '#f1f5f9'; x.fillRect(0, 108, 512, 14);
-    x.fillStyle = '#0f172a'; x.fillRect(14, 14, 484, 78);
-    // Warm lit interior bus windows cleanly separated by dark window pillars
-    for (let i = 0; i < 6; i++) {
-      x.fillStyle = '#fde68a';
-      x.fillRect(22 + i * 79, 20, 64, 66);
-      x.fillStyle = 'rgba(255,255,255,0.28)';
-      x.fillRect(22 + i * 79, 20, 64, 14);
+  function reskinPaletteTexture(origTex, mode) {
+    if (!origTex || !origTex.image) return origTex;
+    const img = origTex.image;
+    const c = document.createElement('canvas');
+    c.width = img.width || 512; c.height = img.height || 512;
+    const ctx = c.getContext('2d');
+    ctx.drawImage(img, 0, 0, c.width, c.height);
+    const id = ctx.getImageData(0, 0, c.width, c.height);
+    const d = id.data;
+    for (let i = 0; i < d.length; i += 4) {
+      const r = d[i], g = d[i + 1], b = d[i + 2];
+      const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+      if (mode === 'police') {
+        // Keep tires/trim (< 74) pure dark; paint body greys (75..215) crisp Hyundai Police Pearl White!
+        if (lum >= 74 && lum <= 215) { d[i] = 242; d[i + 1] = 246; d[i + 2] = 252; }
+      } else if (mode === 'taxi') {
+        // Keep black tires & silver rims intact; boost ONLY yellow-orange taxi body paint into vibrant Seoul Flower Orange!
+        if (r > 155 && g > 105 && b < 110) { d[i] = 242; d[i + 1] = 104; d[i + 2] = 22; }
+      } else if (mode === 'bus') {
+        // Paint Seoul 6715 Trunk Bus upper/side body rich Seoul Blue (#1d4ed8) while keeping dark rubber/tires black!
+        if (lum >= 76 && lum <= 198) { d[i] = 28; d[i + 1] = 78; d[i + 2] = 216; }
+        else if (lum > 198) { d[i] = 236; d[i + 1] = 242; d[i + 2] = 250; }
+      } else if (mode === 'dark') {
+        if (lum >= 76 && lum <= 190) { d[i] = 36; d[i + 1] = 44; d[i + 2] = 58; }
+      }
     }
-    x.fillStyle = '#ffffff'; x.font = '900 22px "Malgun Gothic", sans-serif';
-    x.textAlign = 'center'; x.textBaseline = 'middle';
-    x.fillText('6715  신월동 · 목동센트럴 · 신정네거리역', 256, 142);
-    const colTex = new THREE.CanvasTexture(c); colTex.colorSpace = THREE.SRGBColorSpace;
-
-    // Precision emissive map: ONLY windows & route text glow (blue bus body stays deep crisp Seoul Blue!)
-    const ec = document.createElement('canvas'); ec.width = 512; ec.height = 160;
-    const ex = ec.getContext('2d');
-    ex.fillStyle = '#000000'; ex.fillRect(0, 0, 512, 160);
-    for (let i = 0; i < 6; i++) {
-      ex.fillStyle = '#fef3c7';
-      ex.fillRect(22 + i * 79, 20, 64, 66);
-    }
-    const emTex = new THREE.CanvasTexture(ec); emTex.colorSpace = THREE.SRGBColorSpace;
-    return new THREE.MeshStandardMaterial({
-      map: colTex,
-      emissive: new THREE.Color('#ffffff'),
-      emissiveMap: emTex,
-      emissiveIntensity: 0.72,
-      roughness: 0.28, metalness: 0.22,
-    });
-  })();
-
-  function createSculptedSedan(kind = 'taxi') {
-    const g = new THREE.Group();
-    const isPolice = kind === 'police';
-    const isTaxi   = kind === 'taxi';
-    const bodyHex  = isPolice ? '#f1f5f9' : (isTaxi ? '#f97316' : (kind === 'dark' ? '#1e293b' : '#94a3b8'));
-    const bodyMat  = new THREE.MeshStandardMaterial({ color: bodyHex, metalness: 0.42, roughness: 0.22 });
-
-    const lower = new THREE.Mesh(sedanLowerGeo, bodyMat);
-    const cabin = new THREE.Mesh(sedanCabinGeo, isTaxi ? new THREE.MeshStandardMaterial({ color: '#f8fafc', metalness: 0.32, roughness: 0.24 }) : bodyMat);
-    const glass = new THREE.Mesh(sedanGlassGeo, carGlassMat);
-    // Dedicated Glossy Tinted Front Windshield & Rear Fastback Glass + Side Mirrors + B-Pillar Trim!
-    const windF = new THREE.Mesh(new THREE.PlaneGeometry(1.28, 0.72), carGlassMat);
-    windF.rotation.order = 'YXZ'; windF.rotation.y = Math.PI / 2; windF.rotation.x = -0.82;
-    windF.position.set(0.84, 1.09, 0);
-    const windR = new THREE.Mesh(new THREE.PlaneGeometry(1.26, 0.74), carGlassMat);
-    windR.rotation.order = 'YXZ'; windR.rotation.y = -Math.PI / 2; windR.rotation.x = -0.86;
-    windR.position.set(-1.26, 1.10, 0);
-    const bPillar = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.50, 1.52), carGrilleMat);
-    bPillar.position.set(-0.22, 1.09, 0);
-    const skirtL = new THREE.Mesh(new THREE.BoxGeometry(4.35, 0.14, 0.08), carGrilleMat); skirtL.position.set(0, 0.25, 0.87);
-    const skirtR = skirtL.clone(); skirtR.position.z = -0.87;
-    const mirL = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.10, 0.18), bodyMat); mirL.position.set(0.72, 0.86, 0.92);
-    const mirR = mirL.clone(); mirR.position.z = -0.92;
-    g.add(lower, cabin, glass, windF, windR, bPillar, skirtL, skirtR, mirL, mirR);
-
-    // Sleek front grille, modern glowing LED headlights & full-width Korean LED rear taillight bar!
-    const grille = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.20, 0.96), carGrilleMat);
-    grille.position.set(2.35, 0.42, 0);
-    const tailBar = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.09, 1.56), carTailMat);
-    tailBar.position.set(-2.33, 0.60, 0);
-    g.add(grille, tailBar);
-
-    [-0.62, 0.62].forEach(z => {
-      const hl = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.11, 0.36), carHeadMat);
-      hl.position.set(2.34, 0.56, z);
-      g.add(hl);
-    });
-
-    // Korean license plates (front & rear)
-    const plateTxt = isPolice ? '112가 0112' : (isTaxi ? '서울34바 6715' : '158허 3045');
-    const plateMat = makeSignMat(plateTxt, '', isTaxi ? '#facc15' : '#ffffff', '#0f172a', '#1e293b', 160, 48, false, false);
-    const plR = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.16), plateMat);
-    plR.rotation.y = -Math.PI / 2; plR.position.set(-2.34, 0.42, 0);
-    g.add(plR);
-
-    // Door decals
-    if (isPolice || isTaxi) {
-      const dMat = isPolice ? policeDoorMat : taxiDoorMat;
-      const dL = new THREE.Mesh(new THREE.PlaneGeometry(2.12, 0.40), dMat);
-      dL.position.set(-0.08, 0.54, 0.905);
-      const dR = dL.clone(); dR.rotation.y = Math.PI; dR.position.z = -0.905;
-      g.add(dL, dR);
-    }
-
-    // Roof accessories: Flashing Korean Police Lightbar OR Glowing Yellow TAXI Cap!
-    let redMat = null, blueMat = null;
-    if (isPolice) {
-      const base = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.06, 1.08), carGrilleMat);
-      base.position.set(-0.22, 1.44, 0);
-      redMat  = new THREE.MeshBasicMaterial({ color: '#ff1e1e', toneMapped: false });
-      blueMat = new THREE.MeshBasicMaterial({ color: '#1d8cff', toneMapped: false });
-      const bR = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.12, 0.44), redMat);  bR.position.set(-0.22, 1.50, -0.26);
-      const bB = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.12, 0.44), blueMat); bB.position.set(-0.22, 1.50,  0.26);
-      g.add(base, bR, bB);
-    } else if (isTaxi) {
-      const cap = new THREE.Mesh(
-        new THREE.BoxGeometry(0.28, 0.18, 0.56),
-        makeSignMat('TAXI', '', '#fef08a', '#0f172a', '#f59e0b', 128, 64, false, true)
-      );
-      cap.position.set(-0.12, 1.49, 0);
-      g.add(cap);
-    }
-
-    // 4 Spinning Wheels with Alloy Rims
-    const wheels = [];
-    [[-1.38, -0.82], [-1.38, 0.82], [1.38, -0.82], [1.38, 0.82]].forEach(([wx, wz]) => {
-      const wg = new THREE.Group();
-      wg.position.set(wx, 0.32, wz);
-      wg.add(new THREE.Mesh(carTireGeo, carTireMat), new THREE.Mesh(carRimGeo, carRimMat));
-      g.add(wg);
-      wheels.push(wg);
-    });
-
-    // Subtle ground shadow plane beneath car
-    const sh = new THREE.Mesh(
-      new THREE.PlaneGeometry(4.9, 2.1),
-      new THREE.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: 0.52, depthWrite: false })
-    );
-    sh.rotation.x = -Math.PI / 2; sh.position.y = 0.025;
-    g.add(sh);
-
-    g.userData = { wheels, redMat, blueMat };
-    return g;
+    ctx.putImageData(id, 0, 0);
+    const nt = new THREE.CanvasTexture(c);
+    nt.colorSpace = THREE.SRGBColorSpace;
+    nt.flipY = origTex.flipY;
+    nt.needsUpdate = true;
+    return nt;
   }
 
-  function createSculptedSeoulBus() {
+  function buildRealGlbVehicle(glbScene, kind) {
     const g = new THREE.Group();
-    const busMat = new THREE.MeshStandardMaterial({ color: '#1d4ed8', metalness: 0.34, roughness: 0.28 });
-    const body = new THREE.Mesh(busBodyGeo, busMat);
-    g.add(body);
+    const model = glbScene.clone(true);
 
-    // Side windows + 6715 livery panels
-    const sideL = new THREE.Mesh(new THREE.PlaneGeometry(8.6, 2.05), busSideMat);
-    sideL.position.set(-0.05, 1.78, 1.255);
-    const sideR = sideL.clone(); sideR.rotation.y = Math.PI; sideR.position.z = -1.255;
-    // Front panoramic windshield & glowing amber LED route display '6715 신월동·목동'!
-    const frontWin = new THREE.Mesh(new THREE.PlaneGeometry(2.15, 1.35), carGlassMat);
-    frontWin.rotation.y = Math.PI / 2; frontWin.position.set(4.80, 1.98, 0);
-    const ledSign = new THREE.Mesh(
-      new THREE.PlaneGeometry(1.75, 0.34),
-      makeSignMat('6715 신월·목동', '', '#090d16', '#fbbf24', '#f59e0b', 256, 64, false, true)
-    );
-    ledSign.rotation.y = Math.PI / 2; ledSign.position.set(4.82, 2.74, 0);
-    const rearLed = ledSign.clone(); rearLed.rotation.y = -Math.PI / 2; rearLed.position.set(-4.76, 2.62, 0);
-    [-0.85, 0.85].forEach(z => {
-      const hl = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.22, 0.42), carHeadMat); hl.position.set(4.80, 0.86, z);
-      const tl = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.26, 0.36), carTailMat); tl.position.set(-4.74, 0.92, z);
-      g.add(hl, tl);
-    });
+    // Measure raw bounds to normalize scale, ground Y=0, and align front (+Z of 3DStreet GLB) -> +X!
+    const rawBox = new THREE.Box3().setFromObject(model);
+    const rawSize = new THREE.Vector3();
+    const rawCenter = new THREE.Vector3();
+    rawBox.getSize(rawSize);
+    rawBox.getCenter(rawCenter);
 
-    const wheels = [];
-    [[-2.85, -1.16], [-2.85, 1.16], [2.75, -1.16], [2.75, 1.16]].forEach(([wx, wz]) => {
-      const wg = new THREE.Group();
-      wg.position.set(wx, 0.46, wz);
-      wg.add(new THREE.Mesh(busTireGeo, carTireMat), new THREE.Mesh(busRimGeo, carRimMat));
-      g.add(wg);
-      wheels.push(wg);
+    const targetLen = (kind === 'bus') ? 10.2 : (kind === 'suv' ? 4.75 : 4.65);
+    const sc = targetLen / Math.max(0.1, rawSize.z);
+    model.scale.setScalar(sc);
+    model.rotation.y = Math.PI / 2; // rotates +Z (front hood) -> +X!
+    // Re-center X/Z and place tires cleanly on Y = 0
+    model.position.set(-rawCenter.z * sc, -rawBox.min.y * sc, rawCenter.x * sc);
+
+    // Upgrade materials to real glossy automotive clearcoat + reflective tinted night glass!
+    model.traverse(n => {
+      if (!n.isMesh || !n.material) return;
+      const mats = Array.isArray(n.material) ? n.material : [n.material];
+      const newMats = mats.map(m => {
+        const nm = (m.name || '').toLowerCase();
+        if (nm.includes('glass') || nm.includes('window')) {
+          if (kind === 'bus') {
+            return new THREE.MeshStandardMaterial({
+              color: '#0e1b2e',
+              emissive: new THREE.Color('#f59e0b'),
+              emissiveIntensity: 0.16,
+              metalness: 0.78,
+              roughness: 0.12,
+            });
+          }
+          return new THREE.MeshStandardMaterial({
+            color: '#07111e',
+            metalness: 0.90,
+            roughness: 0.08,
+          });
+        }
+        const cloneM = m.clone();
+        if (cloneM.map && (kind === 'police' || kind === 'taxi' || kind === 'bus' || kind === 'dark')) {
+          cloneM.map = reskinPaletteTexture(cloneM.map, kind);
+        }
+        cloneM.metalness = 0.34;
+        cloneM.roughness = 0.28;
+        return cloneM;
+      });
+      n.material = Array.isArray(n.material) ? newMats : newMats[0];
     });
+    g.add(model);
+
+    // Measure final aligned bounding box so lights, decals, roof lightbar & shadow sit with millimeter precision!
+    const box = new THREE.Box3().setFromObject(model);
+    const sz = new THREE.Vector3(); box.getSize(sz);
+    const mid = new THREE.Vector3(); box.getCenter(mid);
+
+    let redMat = null, blueMat = null;
+    if (kind === 'bus') {
+      // Glowing Amber Front & Rear LED Route Display '6715 신월·목동' + Dual Headlights & Red Taillights!
+      const ledMat = makeSignMat('6715 신월·목동', '', '#090d16', '#fbbf24', '#f59e0b', 256, 64, false, true);
+      const frontLed = new THREE.Mesh(new THREE.PlaneGeometry(sz.z * 0.62, 0.32), ledMat);
+      frontLed.rotation.y = Math.PI / 2; frontLed.position.set(box.max.x + 0.02, box.max.y - 0.34, 0);
+      const rearLed = frontLed.clone(); rearLed.rotation.y = -Math.PI / 2; rearLed.position.set(box.min.x - 0.02, box.max.y - 0.38, 0);
+      [-sz.z * 0.34, sz.z * 0.34].forEach(z => {
+        const hl = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.20, 0.38), carHeadMat); hl.position.set(box.max.x + 0.01, 0.72, z);
+        const tl = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.24, 0.34), carTailMat); tl.position.set(box.min.x - 0.01, 0.78, z);
+        g.add(hl, tl);
+      });
+      g.add(frontLed, rearLed);
+    } else {
+      // Crisp Glowing LED Headlights, Red Rear Taillights, Korean Plate & Subtle Road Headlight Pool!
+      [-sz.z * 0.31, sz.z * 0.31].forEach(z => {
+        const hl = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.11, 0.30), carHeadMat); hl.position.set(box.max.x - 0.04, 0.56, z);
+        const tl = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.11, 0.34), carTailMat); tl.position.set(box.min.x + 0.03, 0.62, z);
+        g.add(hl, tl);
+      });
+      const beam = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 2.8), carBeamMat);
+      beam.rotation.x = -Math.PI / 2; beam.position.set(box.max.x + 2.4, 0.022, 0);
+      g.add(beam);
+
+      if (kind === 'police') {
+        // Real Korean '양천경찰 POLICE 112' Door Stripes + Flashing Red/Blue LED Roof Lightbar!
+        const dL = new THREE.Mesh(new THREE.PlaneGeometry(1.75, 0.34), policeDoorMat);
+        dL.position.set(mid.x - 0.05, 0.56, box.max.z + 0.012);
+        const dR = dL.clone(); dR.rotation.y = Math.PI; dR.position.z = box.min.z - 0.012;
+        const barBase = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.06, 0.96), carDarkMat);
+        barBase.position.set(mid.x - 0.12, box.max.y + 0.02, 0);
+        redMat  = new THREE.MeshBasicMaterial({ color: '#ff1e1e', toneMapped: false });
+        blueMat = new THREE.MeshBasicMaterial({ color: '#1d8cff', toneMapped: false });
+        const bR = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.12, 0.40), redMat);  bR.position.set(mid.x - 0.12, box.max.y + 0.08, -0.23);
+        const bB = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.12, 0.40), blueMat); bB.position.set(mid.x - 0.12, box.max.y + 0.08,  0.23);
+        g.add(dL, dR, barBase, bR, bB);
+      } else if (kind === 'taxi') {
+        const cap = new THREE.Mesh(
+          new THREE.BoxGeometry(0.24, 0.16, 0.48),
+          makeSignMat('TAXI', '', '#fef08a', '#0f172a', '#f59e0b', 128, 64, false, true)
+        );
+        cap.position.set(mid.x - 0.05, box.max.y - 0.02, 0);
+        g.add(cap);
+      }
+    }
+
+    // Soft realistic under-car contact shadow on asphalt
     const sh = new THREE.Mesh(
-      new THREE.PlaneGeometry(9.8, 2.8),
+      new THREE.PlaneGeometry(sz.x + 0.45, sz.z + 0.35),
       new THREE.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: 0.56, depthWrite: false })
     );
-    sh.rotation.x = -Math.PI / 2; sh.position.y = 0.025;
-    g.add(sideL, sideR, frontWin, ledSign, rearLed, sh);
-    g.userData = { wheels };
+    sh.rotation.x = -Math.PI / 2; sh.position.set(mid.x, 0.020, 0);
+    g.add(sh);
+
+    g.userData = { redMat, blueMat };
     return g;
   }
 
-  // ---- 14. SPAWN LIVING SEOUL TRAFFIC & PATROLLING YANGCHEON POLICE CRUISERS ----
-  // Right-hand driving lanes:
-  // Heading 0 (+X): laneZ = roadZ + 2.75 | Heading PI (-X): laneZ = roadZ - 2.75
-  // Heading +PI/2 (-Z): laneX = roadX + 2.75 | Heading -PI/2 (+Z): laneX = roadX - 2.75
+  // ---- 14. SPAWN LIVING SEOUL TRAFFIC SLOTS (Populated with Real .GLB Vehicles on boot3D!) ----
   const carConfigs = [
-    { kind: 'police', x:  2.75, z: -26, heading: -Math.PI / 2, speed: 9.2, axis: 'NS', road: 0 },
-    { kind: 'police', x: -38,   z: -74.75, heading: Math.PI,   speed: 9.8, axis: 'EW', road: -72 },
-    { kind: 'taxi',   x: -10,   z: -2.75, heading: Math.PI,    speed: 10.5, axis: 'EW', road: 0 },
-    { kind: 'taxi',   x:  18,   z:  2.75, heading: 0,          speed: 10.2, axis: 'EW', road: 0 },
-    { kind: 'bus',    x:  52,   z: -2.75, heading: Math.PI,    speed: 8.2,  axis: 'EW', road: 0 },
-    { kind: 'bus',    x: -74.75, z: 22,   heading: Math.PI / 2, speed: 8.0, axis: 'NS', road: -72 },
-    { kind: 'sedan',  x:  74.75, z: -18,  heading: Math.PI / 2, speed: 11.2, axis: 'NS', road: 72 },
-    { kind: 'taxi',   x:  2.75,  z: 42,   heading: Math.PI / 2, speed: 10.4, axis: 'NS', road: 0 },
-    { kind: 'dark',   x: -24,   z: 74.75, heading: 0,          speed: 10.8, axis: 'EW', road: 72 },
+    { kind: 'police', x:  2.70, z: -26,    heading: -Math.PI / 2, speed: 9.2 },
+    { kind: 'police', x: -38,   z: -74.7,  heading: Math.PI,      speed: 9.8 },
+    { kind: 'taxi',   x: -10,   z: -2.70,  heading: Math.PI,      speed: 10.5 },
+    { kind: 'taxi',   x:  18,   z:  2.70,  heading: 0,            speed: 10.2 },
+    { kind: 'bus',    x:  52,   z: -2.70,  heading: Math.PI,      speed: 8.2 },
+    { kind: 'bus',    x: -74.7, z:  22,    heading: Math.PI / 2,  speed: 8.0 },
+    { kind: 'suv',    x:  74.7, z: -18,    heading: Math.PI / 2,  speed: 11.2 },
+    { kind: 'taxi',   x:  2.70, z:  42,    heading: Math.PI / 2,  speed: 10.4 },
+    { kind: 'dark',   x: -24,   z:  74.7,  heading: 0,            speed: 10.8 },
   ];
 
   carConfigs.forEach(cfg => {
-    const mesh = cfg.kind === 'bus' ? createSculptedSeoulBus() : createSculptedSedan(cfg.kind);
-    mesh.position.set(cfg.x, 0, cfg.z);
-    mesh.rotation.y = cfg.heading;
-    rideWorld.add(mesh);
+    const holder = new THREE.Group();
+    holder.position.set(cfg.x, 0, cfg.z);
+    holder.rotation.y = cfg.heading;
+    rideWorld.add(holder);
     trafficCars.push({
       kind: cfg.kind,
-      mesh,
+      mesh: holder,
       x: cfg.x,
       z: cfg.z,
       heading: cfg.heading,
       baseSpeed: cfg.speed,
       curSpeed: cfg.speed,
-      halfL: cfg.kind === 'bus' ? 4.85 : 2.38,
-      halfW: cfg.kind === 'bus' ? 1.32 : 0.96,
+      halfL: cfg.kind === 'bus' ? 5.15 : 2.38,
+      halfW: cfg.kind === 'bus' ? 1.38 : 1.02,
       chasing: false,
       sirenTimer: 0,
-      turnCooldown: 0,
     });
   });
 
-  // ---- 15. NEIGHBORHOOD ZONE DETECTOR ----
+  function attachRealVehicles(vehicles) {
+    if (!vehicles) return;
+    trafficCars.forEach(car => {
+      const src = car.kind === 'bus' ? vehicles.bus
+        : (car.kind === 'taxi' ? vehicles.taxi
+        : (car.kind === 'suv' ? vehicles.suv : vehicles.sedan));
+      if (!src) return;
+      while (car.mesh.children.length) car.mesh.remove(car.mesh.children[0]);
+      const built = buildRealGlbVehicle(src, car.kind);
+      car.mesh.add(built);
+      car.mesh.userData = built.userData;
+    });
+  }
+
+  // ---- 15. NEIGHBORHOOD ZONE DETECTOR & LIVE GTA SQUARE MINIMAP ----
   function getZoneName(px, pz) {
     if (pz < -62) return '서서울호수공원 · 남부순환로';
     if (px > 58)  return '안양천 · 한강 자전거길';
@@ -1180,16 +1088,15 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
     return '양천구 신월동 · 신월로';
   }
 
-  // ---- 16. LIVE GTA SQUARE MINIMAP RENDERER (TOP-LEFT HUD) ----
   let minimapFrame = 0;
   function drawMinimap(canvasEl, px, pz, heading, wantedLevel) {
     if (!canvasEl) return;
     minimapFrame++;
-    if (minimapFrame % 2 !== 0) return; // 30Hz crisp & ultra-fast
+    if (minimapFrame % 2 !== 0) return;
     const ctx = canvasEl.getContext('2d');
     const W = canvasEl.width, H = canvasEl.height;
     const cx = W * 0.5, cy = H * 0.5;
-    const scale = 0.72; // pixels per meter (~175m visible radius)
+    const scale = 0.72;
 
     ctx.clearRect(0, 0, W, H);
     ctx.fillStyle = '#0a101b';
@@ -1197,51 +1104,35 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
 
     ctx.save();
     ctx.translate(cx, cy);
-    // North-up GTA minimap centered smoothly on player!
     const toX = wx => (wx - px) * scale;
     const toY = wz => (wz - pz) * scale;
 
-    // Seoseoul Lake Park (blue water North) & Anyangcheon (East)
     ctx.fillStyle = '#0c3b66';
     ctx.fillRect(toX(-110), toY(-135), 220 * scale, 52 * scale);
     ctx.fillRect(toX(84), toY(-110), 46 * scale, 220 * scale);
-
-    // Gyeanam Park (green SE block)
     ctx.fillStyle = '#123620';
     ctx.fillRect(toX(11), toY(27), 50 * scale, 34 * scale);
 
-    // City Blocks
     ctx.fillStyle = '#172030';
-    buildingBlocks.forEach(b => {
-      ctx.fillRect(toX(b.cx - b.w * 0.5), toY(b.cz - b.d * 0.5), b.w * scale, b.d * scale);
-    });
+    buildingBlocks.forEach(b => ctx.fillRect(toX(b.cx - b.w * 0.5), toY(b.cz - b.d * 0.5), b.w * scale, b.d * scale));
 
-    // Roads (crisp grey avenues)
     ctx.fillStyle = '#38465a';
     ROAD_CENTERS.forEach(r => {
       ctx.fillRect(toX(-84), toY(r - ROAD_HALF_W), 168 * scale, ROAD_HALF_W * 2 * scale);
       ctx.fillRect(toX(r - ROAD_HALF_W), toY(-84), ROAD_HALF_W * 2 * scale, 168 * scale);
     });
 
-    // Landmark micro-labels
     ctx.font = 'bold 8px "Malgun Gothic", sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillStyle = '#93c5fd';
-    ctx.fillText('아이파크', toX(-36), toY(-24));
-    ctx.fillStyle = '#4ade80';
-    ctx.fillText('②신정네거리', toX(16), toY(-10));
-    ctx.fillStyle = '#38bdf8';
-    ctx.fillText('서서울호수', toX(0), toY(-92));
-    ctx.fillStyle = '#fde047';
-    ctx.fillText('신곡시장', toX(-34), toY(26));
-    ctx.fillStyle = '#86efac';
-    ctx.fillText('계남공원', toX(36), toY(46));
+    ctx.fillStyle = '#93c5fd'; ctx.fillText('아이파크', toX(-36), toY(-24));
+    ctx.fillStyle = '#4ade80'; ctx.fillText('②신정네거리', toX(16), toY(-10));
+    ctx.fillStyle = '#38bdf8'; ctx.fillText('서서울호수', toX(0), toY(-92));
+    ctx.fillStyle = '#fde047'; ctx.fillText('신곡시장', toX(-34), toY(26));
+    ctx.fillStyle = '#86efac'; ctx.fillText('계남공원', toX(36), toY(46));
 
-    // Fixie Shop Home Pin
     ctx.fillStyle = '#ef4444';
     ctx.beginPath(); ctx.arc(toX(-52), toY(-10), 3.2, 0, Math.PI * 2); ctx.fill();
 
-    // Living Traffic & Flashing Police Dots!
     const flash = Math.floor(performance.now() / 160) % 2 === 0;
     trafficCars.forEach(c => {
       const mx = toX(c.x), my = toY(c.z);
@@ -1255,27 +1146,20 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
       }
     });
 
-    // Player Directional Cyan Arrow at Center!
-    ctx.rotate(-heading); // heading 0 = +X (right on map), heading +PI/2 = -Z (up on map -> -Y on canvas!)
+    ctx.rotate(-heading);
     ctx.fillStyle = '#38bdf8';
     ctx.strokeStyle = '#ffffff';
     ctx.lineWidth = 1.4;
     ctx.beginPath();
-    ctx.moveTo(7.5, 0);
-    ctx.lineTo(-5.5, -4.8);
-    ctx.lineTo(-2.8, 0);
-    ctx.lineTo(-5.5, 4.8);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
+    ctx.moveTo(7.5, 0); ctx.lineTo(-5.5, -4.8); ctx.lineTo(-2.8, 0); ctx.lineTo(-5.5, 4.8);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.restore();
   }
 
-  // ---- 17. COLLISION, TRAFFIC AI, POLICE CHASE & WORLD STEP ----
+  // ---- 16. COLLISIONS, TRAFFIC AI, POLICE CHASE & WORLD STEP ----
   function resolveWorldCollisions(player, helpers) {
     const r = 0.72;
     let hitWall = false;
-    // Clamp to open-world perimeter bounds
     if (player.x < -WORLD_LIMIT) { player.x = -WORLD_LIMIT; hitWall = true; }
     if (player.x >  WORLD_LIMIT) { player.x =  WORLD_LIMIT; hitWall = true; }
     if (player.z < -WORLD_LIMIT) { player.z = -WORLD_LIMIT; hitWall = true; }
@@ -1285,8 +1169,7 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
       const b = colliders[i];
       const nearX = Math.max(b.minX, Math.min(player.x, b.maxX));
       const nearZ = Math.max(b.minZ, Math.min(player.z, b.maxZ));
-      const dx = player.x - nearX;
-      const dz = player.z - nearZ;
+      const dx = player.x - nearX, dz = player.z - nearZ;
       const d2 = dx * dx + dz * dz;
       if (d2 < r * r) {
         if (d2 > 0.00001) {
@@ -1294,7 +1177,6 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
           player.x = nearX + (dx / d) * r;
           player.z = nearZ + (dz / d) * r;
         } else {
-          // Inside box edge fallback: push to closest face
           const dL = Math.abs(player.x - b.minX), dR = Math.abs(b.maxX - player.x);
           const dT = Math.abs(player.z - b.minZ), dB = Math.abs(b.maxZ - player.z);
           const m = Math.min(dL, dR, dT, dB);
@@ -1314,7 +1196,6 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
   }
 
   function step(dt, t, player, helpers) {
-    // 1. Animate Seoseoul Lake water & Sound Fountain (소리분수)!
     if (lakeWaterTex) {
       lakeWaterTex.offset.x += dt * 0.014;
       lakeWaterTex.offset.y = Math.sin(t * 0.85) * 0.015;
@@ -1326,11 +1207,9 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
       fj.mesh.position.y = fj.mesh.scale.y * 0.5 - 0.2;
     }
 
-    // 2. Working 4-Way Korean Traffic Light Cycle (10s EW Green -> 2s Yellow -> 10s NS Green -> 2s Yellow)!
     trafficPhaseTimer = (trafficPhaseTimer + dt) % 24;
     ewGreenState = trafficPhaseTimer < 10 ? 'green' : (trafficPhaseTimer < 12 ? 'yellow' : 'red');
     nsGreenState = (trafficPhaseTimer >= 12 && trafficPhaseTimer < 22) ? 'green' : (trafficPhaseTimer >= 22 ? 'yellow' : 'red');
-
     for (let i = 0; i < trafficLights.length; i++) {
       const tl = trafficLights[i];
       tl.ewR.forEach(m => m.color.set(ewGreenState === 'red' ? '#ff2424' : '#3a0a0a'));
@@ -1341,7 +1220,6 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
       tl.nsG.forEach(m => m.color.set(nsGreenState === 'green' ? '#22c55e' : '#08331a'));
     }
 
-    // 3. Move 2 Dynamic Overhead Streetlamp PointLights to Nearest 2 Lamps Around Player!
     let bestW = null, bestWD = 9999, bestC = null, bestCD = 9999;
     for (let i = 0; i < streetLamps.length; i++) {
       const sl = streetLamps[i];
@@ -1352,13 +1230,11 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
     if (ridePassLampA && bestW) ridePassLampA.position.set(bestW.x, 4.9, bestW.z);
     if (ridePassLampB && bestC) ridePassLampB.position.set(bestC.x, 4.9, bestC.z);
 
-    // 4. Jump Ramps Check (at ANY open-world position & heading!)
     for (let i = 0; i < jumpRamps.length; i++) {
       const rp = jumpRamps[i];
       if (rp.cooldown > 0) rp.cooldown = Math.max(0, rp.cooldown - dt);
       const dx = player.x - rp.x, dz = player.z - rp.z;
       const cosH = Math.cos(rp.heading), sinH = Math.sin(rp.heading);
-      // Transform player position into ramp local space (+localX = up ramp)
       const localX = dx * cosH - dz * sinH;
       const localZ = dx * sinH + dz * cosH;
       if (Math.abs(localX) < rp.len * 0.55 && Math.abs(localZ) < rp.halfW) {
@@ -1372,13 +1248,11 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
       }
     }
 
-    // 5. Living AI Traffic + GTA Wanted Police Pursuit System!
     let closestPolice = null, closestPoliceD = 999;
     const flashRed = Math.floor(t * 7.5) % 2 === 0;
 
     for (let i = 0; i < trafficCars.length; i++) {
       const car = trafficCars[i];
-      if (car.turnCooldown > 0) car.turnCooldown = Math.max(0, car.turnCooldown - dt);
       if (car.sirenTimer > 0) car.sirenTimer = Math.max(0, car.sirenTimer - dt);
 
       const dToPlayer = Math.hypot(car.x - player.x, car.z - player.z);
@@ -1399,7 +1273,6 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
 
       if (!helpers.isQA) {
         if (car.chasing) {
-          // Police Pursuit AI: steer along open roads smoothly toward player!
           const desiredH = Math.atan2(-(player.z - car.z), player.x - car.x);
           let diff = desiredH - car.heading;
           while (diff > Math.PI) diff -= Math.PI * 2;
@@ -1409,7 +1282,6 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
           car.curSpeed = THREE.MathUtils.lerp(car.curSpeed, dToPlayer < 4.5 ? 2.0 : chaseSpd, 0.08);
           const nx = car.x + Math.cos(car.heading) * car.curSpeed * dt;
           const nz = car.z - Math.sin(car.heading) * car.curSpeed * dt;
-          // Keep police out of building interiors
           let blocked = Math.abs(nx) > WORLD_LIMIT - 2 || Math.abs(nz) > WORLD_LIMIT - 2;
           for (let b = 0; b < colliders.length && !blocked; b++) {
             const c = colliders[b];
@@ -1418,12 +1290,9 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
           if (!blocked) { car.x = nx; car.z = nz; }
           else { car.heading += 1.4 * dt; }
         } else {
-          // Normal Seoul Traffic Cruise + Red-Light Stop + Smooth Grid Turning!
           const fwdX = Math.cos(car.heading), fwdZ = -Math.sin(car.heading);
           const isEW = Math.abs(fwdX) > 0.7;
           let shouldStop = false;
-
-          // Check red light right before any intersection stop line
           for (let ri = 0; ri < ROAD_CENTERS.length; ri++) {
             const rc = ROAD_CENTERS[ri];
             if (isEW) {
@@ -1434,7 +1303,6 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
               if (distToInt > 8.5 && distToInt < 14.5 && nsGreenState !== 'green') shouldStop = true;
             }
           }
-          // Yield to nearby player or car directly ahead
           if (dToPlayer < 7.0) {
             const dotP = ((player.x - car.x) * fwdX + (player.z - car.z) * fwdZ) / Math.max(0.1, dToPlayer);
             if (dotP > 0.72) shouldStop = true;
@@ -1442,8 +1310,6 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
           car.curSpeed = THREE.MathUtils.lerp(car.curSpeed, shouldStop ? 0 : car.baseSpeed, 0.12);
           car.x += fwdX * car.curSpeed * dt;
           car.z += fwdZ * car.curSpeed * dt;
-
-          // Wrap smoothly around Seoul perimeter avenues
           if (car.x >  80) car.x = -80;
           if (car.x < -80) car.x =  80;
           if (car.z >  80) car.z = -80;
@@ -1453,20 +1319,13 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
 
       car.mesh.position.set(car.x, 0, car.z);
       car.mesh.rotation.y = car.heading;
-      // Spin all 4 wheels physically!
-      if (car.mesh.userData && car.mesh.userData.wheels) {
-        const wAng = (car.curSpeed / (car.kind === 'bus' ? 0.46 : 0.32)) * dt;
-        car.mesh.userData.wheels.forEach(w => { w.rotation.z -= wAng; });
-      }
 
-      // Collision Check: Bike vs Vehicle (Oriented Box Distance!)
       if (!helpers.isQA && dToPlayer < car.halfL + 1.4 && player.bikeY < (car.kind === 'bus' ? 2.9 : 1.42)) {
         const cH = Math.cos(car.heading), sH = Math.sin(car.heading);
         const rdx = player.x - car.x, rdz = player.z - car.z;
         const locX = rdx * cH - rdz * sH;
         const locZ = rdx * sH + rdz * cH;
         if (Math.abs(locX) < car.halfL + 0.52 && Math.abs(locZ) < car.halfW + 0.45) {
-          // Push player cleanly outside vehicle side
           const pushSign = locZ >= 0 ? 1 : -1;
           player.x += sH * pushSign * 0.9;
           player.z += cH * pushSign * 0.9;
@@ -1479,7 +1338,6 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
       }
     }
 
-    // 6. Sync single pooled Police Siren PointLight to nearest cruiser!
     if (closestPolice && closestPoliceD < 38 && (player.wanted > 0 || closestPoliceD < 26)) {
       policeSirenLight.position.set(closestPolice.x, 2.05, closestPolice.z);
       policeSirenLight.color.set(flashRed ? '#ff1e1e' : '#1d90ff');
@@ -1488,48 +1346,38 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
       policeSirenLight.intensity = 0.0;
     }
 
-    // 7. Skidding right next to Police Car triggers GTA Wanted Star excitement!
     if (!helpers.isQA && closestPolice && closestPoliceD < 11.5 && player.skidding && player.speed > 24 && player.wanted === 0) {
       helpers.onWantedTrigger('skid');
     }
 
-    // 8. Escape Police Timer (stay > 48m from all police for 9 seconds to clear Wanted Stars + Cash Bonus!)
     if (!helpers.isQA && player.wanted > 0) {
       if (closestPoliceD > 46) {
         player.escapeTimer += dt;
-        if (player.escapeTimer >= 8.5) {
-          helpers.onWantedEscaped();
-        }
+        if (player.escapeTimer >= 8.5) helpers.onWantedEscaped();
       } else {
         player.escapeTimer = Math.max(0, player.escapeTimer - dt * 0.8);
       }
     }
 
-    // 9. Resolve building & city edge collisions
     if (!helpers.isQA) resolveWorldCollisions(player, helpers);
-
-    return {
-      zoneName: getZoneName(player.x, player.z),
-      closestPoliceD,
-    };
+    return { zoneName: getZoneName(player.x, player.z), closestPoliceD };
   }
 
   function setQaShowcaseScene(mode) {
     if (mode === 'intersection') {
-      // Shinjeongnegeori Station 4-way intersection: Yangcheon Police 112 + Seoul Orange Taxi + 6715 Bus cleanly spaced!
-      trafficCars[0].x =  2.8; trafficCars[0].z = -2.3; trafficCars[0].heading = Math.PI * 0.88;
-      trafficCars[2].x = -3.6; trafficCars[2].z = -2.8; trafficCars[2].heading = 0.06;
-      trafficCars[4].x = 16.5; trafficCars[4].z = -2.8; trafficCars[4].heading = Math.PI;
+      trafficCars[0].x =  2.8; trafficCars[0].z = -2.2; trafficCars[0].heading = Math.PI * 0.88;
+      trafficCars[2].x = -3.8; trafficCars[2].z = -2.7; trafficCars[2].heading = 0.08;
+      trafficCars[4].x = 16.5; trafficCars[4].z = -2.7; trafficCars[4].heading = Math.PI;
     } else if (mode === 'ipark') {
-      // Outside Mokdong Central IPARK We've gate & Siwoo Fixie Shop looking east toward 신정네거리역!
-      trafficCars[2].x = -24; trafficCars[2].z = -2.75; trafficCars[2].heading = Math.PI;
-      trafficCars[0].x = -12; trafficCars[0].z =  2.75; trafficCars[0].heading = 0;
-      trafficCars[4].x =   6; trafficCars[4].z = -2.75; trafficCars[4].heading = Math.PI;
+      trafficCars[2].x = -24; trafficCars[2].z = -2.7; trafficCars[2].heading = Math.PI;
+      trafficCars[0].x = -12; trafficCars[0].z =  2.7; trafficCars[0].heading = 0;
+      trafficCars[4].x =   6; trafficCars[4].z = -2.7; trafficCars[4].heading = Math.PI;
     }
     trafficCars.forEach(c => { c.mesh.position.set(c.x, 0, c.z); c.mesh.rotation.y = c.heading; });
   }
 
   return {
+    attachRealVehicles,
     step,
     drawMinimap,
     getZoneName,
