@@ -8,7 +8,7 @@ window.FIXIE_BIKES = [
     tier: '입문',
     price: 0,
     shape: 'classic',
-    defaultFW: 'chrome', defaultRW: 'chrome', defaultBar: 'riser',
+    defaultFW: 'chrome', defaultRW: 'chrome', defaultBar: 'riser', defaultSaddle: 'selle_flite',
     paint: { color: '#d8dee9', metalness: 0.85, roughness: 0.22, clearcoat: 0.9, forkColor: '#16191f', logoText: 'UNKNOWN', logoColor: '#0f172a', stripe: 'clean' },
     desc: '가볍고 튼튼한 입문용 알루미늄 픽시. 시우 샵의 첫 시작 차대!'
   },
@@ -104,7 +104,7 @@ window.FIXIE_BIKES = [
     tier: '프로',
     price: 3000,
     shape: 'classic',
-    defaultFW: 'chrome', defaultRW: 'deeprim', defaultBar: 'riser',
+    defaultFW: 'chrome', defaultRW: 'deeprim', defaultBar: 'riser', defaultSaddle: 'brooks_b17',
     paint: { color: '#cbd5e1', metalness: 0.94, roughness: 0.13, clearcoat: 0.9, forkColor: '#181c22', logoText: 'MASH SF', logoColor: '#0f172a', stripe: 'racing', accent: '#06b6d4' },
     desc: '샌프란시스코 매쉬 크루와 협업한 전설의 로우 크롬 에디션.'
   },
@@ -116,7 +116,7 @@ window.FIXIE_BIKES = [
     tier: '프로',
     price: 3400,
     shape: 'pursuit',
-    defaultFW: 'trispoke', defaultRW: 'deeprim', defaultBar: 'bullhorn',
+    defaultFW: 'trispoke', defaultRW: 'deeprim', defaultBar: 'bullhorn', defaultSaddle: 'fabric_scoop_mint',
     paint: { color: '#2dd4bf', metalness: 0.62, roughness: 0.16, clearcoat: 1.0, forkColor: '#161b22', logoText: 'BIANCHI', logoColor: '#0f172a', stripe: 'clean' },
     desc: '누구나 한눈에 알아보는 이탈리아 비앙키 고유 체레스트 민트!'
   },
@@ -188,7 +188,7 @@ window.FIXIE_BIKES = [
     tier: '레전드',
     price: 8000,
     shape: 'bt_edge',
-    defaultFW: 'trispoke', defaultRW: 'disc', defaultBar: 'drop',
+    defaultFW: 'trispoke', defaultRW: 'disc', defaultBar: 'drop', defaultSaddle: 'fizik_arione',
     paint: { color: '#11141a', metalness: 0.25, roughness: 0.16, clearcoat: 1.0, forkColor: '#11141a', logoText: 'BT EDGE', logoColor: '#fde047', stripe: 'bt_custom', accent: '#fde047', customLivery: true },
     desc: '호주 올림픽 카본 브랜드 BT EDGE 실사 일체형 모노코크! 블랙 카본 위 강렬한 네온 옐로우 BT·EDGE 데칼.'
   },
@@ -200,7 +200,7 @@ window.FIXIE_BIKES = [
     tier: '레전드',
     price: 9500,
     shape: 'deep_carbon',
-    defaultFW: 'trispoke', defaultRW: 'disc', defaultBar: 'drop',
+    defaultFW: 'trispoke', defaultRW: 'disc', defaultBar: 'drop', defaultSaddle: 'fizik_antares_red',
     paint: { color: '#14171e', metalness: 0.42, roughness: 0.16, clearcoat: 1.0, forkColor: '#14171e', logoText: 'CERVÉLO T4', logoColor: '#ffffff', stripe: 'cervelo', accent: '#ef4444' },
     desc: '디바궁을 상징하는 최강 시그니처 머신! 블랙&레드 극강 에어로 트랙.'
   },
@@ -224,7 +224,7 @@ window.FIXIE_BIKES = [
     tier: '레전드',
     price: 12500,
     shape: 'look_l96',
-    defaultFW: 'trispoke', defaultRW: 'corima', defaultBar: 'drop',
+    defaultFW: 'trispoke', defaultRW: 'corima', defaultBar: 'drop', defaultSaddle: 'sanmarco_zoncolan',
     paint: { color: '#facc15', metalness: 0.15, roughness: 0.15, clearcoat: 1.0, forkColor: '#141820', logoText: 'LOOK L96', logoColor: '#111827', stripe: 'look_custom', customLivery: true },
     desc: '프랑스 올림픽 끝판왕 LOOK L96 실사 일체형 모노코크! 옐로우·블루·레드·화이트·블랙 몬드리안 + 코리마 디스크.'
   },
@@ -248,8 +248,20 @@ window.FIXIE_BIKES = [
     tier: '레전드',
     price: 18000,
     shape: 'hyper_track',
-    defaultFW: 'trispoke', defaultRW: 'disc', defaultBar: 'drop',
+    defaultFW: 'trispoke', defaultRW: 'disc', defaultBar: 'drop', defaultSaddle: 'prologo_gold',
     paint: { color: '#f5b822', metalness: 0.94, roughness: 0.12, clearcoat: 1.0, forkColor: '#14171d', logoText: 'PINARELLO MAAT', logoColor: '#0f172a', stripe: 'gold' },
     desc: '이탈리아 올림픽 우승 머신 피나렐로 MAAT 24K 골드 스페셜 에디션!'
+  },
+  {
+    id: 'bolide_hr',
+    brand: 'PINARELLO',
+    koName: '피나렐로 볼리데 HR',
+    tag: '⭐ 시우 요청 · 아워레코드 1억 머신!',
+    tier: '레전드',
+    price: 20000,
+    shape: 'bolide_hr',
+    defaultFW: 'princeton', defaultRW: 'princeton', defaultBar: 'tt', defaultSaddle: 'selle_slr_carbon',
+    paint: { color: '#0e1014', metalness: 0.22, roughness: 0.14, clearcoat: 1.0, forkColor: '#0e1014', logoText: 'PINARELLO BOLIDE', logoColor: '#ffffff', stripe: 'bolide_custom', customLivery: true },
+    desc: '필리포 간나 아워레코드 세계신기록 3D 프린팅 풀카본 머신! 이네오스 이탈리아 국기 싯포스트·프린스턴 디스크·MOST TT 에어로바 풀세팅.'
   },
 ];
