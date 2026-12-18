@@ -1228,11 +1228,6 @@ const streetRim = new THREE.DirectionalLight('#4f9cff', 1.45);
 streetRim.position.set(-5.0, 1.6, -0.35);
 scene.add(streetRim);
 
-// Warm overhead shop fill light over customer standing area beside turntable
-const customerFill = new THREE.PointLight('#ffe8cc', 3.4, 5.2, 1.4);
-customerFill.position.set(-1.15, 2.35, -0.15);
-scene.add(customerFill);
-
 // --- REAL CYCLES-BAKED GARAGE + LIVE GLOSSY FLOOR REFLECTION + NIGHT STREET ---
 const FLOOR_Y = -0.09;
 
@@ -1374,13 +1369,12 @@ function getBrandDecalTex(bike) {
   return tex;
 }
 
-/* ================= 5. LOAD ALL BLENDER 5.3 + CYCLES BAKED + POLY HAVEN CC0 + 3D HANDS & RIDER ================= */
+/* ================= 5. LOAD ALL BLENDER 5.3 + CYCLES BAKED + POLY HAVEN CC0 + 3D HANDS ================= */
 const loader = new GLTFLoader();
 const ASSETS = {
   frames: {}, wheels: {}, bars: {},
   crankset: null, chain: null, turntable: null, roomBaked: null, propsReal: null,
   handWrench: null, handSpray: null, handsPump: null,
-  riderJosh: null, riderMegan: null,
 };
 
 const loadQueue = [
@@ -1395,8 +1389,6 @@ const loadQueue = [
   { type: 'single', k: 'handWrench', url: 'assets/models/hand_wrench.glb' },
   { type: 'single', k: 'handSpray',  url: 'assets/models/hand_spray.glb' },
   { type: 'single', k: 'handsPump',  url: 'assets/models/hands_pump.glb' },
-  { type: 'single', k: 'riderJosh',  url: 'assets/models/customer_josh.glb' },
-  { type: 'single', k: 'riderMegan', url: 'assets/models/customer_megan.glb' },
 ];
 
 // Active 3D Bike Root on Turntable
@@ -1455,70 +1447,6 @@ const handAnim = {
   sprayTimer: 0,
   pumpTimer: 0, pumpStroke: 0,
 };
-
-// Photorealistic Mixamo Human Customers (Josh & Megan) + Real Motion-Captured AnimationMixer (walk / idle / agree / headShake)!
-const riders = {}; // { josh: { obj, mixer, clips, active }, megan: { ... } }
-let activeRiderKey = 'josh';
-let riderObj = null, riderMixer = null, activeRiderClip = null, riderClips = {};
-const riderAnim = {
-  mode: 'enter', // 'enter' | 'idle' | 'cheer' | 'leave'
-  pos: new THREE.Vector3(-4.15, FLOOR_Y, -0.42),
-  target: new THREE.Vector3(-1.02, FLOOR_Y, -0.92),
-  yaw: Math.PI / 2,
-  targetYaw: 0.54,
-};
-function selectActiveRider(key) {
-  if (!riders[key]) return;
-  activeRiderKey = key;
-  Object.entries(riders).forEach(([k, r]) => { r.obj.visible = (k === key); });
-  riderObj = riders[key].obj;
-  riderMixer = riders[key].mixer;
-  riderClips = riders[key].clips;
-  activeRiderClip = riders[key].active;
-}
-function playRiderClip(name, loop = true) {
-  if (!riderMixer || !riderClips[name]) return;
-  const next = riderClips[name];
-  if (activeRiderClip === next && next.isRunning()) return;
-  if (activeRiderClip) activeRiderClip.fadeOut(0.22);
-  next.reset();
-  next.setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce, loop ? Infinity : 1);
-  next.clampWhenFinished = !loop;
-  next.fadeIn(0.22).play();
-  activeRiderClip = next;
-  if (riders[activeRiderKey]) riders[activeRiderKey].active = next;
-}
-function sendRiderIn(custIdx) {
-  const key = (custIdx === 1 && riders.megan) ? 'megan' : 'josh';
-  selectActiveRider(key);
-  if (!riderObj) return;
-  riderObj.visible = true;
-  riderAnim.pos.set(-4.15, FLOOR_Y, -0.42);
-  riderAnim.target.set(-1.02, FLOOR_Y, -0.92);
-  riderAnim.yaw = Math.PI / 2;
-  riderAnim.targetYaw = 0.54;
-  riderAnim.mode = 'enter';
-  playRiderClip('walk', true);
-  SFX.bell();
-}
-function triggerRiderCheer() {
-  if (!riderObj) return;
-  riderAnim.mode = 'cheer';
-  riderAnim.target.set(-0.98, FLOOR_Y, -0.82);
-  riderAnim.targetYaw = 0.48;
-  playRiderClip(riderClips.agree ? 'agree' : 'SambaDance', true);
-}
-function triggerRiderShake() {
-  if (!riderObj) return;
-  playRiderClip('headShake', false);
-  setTimeout(() => { if (riderAnim.mode === 'idle') playRiderClip('idle', true); }, 1800);
-}
-function sendRiderOut() {
-  if (!riderObj) return;
-  riderAnim.mode = 'leave';
-  riderAnim.target.set(-4.35, FLOOR_Y, -0.42);
-  playRiderClip('walk', true);
-}
 
 let activeFrameObj = null, activeFWObj = null, activeRWObj = null, activeBarObj = null;
 let crankObj = null, chainObj = null, chainMatRef = null;
@@ -1600,14 +1528,11 @@ function enhanceMaterials(root) {
 
 async function boot3D() {
   let done = 0;
-  const riderAnimsMap = { josh: [], megan: [] };
   await Promise.all(loadQueue.map(item => new Promise((res, rej) => {
     loader.load(item.url, gltf => {
-      if (!['roomBaked', 'propsReal', 'handWrench', 'handSpray', 'handsPump', 'riderJosh', 'riderMegan'].includes(item.k)) {
+      if (!['roomBaked', 'propsReal', 'handWrench', 'handSpray', 'handsPump'].includes(item.k)) {
         enhanceMaterials(gltf.scene);
       }
-      if (item.k === 'riderJosh') riderAnimsMap.josh = gltf.animations || [];
-      if (item.k === 'riderMegan') riderAnimsMap.megan = gltf.animations || [];
       if (item.type === 'single') ASSETS[item.k] = gltf.scene;
       else ASSETS[item.type][item.k] = gltf.scene;
       done++;
@@ -1679,26 +1604,6 @@ async function boot3D() {
     if (n.name === 'PumpHandsRig') pumpHandsNode = n;
   });
   scene.add(pumpRig);
-
-  // 5. Mount Photorealistic Mixamo Human Customers (Josh & Megan) + Real Motion-Captured AnimationMixer!
-  [['josh', ASSETS.riderJosh, riderAnimsMap.josh], ['megan', ASSETS.riderMegan, riderAnimsMap.megan]].forEach(([key, obj, anims]) => {
-    obj.traverse(n => {
-      if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; }
-    });
-    const mixer = new THREE.AnimationMixer(obj);
-    const clips = {};
-    anims.forEach(clip => {
-      const cleanTracks = clip.tracks.filter(tr => !(tr.name.endsWith('.position') && tr.name.includes('Hips')));
-      const cleanClip = new THREE.AnimationClip(clip.name, clip.duration, cleanTracks);
-      clips[clip.name] = mixer.clipAction(cleanClip);
-    });
-    obj.position.copy(riderAnim.pos);
-    obj.visible = false;
-    scene.add(obj);
-    riders[key] = { obj, mixer, clips, active: null };
-  });
-  selectActiveRider('josh');
-  playRiderClip('idle', true);
 
   // Hang 2 spare carbon trispoke wheels cleanly centered between back-left brick columns!
   [-2.38, -1.05].forEach(wx => {
@@ -2283,7 +2188,6 @@ function verifyBuild() {
   if (bad.length) {
     state.readFailed = true;
     SFX.warn();
-    triggerRiderShake();
     $('orderCard').classList.remove('warn'); void $('orderCard').offsetWidth; $('orderCard').classList.add('warn');
     showToast(`📖 주문서 다시 읽기: ${bad.join(', ')} 확인!`);
     return;
@@ -2294,7 +2198,6 @@ function verifyBuild() {
   persist();
 
   SFX.ok();
-  triggerRiderCheer();
   $('custAvatar').src = `assets/customers/cust_${o.custIdx}_happy.webp`;
   $('orderCard').classList.add('ok');
   $('orderTag').textContent = '조립 완벽! · 거스름돈 계산';
@@ -2374,7 +2277,6 @@ function submitChange() {
   renderHud();
 
   SFX.gtaPass();
-  sendRiderOut();
   $('mbSub').textContent = `픽시 조립 · 거스름돈 완벽!  +₩${earned.toLocaleString()} (보너스 ${bonus}원)`;
   $('missionBanner').classList.add('show');
   state.phase = 'done';
@@ -2422,7 +2324,7 @@ function startNextOrder() {
   if (pumpRig) pumpRig.visible = false;
   if (wrenchRig) wrenchRig.visible = false;
   if (sprayRig) sprayRig.visible = false;
-  sendRiderIn(o.custIdx);
+  SFX.bell();
   flyCam(1.62, 1.02, 2.75, 0.0, 0.62, 0.0);
 }
 
@@ -2747,38 +2649,6 @@ function animate() {
     pt.mesh.scale.setScalar(s);
   }
 
-  // --- ANIMATE REAL 28K-POLY MIXAMO HUMAN CUSTOMER (TRUE MOCAP WALK / IDLE / AGREE / HEADSHAKE!) ---
-  if (riderMixer) riderMixer.update(dt);
-  if (riderObj && riderObj.visible) {
-    const dx = riderAnim.target.x - riderAnim.pos.x;
-    const dz = riderAnim.target.z - riderAnim.pos.z;
-    const dist = Math.hypot(dx, dz);
-    const walking = (riderAnim.mode === 'enter' || riderAnim.mode === 'leave') && dist > 0.08;
-
-    if (walking) {
-      const step = Math.min(dist, 1.35 * dt);
-      riderAnim.pos.x += (dx / dist) * step;
-      riderAnim.pos.z += (dz / dist) * step;
-      const moveYaw = Math.atan2(dx, dz);
-      let dyaw = moveYaw - riderAnim.yaw;
-      while (dyaw > Math.PI) dyaw -= Math.PI * 2;
-      while (dyaw < -Math.PI) dyaw += Math.PI * 2;
-      riderAnim.yaw += dyaw * Math.min(1, dt * 8);
-    } else {
-      if (riderAnim.mode === 'enter') {
-        riderAnim.mode = 'idle';
-        playRiderClip('idle', true);
-      }
-      if (riderAnim.mode === 'leave') riderObj.visible = false;
-      let dyaw = riderAnim.targetYaw - riderAnim.yaw;
-      while (dyaw > Math.PI) dyaw -= Math.PI * 2;
-      while (dyaw < -Math.PI) dyaw += Math.PI * 2;
-      riderAnim.yaw += dyaw * Math.min(1, dt * 5);
-    }
-    riderObj.position.copy(riderAnim.pos);
-    riderObj.rotation.y = riderAnim.yaw;
-  }
-
   // Update 3D projected repair hotspots
   $('hsBoltFrontTxt').textContent = `${3 - state.bolts.front}/3`;
   $('hsBoltRearTxt').textContent  = `${3 - state.bolts.rear}/3`;
@@ -2841,7 +2711,6 @@ function applyQAHook() {
       wrenchRig.visible = true;
     }
     emit3DParticles(new THREE.Vector3(pFront.x, pFront.y, pFront.z + 0.04), '#fde047', 16, 0.9, 1.5, 2.0, 'spark');
-    if (riderObj) { riderAnim.pos.set(-1.02, FLOOR_Y, -0.92); riderAnim.mode = 'idle'; riderAnim.yaw = 0.54; riderObj.visible = true; }
     camera.position.set(1.12, 0.56, 1.18);
     controls.target.set(0.45, 0.34, 0.06);
     controls.update();
@@ -2878,33 +2747,6 @@ function applyQAHook() {
     $('pumpFill').style.width = '45%';
     camera.position.set(-0.98, 0.84, 1.72);
     controls.target.set(-0.62, 0.42, 0.24);
-    controls.update();
-    camGoalPos = null;
-  } else if (location.hash === '#qa-rider' || location.hash === '#qa-megan') {
-    // Full Garage Shot showing Photorealistic Mixamo Human Customer (Josh / Megan) standing naturally beside Cervélo T4!
-    openShowcaseBike(BIKE_BY_ID.cervelo_t4, true);
-    state.appMode = 'work';
-    $('showcaseCard').classList.remove('active');
-    $('orderCard').style.display = 'flex';
-    const isMegan = location.hash === '#qa-megan';
-    $('custAvatar').src = isMegan ? 'assets/customers/cust_1_order.webp' : 'assets/customers/cust_0_order.webp';
-    $('orderTag').textContent = '손님 주문 · 2단계 읽기';
-    $('orderText').innerHTML = '"<span class="kw">써벨로 T4</span> 차대에 앞바퀴 <span class="kw">삼발이 휠</span>, 뒷바퀴 <span class="kw">디스크 휠</span>로 맞춰주세요!"';
-    selectActiveRider(isMegan ? 'megan' : 'josh');
-    if (riderObj) {
-      riderAnim.pos.set(-1.02, FLOOR_Y, -0.92);
-      riderAnim.target.set(-1.02, FLOOR_Y, -0.92);
-      riderAnim.yaw = 0.54;
-      riderAnim.targetYaw = 0.54;
-      riderAnim.mode = 'idle';
-      riderObj.position.copy(riderAnim.pos);
-      riderObj.rotation.y = riderAnim.yaw;
-      riderObj.visible = true;
-      playRiderClip('idle', true);
-      if (riderMixer) riderMixer.update(0.35);
-    }
-    camera.position.set(1.22, 1.08, 2.85);
-    controls.target.set(-0.34, 0.72, -0.28);
     controls.update();
     camGoalPos = null;
   } else if (location.hash === '#qa-corner') {
