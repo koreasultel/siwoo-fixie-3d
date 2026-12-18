@@ -1229,17 +1229,17 @@ scene.add(streetRim);
 // --- REAL CYCLES-BAKED GARAGE + LIVE GLOSSY FLOOR REFLECTION + NIGHT STREET ---
 const FLOOR_Y = -0.09;
 
-// Subtle glossy mirror sheen overlay on the Cycles-baked dark epoxy floor so the 3D fixie & neon reflect cleanly!
-const mirrorFloor = new Reflector(new THREE.PlaneGeometry(5.6, 5.2), {
+// Wall-to-wall subtle glossy mirror sheen across entire Cycles-baked floor (zero dark seam edge!)
+const mirrorFloor = new Reflector(new THREE.PlaneGeometry(8.2, 7.4), {
   clipBias: 0.003,
   textureWidth: 512,
   textureHeight: 512,
-  color: 0x22262e,
+  color: 0x262b34,
 });
 mirrorFloor.rotation.x = -Math.PI / 2;
-mirrorFloor.position.set(0, FLOOR_Y + 0.002, 0.1);
+mirrorFloor.position.set(0.05, FLOOR_Y + 0.002, 0.5);
 mirrorFloor.material.transparent = true;
-mirrorFloor.material.opacity = 0.22;
+mirrorFloor.material.opacity = 0.13;
 scene.add(mirrorFloor);
 
 // Seoul Night Street Exterior Backdrop visible right underneath the real photo-scanned Roll-Up Shutter Door!
@@ -1278,9 +1278,9 @@ const neonSign = new THREE.Mesh(new THREE.PlaneGeometry(1.75, 0.88), neonMat);
 neonSign.position.set(0.0, 1.66, -3.08);
 scene.add(neonSign);
 
-// Razor-Sharp High-Res Real-Photo Tool Pegboard flush inside the Cycles-Baked Steel Frame!
+// Razor-Sharp High-Res Real-Photo Tool Pegboard cleanly centered between H-beam and Shelf (x=2.55)!
 const crispPegboard = new THREE.Mesh(
-  new THREE.PlaneGeometry(1.56, 1.12),
+  new THREE.PlaneGeometry(1.46, 1.12),
   new THREE.MeshStandardMaterial({
     map: pegCol,
     normalMap: pegNrm,
@@ -1289,7 +1289,7 @@ const crispPegboard = new THREE.Mesh(
     metalness: 0.35,
   })
 );
-crispPegboard.position.set(2.25, 1.72, -3.055);
+crispPegboard.position.set(2.55, 1.72, -3.055);
 scene.add(crispPegboard);
 
 // Soft Real Contact Shadow Disc on Turntable Top right underneath the bike tires & stand!
@@ -1616,10 +1616,11 @@ function updateChainAndTireVisuals() {
   }
 }
 
-// Physically hang Siwoo's OWNED dream bikes on the right showroom wall!
+// Physically hang Siwoo's OWNED dream bikes cleanly on right concrete wall (73cm+ clear of steel shelf!)
 function rebuildWallShowcase() {
   while (wallRackGroup.children.length) wallRackGroup.remove(wallRackGroup.children[0]);
-  const showList = save.owned.slice(-3); // Display up to 3 latest owned bikes on the right concrete wall!
+  const showList = save.owned.slice(-3); // Up to 3 owned bikes neatly spaced along right wall, well clear of back-right shelf (z <= -1.75)!
+  const bracketMat = new THREE.MeshStandardMaterial({ color: '#1e242d', metalness: 0.8, roughness: 0.35 });
   showList.forEach((id, idx) => {
     const b = BIKE_BY_ID[id];
     if (!b) return;
@@ -1639,10 +1640,18 @@ function rebuildWallShowcase() {
     const rw = ASSETS.wheels[b.defaultRW].clone(true); rw.position.set(-0.485, 0.340, 0);
     const br = ASSETS.bars[b.defaultBar].clone(true); br.position.set(0.312, 0.848, 0);
     g.add(fr, fw, rw, br);
-    g.scale.setScalar(0.86);
+    g.scale.setScalar(0.84);
     g.rotation.y = -Math.PI / 2;
-    g.position.set(3.82, 1.35 + (idx % 2) * 0.02, -1.2 + idx * 1.45);
+    const wz = -0.30 + idx * 1.58; // First bike rear wheel ends at z = -1.00, 75cm clear of steel shelf at z = -1.75!
+    g.position.set(3.84, 1.45, wz);
     wallRackGroup.add(g);
+
+    // Physical steel wall-mount hanger bracket supporting top tube!
+    const plate = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.22, 0.12), bracketMat);
+    plate.position.set(4.06, 2.08, wz);
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.035, 0.04), bracketMat);
+    arm.position.set(3.94, 2.11, wz);
+    wallRackGroup.add(plate, arm);
   });
 }
 
@@ -2444,6 +2453,15 @@ function applyQAHook() {
     rebuildWallShowcase();
     openShowcaseBike(BIKE_BY_ID.bt_stealth, true);
     setCamMode('walk');
+  } else if (location.hash === '#qa-corner') {
+    // Exact angle matching user's screenshot to verify ZERO collisions!
+    save.owned = ['unknown_lv1'];
+    rebuildWallShowcase();
+    renderHud();
+    camera.position.set(-0.65, 1.32, 1.35);
+    controls.target.set(2.35, 1.08, -2.05);
+    controls.update();
+    camGoalPos = null;
   } else if (location.hash === '#qa-showroom') {
     save.cash = 10000;
     save.owned = ['unknown_lv1', 'constantine_urbane', 'cervelo_t4'];
