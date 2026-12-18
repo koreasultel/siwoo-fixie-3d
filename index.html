@@ -418,36 +418,35 @@
   }
   .mb-sub { font-size: 13px; font-weight: 800; color: #fff; margin-top: 4px; }
 
-  /* Floating Toast */
+  /* Subtle Compact Top Notification Pill (NEVER blocks center bike/road!) */
   #toastBox {
     position: fixed;
     left: 50%;
-    top: 30%;
+    top: calc(max(8px, env(safe-area-inset-top)) + 42px);
     transform: translateX(-50%);
     z-index: 46;
     pointer-events: none;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 6px;
   }
   .toast-item {
-    padding: 7px 14px;
+    padding: 4px 10px;
     border-radius: 999px;
-    background: rgba(10, 14, 22, 0.94);
-    border: 1.5px solid rgba(250, 204, 21, 0.7);
-    color: #fef08a;
-    font-size: 12.5px;
-    font-weight: 900;
+    background: rgba(10, 14, 22, 0.80);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    color: #f1f5f9;
+    font-size: 10.5px;
+    font-weight: 700;
     white-space: nowrap;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
-    animation: toastPop 1.4s ease forwards;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+    animation: toastPop 1.15s ease forwards;
   }
   @keyframes toastPop {
-    0% { opacity: 0; transform: translateY(10px) scale(0.9); }
-    15% { opacity: 1; transform: translateY(0) scale(1); }
-    80% { opacity: 1; transform: translateY(-6px); }
-    100% { opacity: 0; transform: translateY(-18px); }
+    0% { opacity: 0; transform: translateY(-6px) scale(0.95); }
+    16% { opacity: 1; transform: translateY(0) scale(1); }
+    82% { opacity: 1; transform: translateY(0); }
+    100% { opacity: 0; transform: translateY(-6px); }
   }
 
   /* Sleek Frosted-Glass Virtual Thumb Joystick */
@@ -512,21 +511,21 @@
   }
   #rideHud.active { display: flex; }
   .speed-box {
-    min-width: 126px;
-    background: rgba(9, 13, 22, 0.84);
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    border-radius: 14px;
-    padding: 8px 12px;
+    min-width: 104px;
+    background: rgba(9, 13, 22, 0.80);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 12px;
+    padding: 6px 10px;
     text-align: right;
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.38);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.34);
   }
   .speed-num {
-    font-size: 28px;
+    font-size: 22px;
     font-weight: 900;
     font-variant-numeric: tabular-nums;
     color: #f8fafc;
     line-height: 0.95;
-    letter-spacing: -0.6px;
+    letter-spacing: -0.5px;
   }
   .speed-bar-bg {
     height: 4px;
@@ -1482,6 +1481,7 @@ const SFX_FILES = {
   chainClean:  'assets/sfx/chain_loop_clean.mp3',
   chainRust:   'assets/sfx/chain_loop_rust.mp3',
   skid:        'assets/sfx/tire_skid.mp3',
+  skidLock:    'assets/sfx/skid_lock.mp3',
   crash:       'assets/sfx/crash_impact.mp3',
   jumpLand:    'assets/sfx/jump_land.mp3',
   police:      'assets/sfx/police_siren.mp3',
@@ -1557,10 +1557,10 @@ const SFX = {
   pump()   { if (!playSample('pump', 0.80, 1.0, 0.05)) noise(0.16, 2200, 0.18); },
   scrub()  { if (!playSample('sprayOil', 0.72, 1.0, 0.06)) noise(0.10, 3200, 0.12); },
   paint()  { if (!playSample('sprayPaint', 0.65, 1.0, 0.04)) noise(0.46, 3300, 0.15); },
-  skid()   { playSample('skid', 0.45, 1.05, 0.05); },
+  skid()   { playSample('skidLock', 0.65, 1.0, 0.05); },
   fishtailWhip(side = 0) {
-    // Punchy drift whip reversal accent layered over continuous real rubber-skid loop!
-    playSample('skid', 0.36, side ? 1.16 : 0.94, 0.03);
+    // Crisp 700x25c bicycle rear-lock clunk + asphalt rubber bite ("탁—스쉭!") — zero car siren howl!
+    playSample('skidLock', 0.56, side ? 1.08 : 0.94, 0.04);
   },
   crash()       { playSample('crash', 0.86, 1.0, 0.07); },
   jumpLand()    { playSample('jumpLand', 0.84, 1.0, 0.06); },
@@ -2224,21 +2224,21 @@ const rideRoadSegs = [];
 const rideWindLines = [];
 const rideHighwayCars = [];
 const skidMarks = [];
-const skidMarkGeo = new THREE.PlaneGeometry(1.0, 0.115);
+const skidMarkGeo = new THREE.PlaneGeometry(1.0, 0.044);
 const skidMarkTex = (() => {
   const c = document.createElement('canvas');
   c.width = 64; c.height = 64;
   const x = c.getContext('2d');
   const g = x.createLinearGradient(0, 0, 0, 64);
   g.addColorStop(0.0, 'rgba(6,8,12,0.0)');
-  g.addColorStop(0.22, 'rgba(8,10,14,0.78)');
-  g.addColorStop(0.5, 'rgba(4,5,8,0.92)');
-  g.addColorStop(0.78, 'rgba(8,10,14,0.78)');
+  g.addColorStop(0.22, 'rgba(8,10,14,0.72)');
+  g.addColorStop(0.5, 'rgba(4,5,8,0.88)');
+  g.addColorStop(0.78, 'rgba(8,10,14,0.72)');
   g.addColorStop(1.0, 'rgba(6,8,12,0.0)');
   x.fillStyle = g; x.fillRect(0, 0, 64, 64);
   return new THREE.CanvasTexture(c);
 })();
-const skidMarkMat = new THREE.MeshBasicMaterial({ map: skidMarkTex, transparent: true, opacity: 0.82, depthWrite: false });
+const skidMarkMat = new THREE.MeshBasicMaterial({ map: skidMarkTex, transparent: true, opacity: 0.74, depthWrite: false });
 
 function buildOutdoorRideWorld() {
   // 1. REAL Photo-Scanned Korean Han River Damp Night Asphalt Road (264m seamless horizon + rich dark charcoal wet tone!)
@@ -2863,9 +2863,9 @@ function emit3DParticles(pos, colorHex, count = 16, spread = 1.6, grav = 4.2, li
     }
     let m;
     if (isSmoke) {
-      const smMat = new THREE.SpriteMaterial({ map: smokeTex, color: colorHex, transparent: true, opacity: 0.42, depthWrite: false });
+      const smMat = new THREE.SpriteMaterial({ map: smokeTex, color: colorHex, transparent: true, opacity: 0.22, depthWrite: false });
       m = new THREE.Sprite(smMat);
-      m.scale.setScalar(0.18 + Math.random() * 0.10);
+      m.scale.setScalar(0.09 + Math.random() * 0.05);
     } else {
       m = new THREE.Mesh(isMist ? mistGeo : sparkGeo, mat);
     }
@@ -3352,7 +3352,7 @@ function setGarageVisible(show) {
 
 // Preset camera offsets around the riding bike for instant 1-tap switching (all freely 360° draggable!)
 const RIDE_ANGLES = [
-  { name: '리얼 추격',     off: [-2.25, 1.08,  1.45], tgt: [ 0.45, 0.52, 0] },
+  { name: '리얼 추격',     off: [-2.55, 1.18,  0.58], tgt: [ 0.85, 0.56, 0] },
   { name: '1인칭 핸들',    pov: true },
   { name: '뒷바퀴 로우캠', off: [-1.72, 0.42,  1.24], tgt: [-0.15, 0.34, 0] },
   { name: '정면 역주행',   off: [ 2.25, 0.90,  1.48], tgt: [ 0.00, 0.50, 0] },
@@ -3530,14 +3530,15 @@ window.addEventListener('pointermove', e => {
 });
 window.addEventListener('pointerup', e => { if (e.pointerId === lookDragId) lookDragId = null; });
 
-// Authentic Fishtail + Left Drift + Right Drift Skidding Triggers!
+// Authentic Direct-Feel Fixie Skidding Triggers (NO center popup spam, instant responsive lock & release!)
 const startSkid = (mode = 'fish') => {
   if (state.camMode !== 'ride') return;
   initAudio();
-  if (state.rideSpeed < 16) state.rideSpeed = 42;
+  if (state.rideSpeed < 16) state.rideSpeed = 38;
   state.skidMode = mode;
   state.skidHeld = true;
-  state.skidAutoTimer = (mode === 'fish') ? 2.2 : 0.75;
+  // Quick-tap fishtail gives crisp 0.9s 2-whip flick; holding keeps natural slide until release!
+  state.skidAutoTimer = (mode === 'fish') ? 0.92 : 0.22;
   if (!state.skidding) {
     state.skidPhase = 0;
     state.skidElapsed = 0;
@@ -3549,9 +3550,6 @@ const startSkid = (mode = 'fish') => {
   $('skidLeftBtn').classList.toggle('skidding', mode === 'left');
   $('skidRightBtn').classList.toggle('skidding', mode === 'right');
   SFX.fishtailWhip(mode === 'right' ? 1 : 0);
-  if (mode === 'left') showToast('⬅️ 좌 드리프트 스키딩!!');
-  else if (mode === 'right') showToast('➡️ 우 드리프트 스키딩!!');
-  else showToast('🐟 물고기 스키딩!! 좌우 휩 S자 스키드마크!!');
 };
 const endSkid = () => {
   state.skidHeld = false;
@@ -3572,14 +3570,13 @@ $('skidRightBtn').addEventListener('pointerup', e => { e.stopPropagation(); endS
 $('skidRightBtn').addEventListener('pointercancel', endSkid);
 $('skidRightBtn').addEventListener('pointerleave', endSkid);
 
-// Out-of-Saddle "댄싱 스프린트" Button (Hold for 68 km/h Standing Pedal Rock + Wind Rush!)
+// Out-of-Saddle "댄싱 스프린트" Button (Zero popup spam — instant pedal torque feel!)
 const startSprint = () => {
   if (state.camMode !== 'ride') return;
   RideAudio.start();
   state.sprinting = true;
   state.skidHeld = false; state.skidAutoTimer = 0;
   $('sprintBtn').classList.add('sprinting');
-  showToast('⚡ 댄싱 스프린트!! 68 km/h 풀가속!');
 };
 const endSprint = () => {
   state.sprinting = false;
@@ -3870,11 +3867,12 @@ function generateOrder() {
 /* ================= 9. UI RENDERING ================= */
 function showToast(msg) {
   const b = $('toastBox');
+  b.innerHTML = ''; // Single clean top pill — never stacks multiple popups over the 3D scene!
   const d = document.createElement('div');
   d.className = 'toast-item';
   d.textContent = msg;
   b.appendChild(d);
-  setTimeout(() => d.remove(), 1450);
+  setTimeout(() => { if (d.parentNode === b) d.remove(); }, 1180);
 }
 
 function renderHud() {
@@ -4720,30 +4718,34 @@ function animate() {
 
     if (skidActive) {
       state.skidElapsed += dt;
-      state.rideSpeed = isSkidQA ? 54 : Math.max(state.skidHeld ? 12 : 24, state.rideSpeed - (state.skidMode === 'fish' ? 11.5 : 8.5) * dt);
+      // Real fixie braking friction: locking rear tire scrubs speed naturally (faster deceleration at high speed!)
+      const brakeDecel = (state.skidMode === 'fish') ? 14.5 : 13.0;
+      state.rideSpeed = isSkidQA ? 48 : Math.max(state.skidHeld ? 8 : 18, state.rideSpeed - brakeDecel * dt);
 
-      const env = Math.min(1.0, state.skidElapsed / 0.14);
+      // Smooth progressive breakaway envelope (0.18s organic weight transfer instead of robotic instant snap!)
+      const env = Math.min(1.0, state.skidElapsed / 0.18);
+      const spdSlip = Math.min(1.0, state.rideSpeed / 44);
       let targetYaw = 0;
       if (state.skidMode === 'left') {
-        // TRUE SUSTAINED LEFT DRIFT: Rear tail whips out right (-yaw or +yaw: +yaw moves rear to +Z right, nose cuts left -Z!)
-        targetYaw = (0.58 + Math.min(0.14, state.rideSpeed * 0.0022)) * env + steer * 0.20;
-        const driftForceZ = -3.65 + steer * 2.15;
-        state.latVelZ = THREE.MathUtils.lerp(state.latVelZ, driftForceZ, 0.14);
-        skidIntensity = 0.92;
+        // REAL CONTROLLED LEFT FIXIE SKID: ~21 deg tail step-out, natural counter-lean, smooth left arc carve!
+        targetYaw = (0.34 + 0.08 * spdSlip) * env + steer * 0.16;
+        const driftForceZ = (-2.35 * (0.45 + 0.55 * spdSlip)) + steer * 1.95;
+        state.latVelZ = THREE.MathUtils.lerp(state.latVelZ, driftForceZ, 0.10);
+        skidIntensity = 0.78 * spdSlip + 0.18;
       } else if (state.skidMode === 'right') {
-        // TRUE SUSTAINED RIGHT DRIFT: Rear tail kicks out left (-Z) while bike carves hard right (+Z)!
-        targetYaw = -(0.58 + Math.min(0.14, state.rideSpeed * 0.0022)) * env + steer * 0.20;
-        const driftForceZ = 3.65 + steer * 2.15;
-        state.latVelZ = THREE.MathUtils.lerp(state.latVelZ, driftForceZ, 0.14);
-        skidIntensity = 0.92;
+        // REAL CONTROLLED RIGHT FIXIE SKID: ~21 deg tail step-out, natural counter-lean, smooth right arc carve!
+        targetYaw = -(0.34 + 0.08 * spdSlip) * env + steer * 0.16;
+        const driftForceZ = (2.35 * (0.45 + 0.55 * spdSlip)) + steer * 1.95;
+        state.latVelZ = THREE.MathUtils.lerp(state.latVelZ, driftForceZ, 0.10);
+        skidIntensity = 0.78 * spdSlip + 0.18;
       } else {
-        // FISHTAIL WHIP SKID: Rapid alternating left-right S-wave!
-        state.skidPhase += dt * (6.8 + state.rideSpeed * 0.075);
-        const wave = Math.sin(state.skidPhase) + 0.18 * Math.sin(3.0 * state.skidPhase);
-        const maxYaw = (0.48 + Math.min(0.14, state.rideSpeed * 0.0025)) * env;
-        targetYaw = wave * maxYaw + steer * 0.22;
-        state.latVelZ = THREE.MathUtils.lerp(state.latVelZ, steer * 2.25 + Math.cos(state.skidPhase) * 0.55, 0.16);
-        skidIntensity = Math.min(1.0, Math.abs(wave));
+        // REAL HUMAN-RHYTHM FISHTAIL ("물고기 스키딩"): organic pause-hold on each side + crisp hip-whip across center!
+        state.skidPhase += dt * (4.7 + spdSlip * 1.15);
+        const whipWave = Math.tanh(Math.sin(state.skidPhase) * 1.85);
+        const maxYaw = (0.31 + 0.09 * spdSlip) * env;
+        targetYaw = whipWave * maxYaw + steer * 0.18;
+        state.latVelZ = THREE.MathUtils.lerp(state.latVelZ, steer * 2.1 + Math.cos(state.skidPhase) * 0.32, 0.12);
+        skidIntensity = Math.min(1.0, (0.35 + Math.abs(whipWave) * 0.65) * spdSlip);
         const curHalf = Math.floor((state.skidPhase + Math.PI * 0.5) / Math.PI);
         if (curHalf !== state.lastWhipHalf && !isRideQA) {
           state.lastWhipHalf = curHalf;
@@ -4751,17 +4753,17 @@ function animate() {
         }
       }
 
-      // TRUE FRONT-AXLE PIVOT + Real Lateral Drift Slide + Counter-Steer!
-      bikeRoot.rotation.y = THREE.MathUtils.lerp(bikeRoot.rotation.y, targetYaw, 0.26);
+      // TRUE FRONT-AXLE PIVOT + Real Smooth Weight-Forward Braking Posture & Counter-Steer!
+      bikeRoot.rotation.y = THREE.MathUtils.lerp(bikeRoot.rotation.y, targetYaw, 0.18);
       const yawNow = bikeRoot.rotation.y;
       state.laneZ += state.latVelZ * dt;
       bikeRoot.position.x = 0.50 * (1.0 - Math.cos(yawNow));
       bikeRoot.position.z = state.laneZ + 0.50 * Math.sin(yawNow);
 
-      // Opposite rider counter-lean + weight-forward nose dip + crisp asphalt tire chatter!
-      bikeRoot.rotation.x = THREE.MathUtils.lerp(bikeRoot.rotation.x, -yawNow * 0.52 + Math.sin(t * 52) * 0.014, 0.28);
-      bikeRoot.rotation.z = THREE.MathUtils.lerp(bikeRoot.rotation.z, -0.056, 0.22);
-      targetSteerWheel = -yawNow * 0.58;
+      // Subtle authentic counter-lean + weight-forward nose dive + fine asphalt grit vibration!
+      bikeRoot.rotation.x = THREE.MathUtils.lerp(bikeRoot.rotation.x, -yawNow * 0.44 + Math.sin(t * 46) * 0.008, 0.22);
+      bikeRoot.rotation.z = THREE.MathUtils.lerp(bikeRoot.rotation.z, -0.036, 0.18);
+      targetSteerWheel = -yawNow * 0.68;
     } else {
       state.prevRearWorld = null;
       const isSprintNow = joyUp > 0.35 || state.sprinting;
@@ -5046,12 +5048,13 @@ function animate() {
         state.prevRearWorld = new THREE.Vector3(rearX, 0, rearZ);
       }
 
-      if (Math.random() < 0.85) {
-        const smokePos = new THREE.Vector3(rearX, 0.075, rearZ);
-        emit3DParticles(smokePos, '#cbd5e1', 2, 0.38, -0.45, 0.82, 'smoke');
+      // Subtle low asphalt rubber-dust wisps right at rear tire contact patch (NO cartoon burnout smoke clouds!)
+      if (Math.random() < 0.45 && state.rideSpeed > 18) {
+        const smokePos = new THREE.Vector3(rearX, 0.032, rearZ);
+        emit3DParticles(smokePos, '#94a3b8', 1, 0.22, -0.18, 0.44, 'smoke');
         const lastP = fxParticles[fxParticles.length - 1];
         if (lastP) {
-          const driftPush = state.skidMode === 'left' ? 1.2 : (state.skidMode === 'right' ? -1.2 : -Math.cos(state.skidPhase) * 1.25);
+          const driftPush = state.skidMode === 'left' ? 0.55 : (state.skidMode === 'right' ? -0.55 : -Math.cos(state.skidPhase) * 0.55);
           lastP.vel.z += driftPush;
         }
       }
@@ -5091,10 +5094,10 @@ function animate() {
       });
     }
 
-    // Dynamic Speed FOV Warp + Impact Camera Shake Decay!
+    // Dynamic Speed FOV Warp (Sprint widens FOV; Skid braking tightens FOV slightly for authentic weight-transfer feel!)
     const isPovNow = !!RIDE_ANGLES[state.rideAngleIdx]?.pov;
     if (bikeHeadBeamMesh) bikeHeadBeamMesh.visible = !isPovNow;
-    const targetFov = (isPovNow ? 64 : 44) + Math.max(0, state.rideSpeed - 28) * 0.30 + (isAirborne ? 5.0 : 0);
+    const targetFov = (isPovNow ? 64 : 44) + Math.max(0, state.rideSpeed - 28) * 0.28 + (isAirborne ? 4.5 : 0) - (skidActive ? 2.6 : 0);
     if (Math.abs(camera.fov - targetFov) > 0.08) {
       camera.fov = THREE.MathUtils.lerp(camera.fov, targetFov, 0.08);
       camera.updateProjectionMatrix();
@@ -5214,8 +5217,8 @@ function animate() {
     pt.mesh.position.addScaledVector(pt.vel, dt);
     const frac = pt.age / pt.life;
     if (pt.isSmoke) {
-      pt.mesh.scale.setScalar((pt.baseScale || 0.20) * (1.0 + frac * 1.65));
-      pt.mesh.material.opacity = 0.42 * (1.0 - frac);
+      pt.mesh.scale.setScalar((pt.baseScale || 0.11) * (1.0 + frac * 1.25));
+      pt.mesh.material.opacity = 0.22 * (1.0 - frac);
     } else {
       const s = pt.isMist ? (0.45 + frac * 1.35) : Math.max(0.05, 1.0 - frac);
       pt.mesh.scale.setScalar(s);
@@ -5535,30 +5538,30 @@ function applyQAHook() {
     state.rideSpeed = 54;
     state.laneZ = -1.25;
     state.skidding = true; state.skidHeld = true; state.skidMode = 'left'; state.skidElapsed = 0.6;
-    const yawNow = 0.62;
-    bikeRoot.rotation.set(-0.32, yawNow, -0.05);
+    const yawNow = 0.38;
+    bikeRoot.rotation.set(-0.18, yawNow, -0.036);
     bikeRoot.position.set(0.50 * (1 - Math.cos(yawNow)), 0, state.laneZ + 0.50 * Math.sin(yawNow));
     clearRideHazards();
     spawnRideHazard('police', 8.8, 1.55);
     spawnRideHazard('barrier', 17.5, -1.65);
     spawnRideHazard('ramp', 25.0, 0.0);
-    // Bold curved left-drift black rubber skid mark behind rear wheel!
+    // Realistic thin 700x25c black rubber skid ribbon behind rear wheel!
     let prevX = bikeRoot.position.x - 0.485 * Math.cos(yawNow);
     let prevZ = bikeRoot.position.z + 0.485 * Math.sin(yawNow);
     for (let k = 1; k <= 26; k++) {
       const nx = prevX - 0.25;
-      const nz = prevZ + 0.085;
+      const nz = prevZ + 0.065;
       const sm = new THREE.Mesh(skidMarkGeo, skidMarkMat);
       sm.rotation.x = -Math.PI / 2;
       sm.rotation.z = Math.atan2(-(prevZ - nz), prevX - nx);
-      sm.scale.x = Math.hypot(prevX - nx, prevZ - nz) + 0.05;
+      sm.scale.x = Math.hypot(prevX - nx, prevZ - nz) + 0.04;
       sm.position.set((prevX + nx) * 0.5, 0.011, (prevZ + nz) * 0.5);
       rideWorld.add(sm); skidMarks.push({ mesh: sm, age: 0 });
       prevX = nx; prevZ = nz;
     }
-    emit3DParticles(new THREE.Vector3(-0.42, 0.10, state.laneZ + 0.35), '#cbd5e1', 8, 0.35, -0.18, 2.5, 'smoke');
-    camera.position.set(-4.15, 1.62, 0.85);
-    controls.target.set(3.2, 0.65, -0.15);
+    emit3DParticles(new THREE.Vector3(-0.42, 0.04, state.laneZ + 0.22), '#94a3b8', 3, 0.18, -0.10, 2.0, 'smoke');
+    camera.position.set(-2.95, 1.18, -0.10);
+    controls.target.set(1.6, 0.58, -0.35);
     controls.update();
   } else if (location.hash === '#qa-ride-jump') {
     // Showcase Pinarello Bolide HR LAUNCHING MID-AIR off Glowing 3D Neon Jump Ramp over Construction Barrier with Police Car ahead!
