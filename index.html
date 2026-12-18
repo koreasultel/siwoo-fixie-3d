@@ -983,7 +983,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
@@ -1113,51 +1113,98 @@ scene.fog = new THREE.FogExp2('#07090d', 0.036);
 const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.08, 40);
 camera.position.set(1.62, 1.02, 2.75);
 
-// PBR Environment Reflections (Moody Dark Studio IBL!)
+// Real Photographed 1K 32-bit Garage HDRI (Poly Haven CC0 auto_service) for Authentic Automotive Reflections!
 const pmrem = new THREE.PMREMGenerator(renderer);
-scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-scene.environmentIntensity = 0.48;
+pmrem.compileEquirectangularShader();
+new RGBELoader().load('assets/textures/auto_service_1k.hdr', hdrTex => {
+  hdrTex.mapping = THREE.EquirectangularReflectionMapping;
+  scene.environment = pmrem.fromEquirectangular(hdrTex).texture;
+  scene.environmentIntensity = 0.72;
+  hdrTex.dispose();
+});
 
-// Post-processing: crisp UnrealBloom strictly on glowing neon & red LEDs (zero white blowout!)
+// Post-processing: crisp UnrealBloom strictly on glowing neon & red LEDs
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
-const bloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.24, 0.48, 0.98);
+const bloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.22, 0.45, 0.99);
 composer.addPass(bloomPass);
 
 // OrbitControls (360° Free Rotation around turntable!)
 const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true;
 controls.dampingFactor = 0.07;
-controls.target.set(0.0, 0.62, 0.0);
-controls.minDistance = 1.05;
+controls.target.set(0.0, 0.60, 0.0);
+controls.minDistance = 1.02;
 controls.maxDistance = 4.6;
 controls.maxPolarAngle = Math.PI * 0.495;
 controls.minPolarAngle = 0.14;
 
-// Textures
+// Real Macro Component Textures & Normal Maps
 const texLoader = new THREE.TextureLoader();
 function loadTex(path, rx = 1, ry = 1, srgb = true) {
   const t = texLoader.load(path);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.repeat.set(rx, ry);
   if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
   return t;
 }
-const brickCol = loadTex('assets/textures/brick_albedo.webp', 3.5, 1.9, true);
-const brickNrm = loadTex('assets/textures/brick_normal.webp', 3.5, 1.9, false);
-const floorCol = loadTex('assets/textures/floor_albedo.webp', 4.5, 4.5, true);
-const floorNrm = loadTex('assets/textures/floor_normal.webp', 4.5, 4.5, false);
-const concCol  = loadTex('assets/textures/concrete_albedo.webp', 3, 1.8, true);
-const concNrm  = loadTex('assets/textures/concrete_normal.webp', 3, 1.8, false);
-const carbonCol = loadTex('assets/textures/carbon_albedo.webp', 5, 5, true);
-const carbonNrm = loadTex('assets/textures/carbon_normal.webp', 5, 5, false);
-const streetTex = loadTex('assets/textures/night_street.jpg', 1, 1, true);
+const carbonCol    = loadTex('assets/textures/carbon_albedo.webp', 5, 5, true);
+const carbonNrm    = loadTex('assets/textures/carbon_normal.webp', 5, 5, false);
+const barTapeCol   = loadTex('assets/textures/bartape_albedo.webp', 2, 2, true);
+const barTapeNrm   = loadTex('assets/textures/bartape_normal.webp', 2, 2, false);
+const saddleCol    = loadTex('assets/textures/saddle_albedo.webp', 2, 2, true);
+const saddleNrm    = loadTex('assets/textures/saddle_normal.webp', 2, 2, false);
+const tireCol      = loadTex('assets/textures/tire_albedo.webp', 1, 1, true);
+const tireNrm      = loadTex('assets/textures/tire_normal.webp', 1, 1, false);
+const turnCol      = loadTex('assets/textures/turntable_albedo.webp', 1, 1, true);
+const turnNrm      = loadTex('assets/textures/turntable_normal.webp', 1, 1, false);
+const pegCol       = loadTex('assets/textures/pegboard_albedo.webp', 1, 1, true);
+const pegNrm       = loadTex('assets/textures/pegboard_normal.webp', 1, 1, false);
+const streetTex    = loadTex('assets/textures/night_street.jpg', 1, 1, true);
 
-// --- LIGHTING (Moody GTA Los Santos Customs High-Contrast Lighting!) ---
-scene.add(new THREE.AmbientLight('#161c28', 0.22));
+// Crisp Circular Tire & Pro Rim Sidewall Decals (CanvasTexture mapped onto Wheel Annulus!)
+function makeRingDecal(items, radiusPct = 0.90, fontSize = 36, color = '#e2e8f0') {
+  const c = document.createElement('canvas');
+  c.width = 1024; c.height = 1024;
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0, 0, 1024, 1024);
+  const cx = 512, cy = 512, R = 512 * radiusPct;
+  ctx.font = `italic 900 ${fontSize}px "Arial Black", sans-serif`;
+  ctx.fillStyle = color;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  items.forEach(({ text, startDeg, stepDeg, col }) => {
+    if (col) ctx.fillStyle = col;
+    for (let i = 0; i < text.length; i++) {
+      const a = (startDeg + i * stepDeg) * Math.PI / 180;
+      ctx.save();
+      ctx.translate(cx + Math.cos(a) * R, cy + Math.sin(a) * R);
+      ctx.rotate(a + Math.PI / 2);
+      ctx.fillText(text[i], 0, 0);
+      ctx.restore();
+    }
+  });
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.flipY = false;
+  t.anisotropy = 8;
+  return t;
+}
+const tireDecalTex = makeRingDecal([
+  { text: 'CONTINENTAL  GATORSKIN', startDeg: -125, stepDeg: 3.1, col: '#f1f5f9' },
+  { text: '700x25C  TRACK',         startDeg: 55,   stepDeg: 3.1, col: '#f59e0b' },
+], 0.955, 22);
+const rimDecalTex = makeRingDecal([
+  { text: 'PRO  CARBON', startDeg: -115, stepDeg: 4.5, col: '#f8fafc' },
+  { text: 'TRACK  AERO', startDeg: 65,   stepDeg: 4.5, col: '#ef4444' },
+], 0.87, 36);
 
-const keySpot = new THREE.SpotLight('#fff0dc', 13.5, 12, Math.PI / 4.4, 0.62, 1.35);
-keySpot.position.set(1.25, 3.75, 1.85);
+// --- LIGHTING (Balanced for Real HDRI + Cycles Baked Room + Crisp Dynamic Bike Shadows!) ---
+scene.add(new THREE.AmbientLight('#1a202c', 0.14));
+
+const keySpot = new THREE.SpotLight('#fff0dc', 11.0, 11, Math.PI / 3.6, 0.72, 1.4);
+keySpot.position.set(1.15, 3.65, 1.75);
 keySpot.target.position.set(0, 0.45, 0);
 keySpot.castShadow = true;
 keySpot.shadow.mapSize.set(1024, 1024);
@@ -1165,94 +1212,37 @@ keySpot.shadow.bias = -0.0005;
 scene.add(keySpot);
 scene.add(keySpot.target);
 
-const backSpot = new THREE.SpotLight('#ffdfc0', 7.5, 10, Math.PI / 4.0, 0.68, 1.4);
-backSpot.position.set(-1.3, 3.5, -1.6);
+const backSpot = new THREE.SpotLight('#ffe0c2', 6.5, 10, Math.PI / 3.8, 0.75, 1.4);
+backSpot.position.set(-1.25, 3.45, -1.55);
 backSpot.target.position.set(0, 0.5, 0);
 scene.add(backSpot);
 scene.add(backSpot.target);
 
-const neonLight = new THREE.PointLight('#ff3026', 8.5, 7.0, 1.5);
-neonLight.position.set(0.0, 1.72, -2.55);
+const neonLight = new THREE.PointLight('#ff3026', 6.5, 6.5, 1.5);
+neonLight.position.set(0.0, 1.66, -2.55);
 scene.add(neonLight);
 
-const streetRim = new THREE.DirectionalLight('#4f9cff', 1.65);
-streetRim.position.set(-5.0, 1.8, -0.5);
+const streetRim = new THREE.DirectionalLight('#4f9cff', 1.45);
+streetRim.position.set(-5.0, 1.6, -0.35);
 scene.add(streetRim);
 
-// --- 3D GARAGE ARCHITECTURE ---
+// --- REAL CYCLES-BAKED GARAGE + LIVE GLOSSY FLOOR REFLECTION + NIGHT STREET ---
 const FLOOR_Y = -0.09;
 
-// Real-Time Reflective Glossy Epoxy Garage Floor!
-const mirrorFloor = new Reflector(new THREE.PlaneGeometry(11, 10), {
+// Subtle glossy mirror sheen overlay on the Cycles-baked dark epoxy floor so the 3D fixie & neon reflect cleanly!
+const mirrorFloor = new Reflector(new THREE.PlaneGeometry(5.6, 5.2), {
   clipBias: 0.003,
   textureWidth: 512,
   textureHeight: 512,
-  color: 0x3b4250,
+  color: 0x22262e,
 });
 mirrorFloor.rotation.x = -Math.PI / 2;
-mirrorFloor.position.y = FLOOR_Y - 0.002;
+mirrorFloor.position.set(0, FLOOR_Y + 0.002, 0.1);
+mirrorFloor.material.transparent = true;
+mirrorFloor.material.opacity = 0.22;
 scene.add(mirrorFloor);
 
-const epoxyOverlay = new THREE.Mesh(
-  new THREE.PlaneGeometry(11, 10),
-  new THREE.MeshStandardMaterial({
-    map: floorCol,
-    normalMap: floorNrm,
-    normalScale: new THREE.Vector2(0.45, 0.45),
-    roughness: 0.28,
-    metalness: 0.18,
-    transparent: true,
-    opacity: 0.72,
-  })
-);
-epoxyOverlay.rotation.x = -Math.PI / 2;
-epoxyOverlay.position.y = FLOOR_Y;
-epoxyOverlay.receiveShadow = true;
-scene.add(epoxyOverlay);
-
-// Back Brick Wall (deep moody dark Seongsu red brick)
-const backWall = new THREE.Mesh(
-  new THREE.PlaneGeometry(11, 4.5),
-  new THREE.MeshStandardMaterial({ map: brickCol, normalMap: brickNrm, normalScale: new THREE.Vector2(1.2, 1.2), color: '#786e6a', roughness: 0.86 })
-);
-backWall.position.set(0, 2.15, -3.15);
-backWall.receiveShadow = true;
-scene.add(backWall);
-
-// Right Raw Concrete Wall (Showroom Wall!)
-const rightWall = new THREE.Mesh(
-  new THREE.PlaneGeometry(10, 4.5),
-  new THREE.MeshStandardMaterial({ map: concCol, normalMap: concNrm, color: '#6e7580', roughness: 0.78 })
-);
-rightWall.rotation.y = -Math.PI / 2;
-rightWall.position.set(4.1, 2.15, 0.8);
-scene.add(rightWall);
-
-// Ceiling & Industrial Steel Beams
-const ceil = new THREE.Mesh(
-  new THREE.PlaneGeometry(11, 10),
-  new THREE.MeshStandardMaterial({ color: '#14171e', roughness: 0.9 })
-);
-ceil.rotation.x = Math.PI / 2;
-ceil.position.y = 4.25;
-scene.add(ceil);
-
-// Left Wall with Open Roll-Up Shutter Door framing Seoul Night Street!
-const leftWallMat = new THREE.MeshStandardMaterial({ map: concCol, normalMap: concNrm, roughness: 0.78 });
-const leftPillarBack = new THREE.Mesh(new THREE.BoxGeometry(0.32, 4.5, 2.2), leftWallMat);
-leftPillarBack.position.set(-4.0, 2.15, -2.2);
-scene.add(leftPillarBack);
-const leftPillarFront = new THREE.Mesh(new THREE.BoxGeometry(0.32, 4.5, 3.0), leftWallMat);
-leftPillarFront.position.set(-4.0, 2.15, 3.2);
-scene.add(leftPillarFront);
-// Rolled-up steel shutter header above doorway
-const shutterMesh = new THREE.Mesh(
-  new THREE.BoxGeometry(0.28, 1.45, 3.1),
-  new THREE.MeshStandardMaterial({ color: '#2b313c', metalness: 0.75, roughness: 0.42 })
-);
-shutterMesh.position.set(-4.0, 3.55, 0.35);
-scene.add(shutterMesh);
-// Seoul Night Street Exterior Backdrop outside the open garage door!
+// Seoul Night Street Exterior Backdrop visible right underneath the real photo-scanned Roll-Up Shutter Door!
 const streetPlane = new THREE.Mesh(
   new THREE.PlaneGeometry(6.8, 3.8),
   new THREE.MeshBasicMaterial({ map: streetTex })
@@ -1261,7 +1251,7 @@ streetPlane.rotation.y = Math.PI / 2;
 streetPlane.position.set(-5.3, 1.55, 0.35);
 scene.add(streetPlane);
 
-// Glowing Red "SIWOO FIXIE" Neon Sign on Back Brick Wall!
+// Glowing Red "SIWOO FIXIE" Neon Sign on Cycles-Baked Back Brick Wall!
 function makeNeonTexture() {
   const c = document.createElement('canvas');
   c.width = 512; c.height = 256;
@@ -1288,48 +1278,46 @@ const neonSign = new THREE.Mesh(new THREE.PlaneGeometry(1.75, 0.88), neonMat);
 neonSign.position.set(0.0, 1.66, -3.08);
 scene.add(neonSign);
 
-// Overhead Track Spotlights + Subtle Volumetric Light Cones
-const coneMat = new THREE.MeshBasicMaterial({
-  color: '#ffebd2', transparent: true, opacity: 0.016, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending
-});
-[[-0.8, 3.9, -0.4], [0.9, 3.9, 0.5]].forEach(([x, y, z]) => {
-  const can = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.085, 0.22, 16), new THREE.MeshStandardMaterial({ color: '#14171d', metalness: 0.7, roughness: 0.35 }));
-  can.position.set(x, y, z);
-  scene.add(can);
-  const bulb = new THREE.Mesh(new THREE.CircleGeometry(0.07, 16), new THREE.MeshBasicMaterial({ color: '#fff4df', toneMapped: false }));
-  bulb.rotation.x = Math.PI / 2;
-  bulb.position.set(x, y - 0.112, z);
-  scene.add(bulb);
-  const cone = new THREE.Mesh(new THREE.ConeGeometry(1.35, 3.6, 24, 1, true), coneMat);
-  cone.position.set(x * 0.4, 2.0, z * 0.4);
-  scene.add(cone);
-});
+// Razor-Sharp High-Res Real-Photo Tool Pegboard flush inside the Cycles-Baked Steel Frame!
+const crispPegboard = new THREE.Mesh(
+  new THREE.PlaneGeometry(1.56, 1.12),
+  new THREE.MeshStandardMaterial({
+    map: pegCol,
+    normalMap: pegNrm,
+    normalScale: new THREE.Vector2(0.75, 0.75),
+    roughness: 0.42,
+    metalness: 0.35,
+  })
+);
+crispPegboard.position.set(2.25, 1.72, -3.055);
+scene.add(crispPegboard);
 
-// POS Cash Counter Desk (Front-Right inside garage for Walk Mode!)
-const posGroup = new THREE.Group();
-const deskBody = new THREE.Mesh(
-  new THREE.BoxGeometry(1.45, 0.92, 0.62),
-  new THREE.MeshStandardMaterial({ color: '#2b1d12', roughness: 0.62 })
+// Soft Real Contact Shadow Disc on Turntable Top right underneath the bike tires & stand!
+function makeContactShadowTex() {
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 256;
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0, 0, 512, 256);
+  const drawBlob = (x, y, rx, ry, a) => {
+    ctx.save(); ctx.translate(x, y); ctx.scale(rx, ry);
+    const g = ctx.createRadialGradient(0, 0, 0.1, 0, 0, 1);
+    g.addColorStop(0, `rgba(0,0,0,${a})`);
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 1, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  };
+  drawBlob(148, 128, 108, 38, 0.78); // rear wheel + stand shadow
+  drawBlob(378, 128, 96, 30, 0.74);  // front wheel shadow
+  drawBlob(260, 128, 195, 58, 0.42); // soft under-bike ambient occlusion
+  return new THREE.CanvasTexture(c);
+}
+const bikeShadowPlane = new THREE.Mesh(
+  new THREE.PlaneGeometry(1.85, 0.92),
+  new THREE.MeshBasicMaterial({ map: makeContactShadowTex(), transparent: true, depthWrite: false })
 );
-deskBody.position.set(0, 0.46, 0);
-deskBody.castShadow = true;
-posGroup.add(deskBody);
-const deskTop = new THREE.Mesh(
-  new THREE.BoxGeometry(1.52, 0.05, 0.68),
-  new THREE.MeshStandardMaterial({ color: '#8f98a6', metalness: 0.85, roughness: 0.28 })
-);
-deskTop.position.set(0, 0.94, 0);
-posGroup.add(deskTop);
-const posScreen = new THREE.Mesh(
-  new THREE.BoxGeometry(0.38, 0.26, 0.03),
-  new THREE.MeshStandardMaterial({ color: '#0ea5e9', emissive: '#0284c7', emissiveIntensity: 1.4, roughness: 0.2 })
-);
-posScreen.position.set(-0.22, 1.15, 0.04);
-posScreen.rotation.x = -0.25;
-posGroup.add(posScreen);
-posGroup.position.set(2.45, FLOOR_Y, 1.35);
-posGroup.rotation.y = -0.55;
-scene.add(posGroup);
+bikeShadowPlane.rotation.x = -Math.PI / 2;
+bikeShadowPlane.position.set(0.0, 0.003, 0.0);
+scene.add(bikeShadowPlane);
 
 /* ================= 4. DYNAMIC BRAND LIVERY DECAL GENERATOR ================= */
 const decalCache = {};
@@ -1379,9 +1367,9 @@ function getBrandDecalTex(bike) {
   return tex;
 }
 
-/* ================= 5. LOAD ALL BLENDER 5.3 GLB ASSETS ================= */
+/* ================= 5. LOAD ALL BLENDER 5.3 + CYCLES BAKED + POLY HAVEN CC0 GLB ASSETS ================= */
 const loader = new GLTFLoader();
-const ASSETS = { frames: {}, wheels: {}, bars: {}, crankset: null, chain: null, turntable: null, chest: null };
+const ASSETS = { frames: {}, wheels: {}, bars: {}, crankset: null, chain: null, turntable: null, roomBaked: null, propsReal: null };
 
 const loadQueue = [
   ...['classic', 'pursuit', 'deep_carbon', 'hyper_track'].map(k => ({ type: 'frames', k, url: `assets/models/frame_${k}.glb` })),
@@ -1390,7 +1378,8 @@ const loadQueue = [
   { type: 'single', k: 'crankset',  url: 'assets/models/fixie_crankset.glb' },
   { type: 'single', k: 'chain',     url: 'assets/models/fixie_chain.glb' },
   { type: 'single', k: 'turntable', url: 'assets/models/turntable_stand.glb' },
-  { type: 'single', k: 'chest',     url: 'assets/models/tool_chest.glb' },
+  { type: 'single', k: 'roomBaked', url: 'assets/models/garage_room_baked.glb' },
+  { type: 'single', k: 'propsReal', url: 'assets/models/garage_props_real.glb' },
 ];
 
 // Active 3D Bike Root on Turntable
@@ -1410,16 +1399,64 @@ function enhanceMaterials(root) {
     n.receiveShadow = true;
     const m = n.material;
     if (!m) return;
-    if (m.name === 'CarbonRim' || m.name === 'CarbonFork' || m.name === 'CarbonDisc' || m.name === 'CarbonTrispoke' || m.name === 'CarbonDeepRim') {
+    const mn = m.name || '';
+    if (mn === 'CarbonRim' || mn === 'CarbonFork' || mn === 'CarbonDisc' || mn === 'CarbonTrispoke' || mn === 'CarbonDeepRim') {
       m.map = carbonCol;
       m.normalMap = carbonNrm;
-      m.normalScale = new THREE.Vector2(0.55, 0.55);
-      m.color = new THREE.Color('#2d323b');
-      m.roughness = 0.28;
-      m.metalness = 0.25;
+      m.normalScale = new THREE.Vector2(0.75, 0.75);
+      m.color = new THREE.Color('#252a32');
+      m.roughness = 0.24;
+      m.metalness = 0.22;
       m.needsUpdate = true;
-    }
-    if (m.name === 'BrandDecal') {
+    } else if (mn === 'BarTape') {
+      m.map = barTapeCol;
+      m.normalMap = barTapeNrm;
+      m.normalScale = new THREE.Vector2(1.45, 1.45);
+      m.color = new THREE.Color('#4a4e54');
+      m.roughness = 0.88;
+      m.metalness = 0.0;
+      m.needsUpdate = true;
+    } else if (mn === 'SaddleLeather') {
+      m.map = saddleCol;
+      m.normalMap = saddleNrm;
+      m.normalScale = new THREE.Vector2(1.15, 1.15);
+      m.color = new THREE.Color('#40444a');
+      m.roughness = 0.78;
+      m.metalness = 0.0;
+      m.needsUpdate = true;
+    } else if (mn === 'TireRubber') {
+      m.map = tireCol;
+      m.normalMap = tireNrm;
+      m.normalScale = new THREE.Vector2(1.25, 1.25);
+      m.color = new THREE.Color('#34363a');
+      m.roughness = 0.92;
+      m.metalness = 0.0;
+      m.needsUpdate = true;
+    } else if (mn === 'TurntableSteel') {
+      m.map = turnCol;
+      m.normalMap = turnNrm;
+      m.normalScale = new THREE.Vector2(0.26, 0.26);
+      m.color = new THREE.Color('#4a505a');
+      m.roughness = 0.36;
+      m.metalness = 0.78;
+      m.needsUpdate = true;
+    } else if (mn === 'TireDecal') {
+      m.map = tireDecalTex;
+      m.transparent = true;
+      m.depthWrite = false;
+      m.polygonOffset = true;
+      m.polygonOffsetFactor = -2;
+      m.side = THREE.DoubleSide;
+      m.needsUpdate = true;
+    } else if (mn === 'RimDecal') {
+      m.map = rimDecalTex;
+      m.transparent = true;
+      m.depthWrite = false;
+      m.polygonOffset = true;
+      m.polygonOffsetFactor = -2;
+      m.side = THREE.DoubleSide;
+      m.needsUpdate = true;
+    } else if (mn === 'BrandDecal') {
       m.transparent = true;
       m.depthWrite = false;
       m.polygonOffset = true;
@@ -1434,7 +1471,7 @@ async function boot3D() {
   let done = 0;
   await Promise.all(loadQueue.map(item => new Promise((res, rej) => {
     loader.load(item.url, gltf => {
-      enhanceMaterials(gltf.scene);
+      if (item.k !== 'roomBaked' && item.k !== 'propsReal') enhanceMaterials(gltf.scene);
       if (item.type === 'single') ASSETS[item.k] = gltf.scene;
       else ASSETS[item.type][item.k] = gltf.scene;
       done++;
@@ -1443,19 +1480,32 @@ async function boot3D() {
     }, undefined, rej);
   })));
 
-  // Place Turntable + Paddock Stand at exact center
+  // 1. Cycles Ray-Traced Baked Architectural Garage Room (Real Global Illumination & AO!)
+  ASSETS.roomBaked.traverse(n => {
+    if (n.isMesh) {
+      n.castShadow = false;
+      n.receiveShadow = false;
+      if (n.material && n.material.emissiveMap) {
+        n.material = new THREE.MeshBasicMaterial({ map: n.material.emissiveMap });
+      }
+    }
+  });
+  scene.add(ASSETS.roomBaked);
+
+  // 2. All 10 Real Photo-Scanned Poly Haven CC0 Props + Real-Photo POS Counter!
+  ASSETS.propsReal.traverse(n => {
+    if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; }
+  });
+  scene.add(ASSETS.propsReal);
+
+  // 3. Real Radial-Brushed Steel Turntable + Paddock Stand
   scene.add(ASSETS.turntable);
 
-  // Place Rolling Red Mechanic Tool Chest on right back wall
-  ASSETS.chest.position.set(2.45, FLOOR_Y, -2.45);
-  ASSETS.chest.rotation.y = -0.35;
-  scene.add(ASSETS.chest);
-
-  // Hang 2 decorative spare carbon trispoke wheels on the back-right brick wall!
-  [-1.85, -1.05].forEach(wx => {
+  // Hang 2 spare carbon trispoke wheels cleanly centered between back-left brick columns!
+  [-2.38, -1.05].forEach(wx => {
     const sw = ASSETS.wheels.trispoke.clone(true);
-    sw.position.set(wx, 1.85, -3.02);
-    sw.scale.setScalar(0.95);
+    sw.position.set(wx, 1.88, -3.02);
+    sw.scale.setScalar(0.88);
     scene.add(sw);
   });
 
