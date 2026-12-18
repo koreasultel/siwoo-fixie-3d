@@ -14,13 +14,13 @@
 </script>
 <style>
   :root {
-    --glass: rgba(10, 14, 21, 0.84);
-    --glass-hi: rgba(16, 22, 33, 0.94);
-    --border: rgba(255, 255, 255, 0.15);
+    --glass: rgba(11, 15, 24, 0.72);
+    --glass-hi: rgba(14, 19, 30, 0.88);
+    --border: rgba(255, 255, 255, 0.11);
     --red: #ef4444;
-    --blue: #2563eb;
+    --blue: #3b82f6;
     --cyan: #38bdf8;
-    --gold: #facc15;
+    --gold: #f5c84c;
     --green: #4ade80;
     --text: #f8fafc;
     --muted: #94a3b8;
@@ -50,6 +50,14 @@
     height: 100%;
     display: block;
     z-index: 1;
+  }
+  /* Subtle Optical Camera Vignette for Natural Studio & Night Depth */
+  #vignette {
+    position: fixed;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    background: radial-gradient(ellipse at 50% 48%, transparent 56%, rgba(2, 5, 11, 0.44) 100%);
   }
 
   /* Loading Curtain */
@@ -100,91 +108,105 @@
   }
   .ui-layer button, .ui-layer .interactive { pointer-events: auto; }
 
-  /* GTA Top HUD */
+  /* Refined Smoked-Glass Top HUD */
   .top-wrap {
-    padding: max(8px, env(safe-area-inset-top)) 10px 0;
+    padding: max(10px, env(safe-area-inset-top)) 12px 0;
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 7px;
   }
   .gta-top-row {
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     justify-content: space-between;
     gap: 8px;
   }
   .gta-brand-box {
-    background: linear-gradient(90deg, rgba(22, 82, 176, 0.94), rgba(14, 42, 94, 0.86));
-    border-left: 3.5px solid #60a5fa;
-    padding: 5px 10px;
-    border-radius: 5px;
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.48);
+    background: rgba(10, 14, 22, 0.72);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    border-left: 2.5px solid #ef4444;
+    padding: 6px 11px;
+    border-radius: 10px;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.36);
   }
   .gta-brand-title {
-    font-size: 12px;
+    font-size: 11.5px;
     font-weight: 900;
-    letter-spacing: 0.6px;
-    color: #fff;
-    line-height: 1.1;
+    letter-spacing: 0.9px;
+    color: #f8fafc;
+    line-height: 1.15;
   }
   .gta-brand-sub {
     font-size: 9.5px;
-    font-weight: 700;
-    color: #bfdbfe;
-    margin-top: 1px;
+    font-weight: 600;
+    color: #94a3b8;
+    margin-top: 2px;
   }
   .gta-right-hud {
     display: flex;
     flex-direction: column;
     align-items: flex-end;
-    gap: 4px;
+    gap: 5px;
   }
   .gta-money-line {
     display: flex;
     align-items: center;
     gap: 7px;
-    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9);
+    background: rgba(10, 14, 22, 0.66);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    padding: 4px 10px 4px 6px;
+    border-radius: 999px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.32);
   }
   .gta-cash {
-    font-size: 18px;
+    font-size: 14.5px;
     font-weight: 900;
-    color: var(--green);
-    letter-spacing: -0.3px;
+    font-variant-numeric: tabular-nums;
+    color: #4ade80;
+    letter-spacing: -0.2px;
   }
   .gta-day {
-    font-size: 10px;
-    font-weight: 900;
-    background: #ef4444;
+    font-size: 9.5px;
+    font-weight: 800;
+    letter-spacing: 0.4px;
+    background: rgba(239, 68, 68, 0.88);
     color: #fff;
-    padding: 2px 6px;
-    border-radius: 5px;
+    padding: 2px 7px;
+    border-radius: 999px;
   }
   .top-btns {
     display: flex;
-    gap: 4px;
+    gap: 5px;
     flex-wrap: wrap;
     justify-content: flex-end;
   }
   .hud-btn {
-    border: 1px solid rgba(255, 255, 255, 0.18);
-    background: var(--glass);
-    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(12, 17, 27, 0.70);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
     color: #e2e8f0;
-    border-radius: 8px;
-    padding: 5px 8px;
-    font-size: 11px;
-    font-weight: 800;
+    border-radius: 10px;
+    padding: 5px 9px;
+    font-size: 10.5px;
+    font-weight: 700;
     cursor: pointer;
     white-space: nowrap;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+    transition: background 0.15s, border-color 0.15s, transform 0.1s;
   }
   .hud-btn.gold {
-    background: linear-gradient(135deg, rgba(234, 179, 8, 0.35), rgba(161, 98, 7, 0.55));
-    border-color: #facc15;
+    background: linear-gradient(135deg, rgba(245, 200, 76, 0.22), rgba(161, 98, 7, 0.34));
+    border-color: rgba(245, 200, 76, 0.55);
     color: #fef08a;
   }
   .hud-btn.active {
-    background: rgba(239, 68, 68, 0.85);
-    border-color: #fca5a5;
+    background: rgba(239, 68, 68, 0.82);
+    border-color: rgba(252, 165, 165, 0.65);
     color: #fff;
   }
   .hud-btn:active { transform: scale(0.95); }
@@ -199,46 +221,51 @@
   }
   .seg-group {
     display: inline-flex;
-    background: var(--glass);
-    backdrop-filter: blur(8px);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 2px;
+    background: rgba(10, 14, 22, 0.68);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    border-radius: 11px;
+    padding: 3px;
     gap: 2px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
   }
   .seg-btn {
     border: none;
     background: transparent;
     color: #94a3b8;
     font-size: 10.5px;
-    font-weight: 800;
-    padding: 5px 8px;
-    border-radius: 7px;
+    font-weight: 700;
+    padding: 5px 10px;
+    border-radius: 8px;
     cursor: pointer;
     white-space: nowrap;
+    transition: background 0.16s, color 0.16s;
   }
   .seg-btn.active {
-    background: #2563eb;
-    color: #fff;
-    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.45);
+    background: rgba(255, 255, 255, 0.16);
+    color: #ffffff;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 2px 8px rgba(0, 0, 0, 0.3);
   }
   .seg-btn.red.active {
-    background: #ef4444;
-    box-shadow: 0 2px 8px rgba(239, 68, 68, 0.45);
+    background: rgba(239, 68, 68, 0.88);
+    color: #fff;
+    box-shadow: 0 2px 8px rgba(239, 68, 68, 0.4);
   }
 
-  /* Customer Order Pop-up Card (Photorealistic Korean Portrait + Reading Mission) */
+  /* Customer Order Pop-up Card (Refined Smoked Glass) */
   .order-card {
-    max-width: min(330px, calc(100vw - min(156px, 39vw) - 22px));
+    max-width: min(390px, calc(100vw - 24px));
     display: flex;
     align-items: flex-start;
-    gap: 7px;
-    padding: 7px 8px;
-    border-radius: 13px;
-    background: rgba(10, 14, 22, 0.86);
-    backdrop-filter: blur(10px);
-    border: 1.5px solid rgba(255, 255, 255, 0.2);
-    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55);
+    gap: 9px;
+    padding: 8px 10px;
+    border-radius: 14px;
+    background: rgba(10, 14, 22, 0.78);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(255, 255, 255, 0.13);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
     pointer-events: auto;
     transition: border-color 0.25s ease;
   }
@@ -308,20 +335,22 @@
     text-decoration: underline wavy #ef4444;
   }
 
-  /* My Garage Showcase Banner (when viewing owned dream bike) */
+  /* My Garage Showcase Banner (Refined Translucent Glass Plaque) */
   .showcase-card {
     display: none;
-    max-width: min(330px, calc(100vw - min(156px, 39vw) - 22px));
-    padding: 8px 10px;
-    border-radius: 13px;
-    background: rgba(10, 14, 22, 0.88);
-    backdrop-filter: blur(10px);
-    border: 1.5px solid rgba(250, 204, 21, 0.55);
+    max-width: min(390px, calc(100vw - 24px));
+    padding: 8px 12px;
+    border-radius: 14px;
+    background: rgba(10, 14, 22, 0.72);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(245, 200, 76, 0.34);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.36);
     pointer-events: auto;
   }
   .showcase-card.active { display: block; }
-  .sc-title { font-size: 15px; font-weight: 900; color: #fef08a; }
-  .sc-sub { font-size: 11px; color: #cbd5e1; margin-top: 2px; line-height: 1.35; }
+  .sc-title { font-size: 13px; font-weight: 800; color: #fef08a; letter-spacing: -0.2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sc-sub { font-size: 10.5px; color: #cbd5e1; margin-top: 3px; line-height: 1.4; opacity: 0.92; }
 
   /* 3D Projected Hotspots Layer */
   #hotspotLayer {
@@ -429,110 +458,141 @@
     100% { opacity: 0; transform: translateY(-18px); }
   }
 
-  /* Virtual GTA Joystick (Walk Mode & Test-Ride Mode — clean thumb corner!) */
+  /* Sleek Frosted-Glass Virtual Thumb Joystick */
   #joystickZone {
     position: fixed;
-    left: 18px;
-    bottom: max(26px, env(safe-area-inset-bottom));
+    left: 16px;
+    bottom: max(22px, env(safe-area-inset-bottom));
     z-index: 35;
     display: none;
     align-items: flex-end;
-    gap: 10px;
+    gap: 8px;
     pointer-events: auto;
   }
   #joystickZone.active { display: flex; }
   .joy-base {
     position: relative;
-    width: 112px;
-    height: 112px;
+    width: 104px;
+    height: 104px;
     border-radius: 50%;
-    background: radial-gradient(circle, rgba(30, 41, 59, 0.55) 0%, rgba(10, 14, 22, 0.82) 100%);
-    border: 2px solid rgba(96, 165, 250, 0.65);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55), inset 0 0 18px rgba(56, 189, 248, 0.2);
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.06) 0%, rgba(10, 14, 22, 0.62) 100%);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1.5px solid rgba(255, 255, 255, 0.22);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.42), inset 0 0 18px rgba(255, 255, 255, 0.05);
     touch-action: none;
   }
   .joy-knob {
     position: absolute;
     left: 50%;
     top: 50%;
-    width: 46px;
-    height: 46px;
+    width: 42px;
+    height: 42px;
     border-radius: 50%;
     transform: translate(-50%, -50%);
-    background: radial-gradient(circle at 35% 30%, #93c5fd, #2563eb 65%, #1e3a8a);
-    border: 2px solid #e0f2fe;
-    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.65);
+    background: radial-gradient(circle at 32% 28%, rgba(248, 250, 252, 0.92), rgba(148, 163, 184, 0.55) 68%, rgba(30, 41, 59, 0.85));
+    border: 1.5px solid rgba(255, 255, 255, 0.65);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
     pointer-events: none;
   }
   .joy-hint {
-    font-size: 10.5px;
-    font-weight: 800;
-    color: #bfdbfe;
-    background: rgba(10, 14, 22, 0.84);
-    border: 1px solid rgba(96, 165, 250, 0.45);
-    padding: 5px 9px;
-    border-radius: 9px;
+    font-size: 9.5px;
+    font-weight: 600;
+    color: rgba(226, 232, 240, 0.86);
+    background: rgba(10, 14, 22, 0.56);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    padding: 4px 8px;
+    border-radius: 8px;
     line-height: 1.35;
   }
 
-  /* Ride Mode Speedometer + Skid Action Button */
+  /* Ride Mode Digital Cycling Computer + Sleek Satin Action Pills */
   #rideHud {
     position: fixed;
-    right: 16px;
-    bottom: max(26px, env(safe-area-inset-bottom));
+    right: 14px;
+    bottom: max(22px, env(safe-area-inset-bottom));
     z-index: 35;
     display: none;
     flex-direction: column;
     align-items: flex-end;
-    gap: 8px;
+    gap: 7px;
     pointer-events: auto;
   }
   #rideHud.active { display: flex; }
   .speed-box {
-    background: rgba(10, 14, 22, 0.88);
-    border: 1.5px solid rgba(56, 189, 248, 0.6);
-    border-radius: 12px;
-    padding: 6px 12px;
+    min-width: 126px;
+    background: rgba(9, 13, 22, 0.72);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(255, 255, 255, 0.13);
+    border-radius: 14px;
+    padding: 8px 12px;
     text-align: right;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.38);
   }
-  .speed-num { font-size: 24px; font-weight: 900; color: #38bdf8; line-height: 1; }
-  .speed-meta { font-size: 10px; font-weight: 900; color: #fde047; margin-top: 2px; letter-spacing: 0.3px; }
-  .speed-unit { font-size: 9.5px; font-weight: 800; color: #94a3b8; }
-  .sprint-btn {
-    border: 2px solid #7dd3fc;
-    background: linear-gradient(180deg, #0284c7, #0c4a6e);
-    color: #fff;
-    border-radius: 13px;
-    padding: 9px 14px;
-    font-size: 12.5px;
+  .speed-num {
+    font-size: 28px;
     font-weight: 900;
+    font-variant-numeric: tabular-nums;
+    color: #f8fafc;
+    line-height: 0.95;
+    letter-spacing: -0.6px;
+  }
+  .speed-bar-bg {
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.12);
+    overflow: hidden;
+    margin: 5px 0 4px;
+  }
+  .speed-bar-fill {
+    height: 100%;
+    width: 45%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #38bdf8, #f5c84c, #ef4444);
+    transition: width 0.12s linear;
+  }
+  .speed-meta { font-size: 9.5px; font-weight: 800; color: #f5c84c; letter-spacing: 0.2px; }
+  .speed-unit { font-size: 9px; font-weight: 600; color: #94a3b8; margin-top: 1px; }
+  .sprint-btn {
+    border: 1px solid rgba(125, 211, 252, 0.45);
+    background: linear-gradient(180deg, rgba(14, 165, 233, 0.85), rgba(3, 105, 161, 0.92));
+    backdrop-filter: blur(10px);
+    color: #fff;
+    border-radius: 12px;
+    padding: 9px 14px;
+    font-size: 12px;
+    font-weight: 800;
     cursor: pointer;
-    box-shadow: 0 5px 18px rgba(14, 165, 233, 0.45);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 6px 16px rgba(2, 132, 199, 0.35);
     transition: transform 0.1s, box-shadow 0.15s;
   }
   .sprint-btn.sprinting {
-    background: linear-gradient(180deg, #38bdf8, #0369a1);
-    border-color: #fef08a;
-    box-shadow: 0 0 22px rgba(56, 189, 248, 0.9), 0 5px 18px rgba(2, 132, 199, 0.65);
+    background: linear-gradient(180deg, #38bdf8, #0284c7);
+    border-color: rgba(254, 240, 138, 0.85);
+    box-shadow: 0 0 20px rgba(56, 189, 248, 0.72), 0 5px 16px rgba(2, 132, 199, 0.55);
     transform: scale(0.96);
   }
   .sprint-btn:active { transform: scale(0.94); }
   .skid-btn {
-    border: 2px solid #fca5a5;
-    background: linear-gradient(180deg, #ef4444, #991b1b);
+    border: 1px solid rgba(252, 165, 165, 0.45);
+    background: linear-gradient(180deg, rgba(239, 68, 68, 0.88), rgba(153, 27, 27, 0.94));
+    backdrop-filter: blur(10px);
     color: #fff;
-    border-radius: 14px;
-    padding: 11px 15px;
-    font-size: 13px;
-    font-weight: 900;
+    border-radius: 12px;
+    padding: 10px 14px;
+    font-size: 12.5px;
+    font-weight: 800;
     cursor: pointer;
-    box-shadow: 0 6px 20px rgba(239, 68, 68, 0.5);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 6px 18px rgba(220, 38, 38, 0.38);
     transition: transform 0.1s, box-shadow 0.15s;
   }
   .skid-btn.skidding {
     background: linear-gradient(180deg, #f97316, #dc2626);
-    border-color: #fde047;
-    box-shadow: 0 0 22px rgba(250, 204, 21, 0.85), 0 6px 20px rgba(239, 68, 68, 0.7);
+    border-color: rgba(253, 224, 71, 0.88);
+    box-shadow: 0 0 20px rgba(249, 115, 22, 0.75), 0 6px 18px rgba(239, 68, 68, 0.58);
     transform: scale(0.96);
   }
   .skid-btn:active { transform: scale(0.94); }
@@ -542,20 +602,21 @@
     justify-content: flex-end;
   }
   .ride-mini-btn {
-    border: 1px solid rgba(148, 163, 184, 0.45);
-    background: rgba(10, 14, 24, 0.86);
-    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(10, 14, 24, 0.68);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
     color: #e2e8f0;
     border-radius: 10px;
     padding: 6px 9px;
-    font-size: 10.5px;
-    font-weight: 800;
+    font-size: 10px;
+    font-weight: 700;
     cursor: pointer;
     white-space: nowrap;
   }
   .ride-mini-btn.on {
-    background: rgba(37, 99, 235, 0.82);
-    border-color: #93c5fd;
+    background: rgba(255, 255, 255, 0.18);
+    border-color: rgba(255, 255, 255, 0.42);
     color: #fff;
   }
 
@@ -579,94 +640,103 @@
   }
   #pumpBar.show { display: flex; }
 
-  /* Bottom Control Dock */
+  /* Bottom Control Dock (Sleek Frosted-Glass Studio Bar) */
   .bottom-dock {
     width: 100%;
     max-width: 520px;
     margin: 0 auto;
-    padding: 8px 10px max(10px, env(safe-area-inset-bottom));
-    background: linear-gradient(180deg, rgba(10, 14, 21, 0.84) 0%, rgba(7, 10, 15, 0.97) 35%, #070a0f 100%);
-    backdrop-filter: blur(10px);
-    border-top: 1px solid rgba(255, 255, 255, 0.14);
-    border-radius: 18px 18px 0 0;
+    padding: 9px 11px max(11px, env(safe-area-inset-bottom));
+    background: linear-gradient(180deg, rgba(11, 15, 24, 0.76) 0%, rgba(8, 11, 18, 0.93) 45%, rgba(6, 9, 14, 0.98) 100%);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 20px 20px 0 0;
+    box-shadow: 0 -10px 32px rgba(0, 0, 0, 0.45);
     pointer-events: auto;
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 7px;
   }
   .cat-tabs {
     display: grid;
     grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 3px;
+    background: rgba(255, 255, 255, 0.045);
+    padding: 3px;
+    border-radius: 11px;
+    border: 1px solid rgba(255, 255, 255, 0.07);
   }
   .cat-tab {
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    background: rgba(255, 255, 255, 0.06);
-    color: #cbd5e1;
-    border-radius: 9px;
+    border: none;
+    background: transparent;
+    color: #94a3b8;
+    border-radius: 8px;
     padding: 6px 1px;
     font-size: 10px;
-    font-weight: 800;
+    font-weight: 700;
     cursor: pointer;
     min-width: 0;
     white-space: nowrap;
+    transition: background 0.15s, color 0.15s;
   }
   .cat-tab.active {
-    background: linear-gradient(180deg, #2563eb, #1d4ed8);
-    border-color: #60a5fa;
-    color: #fff;
+    background: rgba(255, 255, 255, 0.15);
+    color: #ffffff;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 2px 6px rgba(0, 0, 0, 0.28);
   }
   .part-scroll {
     display: flex;
-    gap: 6px;
+    gap: 7px;
     overflow-x: auto;
-    padding-bottom: 2px;
+    padding: 1px 0 2px;
     scrollbar-width: none;
   }
   .part-scroll::-webkit-scrollbar { display: none; }
   .part-card {
     flex: 0 0 auto;
-    min-width: 76px;
-    border: 1.5px solid rgba(255, 255, 255, 0.14);
-    background: rgba(22, 28, 39, 0.92);
-    border-radius: 10px;
+    min-width: 78px;
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    background: radial-gradient(circle at 50% 38%, rgba(255, 255, 255, 0.07), rgba(16, 22, 34, 0.86));
+    border-radius: 12px;
     padding: 6px 7px;
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 3px;
     cursor: pointer;
+    transition: border-color 0.15s, transform 0.12s, background 0.15s;
   }
+  .part-card:active { transform: scale(0.96); }
   .part-card.selected {
-    background: rgba(37, 99, 235, 0.28);
-    border-color: #60a5fa;
-    box-shadow: 0 0 0 1px rgba(96, 165, 250, 0.45);
+    background: radial-gradient(circle at 50% 38%, rgba(56, 189, 248, 0.20), rgba(18, 34, 58, 0.92));
+    border-color: rgba(96, 165, 250, 0.85);
+    box-shadow: 0 0 0 1px rgba(96, 165, 250, 0.35), 0 4px 14px rgba(37, 99, 235, 0.25);
   }
   .swatch {
     width: 24px;
     height: 24px;
     border-radius: 50%;
-    border: 2px solid rgba(255, 255, 255, 0.42);
+    border: 1.5px solid rgba(255, 255, 255, 0.45);
     box-shadow: inset 0 2px 5px rgba(255, 255, 255, 0.45);
   }
-  .p-name { font-size: 10px; font-weight: 800; color: #fff; white-space: nowrap; }
-  .p-price { font-size: 9.5px; font-weight: 800; color: var(--gold); }
+  .p-name { font-size: 10px; font-weight: 700; color: #f1f5f9; white-space: nowrap; }
+  .p-price { font-size: 9.5px; font-weight: 700; color: var(--gold); }
 
   .action-row { display: flex; gap: 6px; }
   .cta {
     flex: 1;
-    border: none;
-    border-radius: 11px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 12px;
     padding: 10px 12px;
-    background: linear-gradient(180deg, #22c55e, #15803d);
+    background: linear-gradient(180deg, rgba(34, 197, 94, 0.92), rgba(21, 128, 61, 0.96));
     color: #fff;
-    font-size: 13px;
-    font-weight: 900;
+    font-size: 12.5px;
+    font-weight: 800;
     cursor: pointer;
-    box-shadow: 0 4px 14px rgba(22, 163, 74, 0.4);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 6px 16px rgba(22, 163, 74, 0.32);
   }
-  .cta.amber { background: linear-gradient(180deg, #f59e0b, #d97706); }
-  .cta.blue { background: linear-gradient(180deg, #3b82f6, #1d4ed8); }
+  .cta.amber { background: linear-gradient(180deg, rgba(245, 158, 11, 0.94), rgba(180, 83, 9, 0.96)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 6px 16px rgba(217, 119, 6, 0.32); }
+  .cta.blue { background: linear-gradient(180deg, rgba(59, 130, 246, 0.94), rgba(29, 78, 216, 0.96)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 6px 16px rgba(37, 99, 235, 0.32); }
   .cta:active { transform: scale(0.98); }
 
   /* Payment Panel (Real KRW Open Cash Drawer) */
@@ -907,18 +977,19 @@
     top: calc(max(8px, env(safe-area-inset-top)) + 64px);
     width: min(156px, 39vw);
     opacity: 0;
+    visibility: hidden;
     pointer-events: none;
-    transform: translateX(190px);
+    transform: translateX(260px);
   }
   #bgmDrawer.mini {
     right: 8px;
     top: calc(max(8px, env(safe-area-inset-top)) + 64px);
-    width: min(156px, 39vw);
-    border-radius: 11px;
+    width: min(146px, 36vw);
+    border-radius: 12px;
     opacity: 0.96;
     pointer-events: auto;
     transform: translateX(0);
-    border-color: rgba(239, 68, 68, 0.62);
+    border-color: rgba(255, 255, 255, 0.18);
   }
   #bgmDrawer.open {
     left: 50%;
@@ -1055,6 +1126,7 @@
 <body>
 
 <canvas id="glCanvas"></canvas>
+<div id="vignette"></div>
 
 <div id="loader">
   <div class="load-logo">SIWOO FIXIE 3D</div>
@@ -1087,6 +1159,7 @@
 <div id="rideHud">
   <div class="speed-box">
     <div class="speed-num" id="speedNum">0</div>
+    <div class="speed-bar-bg"><div class="speed-bar-fill" id="speedBarFill"></div></div>
     <div class="speed-meta" id="speedMeta">92 RPM · 49×17 기어</div>
     <div class="speed-unit">KM/H · 한강 야간 질주</div>
   </div>
@@ -1256,7 +1329,7 @@
 
 <!-- YOUTUBE BGM PLAYLIST DRAWER (SINGLE PERSISTENT HOST FOR SMOOTH MOBILE PLAYBACK) -->
 <div id="bgmBackdrop"></div>
-<div id="bgmDrawer" class="mini">
+<div id="bgmDrawer" class="closed">
   <div class="modal-head bgm-only-open">
     <div class="modal-title">🎵 시우 픽시샵 플레이리스트</div>
     <button class="close-x" id="bgmCloseBtn">✕</button>
@@ -1938,17 +2011,17 @@ const skidMarkTex = (() => {
 const skidMarkMat = new THREE.MeshBasicMaterial({ map: skidMarkTex, transparent: true, opacity: 0.82, depthWrite: false });
 
 function buildOutdoorRideWorld() {
-  // 1. REAL Photo-Scanned Korean Han River Damp Night Asphalt Road (264m seamless horizon + rich dark wet charcoal tone!)
+  // 1. REAL Photo-Scanned Korean Han River Damp Night Asphalt Road (264m seamless horizon + rich dark charcoal wet tone!)
   rideRoadTex = hanRoadCol;
   const roadMesh = new THREE.Mesh(
     new THREE.PlaneGeometry(264, 7.8),
     new THREE.MeshStandardMaterial({
       map: hanRoadCol,
       normalMap: hanRoadNrm,
-      normalScale: new THREE.Vector2(0.55, 0.55),
-      color: new THREE.Color('#6b7280'),
-      roughness: 0.52,
-      metalness: 0.08,
+      normalScale: new THREE.Vector2(0.58, 0.58),
+      color: new THREE.Color('#46505e'),
+      roughness: 0.68,
+      metalness: 0.04,
     })
   );
   roadMesh.rotation.x = -Math.PI / 2;
@@ -2029,6 +2102,8 @@ function buildOutdoorRideWorld() {
   const steelMat = new THREE.MeshStandardMaterial({ color: '#94a3b8', metalness: 0.88, roughness: 0.24 });
   const cableMat = new THREE.MeshStandardMaterial({ color: '#64748b', metalness: 0.85, roughness: 0.32 });
   const reflRed = new THREE.MeshBasicMaterial({ color: '#ef4444', toneMapped: false });
+  const studAmberMat = new THREE.MeshBasicMaterial({ color: '#fbbf24', toneMapped: false });
+  const studWhiteMat = new THREE.MeshBasicMaterial({ color: '#e0f2fe', toneMapped: false });
   const lampWarmMat = new THREE.MeshBasicMaterial({ color: '#fef3c7', toneMapped: false });
   const lampCoolMat = new THREE.MeshBasicMaterial({ color: '#e0f2fe', toneMapped: false });
 
@@ -2068,11 +2143,16 @@ function buildOutdoorRideWorld() {
     seg.position.x = -76.5 + i * segSpacing;
     const isWarm = (i % 2 === 0);
 
-    // Concrete road edge curbs + sleek see-through Han River stainless-cable fence on river side (-Z) & park bollards on right (+Z)
+    // Concrete road edge curbs + sleek see-through Han River stainless-cable fence + Korean Solar LED Road Studs (표지병)!
     [-3.95, 3.95].forEach(zSide => {
       const curb = new THREE.Mesh(new THREE.BoxGeometry(segSpacing, 0.14, 0.24), curbMat);
       curb.position.set(0, 0.07, zSide);
       seg.add(curb);
+
+      // Authentic Korean Han River Bike Path Solar LED Cat's-Eye Road Studs guiding the night path into the horizon!
+      const stud = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.024, 0.075), zSide < 0 ? studAmberMat : studWhiteMat);
+      stud.position.set(0, 0.015, zSide < 0 ? -3.62 : 3.62);
+      seg.add(stud);
 
       if (zSide < 0) {
         // River side: sleek slim stainless-steel top tube + 3 thin tension wires so FULL real Han River view shines right through!
@@ -2322,9 +2402,9 @@ function emit3DParticles(pos, colorHex, count = 16, spread = 1.6, grav = 4.2, li
   for (let i = 0; i < count; i++) {
     let m;
     if (isSmoke) {
-      const smMat = new THREE.SpriteMaterial({ map: smokeTex, color: colorHex, transparent: true, opacity: 0.78, depthWrite: false });
+      const smMat = new THREE.SpriteMaterial({ map: smokeTex, color: colorHex, transparent: true, opacity: 0.42, depthWrite: false });
       m = new THREE.Sprite(smMat);
-      m.scale.setScalar(0.24 + Math.random() * 0.14);
+      m.scale.setScalar(0.18 + Math.random() * 0.10);
     } else {
       m = new THREE.Mesh(isMist ? mistGeo : sparkGeo, mat);
     }
@@ -2801,7 +2881,7 @@ function setGarageVisible(show) {
   } else {
     scene.background.set('#030712');
     scene.fog.color.set('#030712');
-    scene.fog.density = 0.0155;
+    scene.fog.density = 0.0172;
   }
 }
 
@@ -2845,6 +2925,14 @@ function setCamMode(mode) {
   $('joystickZone').classList.toggle('active', mode === 'walk' || mode === 'ride');
   $('rideHud').classList.toggle('active', mode === 'ride');
   $('bottomDock').style.display = (mode === 'walk' || mode === 'ride') ? 'none' : 'flex';
+  // Keep top sky & garage clean and unobstructed during Ride & Walk modes!
+  if (mode === 'orbit') {
+    $('orderCard').style.display = state.appMode === 'work' ? 'flex' : 'none';
+    $('showcaseCard').classList.toggle('active', state.appMode === 'showcase');
+  } else {
+    $('orderCard').style.display = 'none';
+    $('showcaseCard').classList.remove('active');
+  }
   // Enable FULL 360° free OrbitControls in BOTH 'orbit' AND 'ride' modes!
   controls.enabled = (mode === 'orbit' || mode === 'ride');
   camGoalPos = null;
@@ -2871,7 +2959,7 @@ function setCamMode(mode) {
     state.skidding = false; state.skidHeld = false; state.skidAutoTimer = 0; state.sprinting = false; state.prevRearWorld = null;
     $('skidBtn').classList.remove('skidding');
     $('sprintBtn').classList.remove('sprinting');
-    flyCam(1.62, 1.02, 2.75, 0.0, 0.62, 0.0);
+    flyCam(1.48, 0.96, 2.86, 0.0, 0.52, 0.0);
   } else if (mode === 'walk') {
     setGarageVisible(true);
     RideAudio.stop();
@@ -3678,7 +3766,7 @@ function openShowcaseBike(b, isOwned) {
   state.bike = { modelId: b.id, colorId: 'stock', frontWheel: b.defaultFW, rearWheel: b.defaultRW, bar: b.defaultBar, saddle: b.defaultSaddle || 'fizik_arione' };
   $('orderCard').style.display = 'none';
   $('showcaseCard').classList.add('active');
-  $('scTitle').textContent = `${b.koName} (${b.brand}) ${isOwned ? '· 보유중 ★' : '· 3D 미리보기'}`;
+  $('scTitle').textContent = `${b.koName} ${isOwned ? '★ 보유' : '· 미리보기'}`;
   $('scSub').textContent = b.desc;
   $('payPanel').classList.remove('active');
   $('buildPanel').style.display = 'flex';
@@ -3686,7 +3774,7 @@ function openShowcaseBike(b, isOwned) {
   rebuild3DBike();
   renderPartCards();
   updateBuildCTA();
-  flyCam(1.58, 1.02, 2.68, 0, 0.60, 0);
+  flyCam(1.48, 0.96, 2.84, 0, 0.52, 0);
 }
 
 /* ================= 11. EVENT BINDINGS ================= */
@@ -3785,6 +3873,7 @@ $('ttsBtn').onclick = () => {
 const PL_KEY = 'siwoo_fixie_playlist_v1';
 const DEFAULT_PLAYLIST = [
   { id: 'MBNQgq56egk', title: '빅뱅 (BIGBANG) - 맨정신 (SOBER)', sub: '시우 최애곡 #1 · 공식 M/V' },
+  { id: 'BD3MbtUBuTM', title: '싸이 (PSY) - 뜨거운 안녕 (ft. 성시경)', sub: '시우 최애곡 #2 · 공식 음원' },
   { id: 'K4DyBUG242c', title: 'Cartoon, Jéja - On & On', sub: '픽시 라이딩 인기 BGM' },
   { id: 'J2X5mJ3HDYE', title: 'DEAF KEV - Invincible', sub: '스트릿 업비트 BGM' },
   { id: 'TW9d8vYrVFQ', title: 'Elektronomia - Sky High', sub: '에어로 트랙 질주 BGM' },
@@ -3794,12 +3883,17 @@ let playlist = [];
 try {
   const savedPl = JSON.parse(localStorage.getItem(PL_KEY) || 'null');
   playlist = (Array.isArray(savedPl) && savedPl.length) ? savedPl : DEFAULT_PLAYLIST.map(x => ({ ...x }));
+  // Auto-merge newly requested favorite track (PSY - Passionate Goodbye) without losing user-added songs!
+  if (!playlist.some(t => t.id === 'BD3MbtUBuTM')) {
+    playlist.splice(Math.min(1, playlist.length), 0, { ...DEFAULT_PLAYLIST[1] });
+    try { localStorage.setItem(PL_KEY, JSON.stringify(playlist)); } catch (e) {}
+  }
 } catch (e) {
   playlist = DEFAULT_PLAYLIST.map(x => ({ ...x }));
 }
 const savePlaylist = () => { try { localStorage.setItem(PL_KEY, JSON.stringify(playlist)); } catch (e) {} };
 
-let ytPlayer = null, ytReady = false, ytPlaying = false, ytCurIdx = 0, ytLoopOne = false, ytDrawerOpen = false, ytMiniPinned = true, ytPendingPlay = false;
+let ytPlayer = null, ytReady = false, ytPlaying = false, ytCurIdx = 0, ytLoopOne = false, ytDrawerOpen = false, ytMiniPinned = false, ytPendingPlay = false;
 
 function extractYtId(raw) {
   const s = (raw || '').trim();
@@ -4288,9 +4382,11 @@ function animate() {
       if (crankObj) crankObj.rotation.z -= omega * (17 / 49);
     }
 
-    // Real-Time 49x17 Fixed-Gear Speedometer + Cadence RPM + Carbon Aero Sound Engine!
+    // Real-Time 49x17 Fixed-Gear Speedometer + Power Bar + Cadence RPM + Carbon Aero Sound Engine!
     const rpm = skidActive ? 0 : Math.round((metersPerSec / 2.136) * (17 / 49) * 60);
     $('speedNum').textContent = Math.round(state.rideSpeed);
+    const barPct = Math.max(4, Math.min(100, Math.round((state.rideSpeed / 68) * 100)));
+    $('speedBarFill').style.width = barPct + '%';
     $('speedMeta').textContent = skidActive ? '🔒 리어 락 · S자 스키딩!' : `${rpm} RPM · 49×17 기어`;
     const isAeroW = ['disc', 'corima', 'princeton', 'trispoke'].includes(state.bike.rearWheel) || ['disc', 'corima', 'princeton', 'trispoke'].includes(state.bike.frontWheel);
     if (!isRideQA) RideAudio.update(state.rideSpeed, skidActive, isAeroW);
@@ -4399,8 +4495,8 @@ function animate() {
     pt.mesh.position.addScaledVector(pt.vel, dt);
     const frac = pt.age / pt.life;
     if (pt.isSmoke) {
-      pt.mesh.scale.setScalar((pt.baseScale || 0.28) * (1.0 + frac * 2.8));
-      pt.mesh.material.opacity = 0.72 * (1.0 - frac);
+      pt.mesh.scale.setScalar((pt.baseScale || 0.20) * (1.0 + frac * 1.65));
+      pt.mesh.material.opacity = 0.42 * (1.0 - frac);
     } else {
       const s = pt.isMist ? (0.45 + frac * 1.35) : Math.max(0.05, 1.0 - frac);
       pt.mesh.scale.setScalar(s);
@@ -4604,7 +4700,7 @@ function applyQAHook() {
       skidMarks.push({ mesh: sm, age: 0 });
       prevX = nx; prevZ = nz;
     }
-    emit3DParticles(new THREE.Vector3(-0.46, 0.12, 0.48), '#f1f5f9', 14, 0.48, -0.25, 3.0, 'smoke');
+    emit3DParticles(new THREE.Vector3(-0.46, 0.12, 0.48), '#cbd5e1', 10, 0.42, -0.22, 2.2, 'smoke');
     camera.position.set(-2.35, 1.28, 2.55);
     controls.target.set(-0.18, 0.48, -0.05);
     controls.update();
@@ -4637,14 +4733,14 @@ function applyQAHook() {
     controls.target.set(-0.15, 0.50, 0.10);
     controls.update();
   } else if (location.hash === '#qa-bolide') {
-    // Showcase Pinarello Bolide F HR 3D + Front/Rear Princeton CarbonWorks Discs + MOST TT Aero Bar + New CNC Black Crankset!
+    // Showcase Pinarello Bolide F HR 3D + Front/Rear Princeton CarbonWorks Discs + MOST TT Aero Bar + New Smoked-Glass UI!
     save.cash = 25000;
     save.owned = ['unknown_lv1', 'bt_edge', 'look_l96', 'bolide_hr'];
     rebuildWallShowcase();
     renderHud();
     openShowcaseBike(BIKE_BY_ID.bolide_hr, true);
-    camera.position.set(1.22, 0.90, 2.28);
-    controls.target.set(0.02, 0.56, 0.0);
+    camera.position.set(1.38, 0.94, 2.72);
+    controls.target.set(0.0, 0.52, 0.0);
     controls.update();
     camGoalPos = null;
   } else if (location.hash === '#qa-bt-pro') {
@@ -4694,7 +4790,7 @@ function applyQAHook() {
       skidMarks.push({ mesh: sm, age: 0 });
       prevX = nx; prevZ = nz;
     }
-    emit3DParticles(new THREE.Vector3(-0.46, 0.12, 0.48), '#f1f5f9', 14, 0.48, -0.25, 3.0, 'smoke');
+    emit3DParticles(new THREE.Vector3(-0.46, 0.12, 0.48), '#cbd5e1', 10, 0.42, -0.22, 2.2, 'smoke');
     camera.position.set(-2.30, 1.12, 1.65);
     controls.target.set(0.15, 0.52, 0.0);
     controls.update();
