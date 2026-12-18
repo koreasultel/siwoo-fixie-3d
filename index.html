@@ -1215,6 +1215,7 @@
         </div>
         <div class="top-btns">
           <button class="hud-btn gold" id="showroomBtn">🚲 22종 샵 (<span id="ownedCnt">1</span>/22)</button>
+          <button class="hud-btn" id="gfxBtn">✨실사</button>
           <button class="hud-btn" id="reportBtn">📊기록</button>
           <button class="hud-btn" id="bgmBtn">🎵 BGM</button>
         </div>
@@ -1402,6 +1403,12 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 
 const BIKES = window.FIXIE_BIKES;
 const BIKE_BY_ID = Object.fromEntries(BIKES.map(b => [b.id, b]));
@@ -1737,12 +1744,12 @@ let state = {
 const IS_MOBILE = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || window.innerWidth < 768;
 const canvas = $('glCanvas');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: !IS_MOBILE || window.devicePixelRatio < 2, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, IS_MOBILE ? 1.35 : 1.75));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, IS_MOBILE ? 1.25 : 1.75));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.02;
+renderer.toneMappingExposure = 1.08;
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.shadowMap.type = IS_MOBILE ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color('#07090d');
@@ -1761,8 +1768,92 @@ new RGBELoader().load('assets/textures/auto_service_1k.hdr', hdrTex => {
   hdrTex.dispose();
 });
 
-// Direct WebGLRenderer (ZERO 12-pass Bloom FBO overhead -> silky smooth locked 60FPS on mobile!)
+// ===== CINEMA POST-PROCESSING (Mobile-Safe Half-Res Selective Bloom + Post-Output sRGB Film Look + 1-Tap 60FPS Toggle!) =====
 const TEX_ANISO = IS_MOBILE ? 4 : 8;
+const GFX_KEY = 'siwoo_fixie_gfx_v1';
+let useCinemaPost = true;
+try {
+  const savedGfx = localStorage.getItem(GFX_KEY);
+  if (savedGfx === 'turbo') useCinemaPost = false;
+} catch (e) {}
+
+const composerPR = Math.min(window.devicePixelRatio || 1, IS_MOBILE ? 1.0 : 1.75);
+const composer = new EffectComposer(renderer);
+composer.setPixelRatio(composerPR);
+composer.setSize(window.innerWidth, window.innerHeight);
+composer.addPass(new RenderPass(scene, camera));
+
+// Selective Half-Res Bloom: threshold 0.96 -> ONLY emissive neon, police lightbars, streetlamps & road studs glow (zero white-paint blur!)
+const bloomScale = IS_MOBILE ? 0.5 : 0.75;
+const bloomPass = new UnrealBloomPass(
+  new THREE.Vector2(Math.max(1, Math.floor(window.innerWidth * bloomScale)), Math.max(1, Math.floor(window.innerHeight * bloomScale))),
+  IS_MOBILE ? 0.24 : 0.34, // tasteful cinema strength
+  0.48,                    // tight crisp glow radius
+  0.96                     // strict emissive-only threshold
+);
+composer.addPass(bloomPass);
+
+// OutputPass runs BEFORE sRGB FilmLookShader so ACES Filmic Tone Mapping + Linear->sRGB completes cleanly first (prevents black-sky cyan washout & shadow noise!)
+composer.addPass(new OutputPass());
+
+// Cinema Film Look in sRGB Display Space: Subtle Teal Shadows / Warm Highlights + Clean Anti-Black-Noise Micro Grain + Optical Vignette
+const FilmLookShader = {
+  uniforms: {
+    tDiffuse:  { value: null },
+    uTime:     { value: 0 },
+    uVignette: { value: 0.24 },
+    uGrain:    { value: IS_MOBILE ? 0.012 : 0.018 },
+  },
+  vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+  fragmentShader: `
+    uniform sampler2D tDiffuse; uniform float uTime; uniform float uVignette; uniform float uGrain;
+    varying vec2 vUv;
+    float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
+    void main(){
+      vec4 c = texture2D(tDiffuse, vUv);
+      float lum = clamp(dot(c.rgb, vec3(0.299, 0.587, 0.114)), 0.0, 1.0);
+      // Preserve deep pure night blacks while applying subtle cool-teal mid-shadows & warm film highlights!
+      float midShadow = smoothstep(0.02, 0.24, lum) * (1.0 - smoothstep(0.28, 0.65, lum));
+      float hiLight   = smoothstep(0.45, 0.95, lum);
+      c.rgb += midShadow * vec3(-0.010, 0.004, 0.016);
+      c.rgb += hiLight   * vec3( 0.016, 0.007, -0.010);
+      // Natural optical lens vignette
+      float d = distance(vUv, vec2(0.5));
+      c.rgb *= smoothstep(1.02, 0.42, d * (1.0 + uVignette));
+      // Subtle film grain attenuated in pure black skies so night sky stays velvety clean
+      float gMask = smoothstep(0.015, 0.14, lum);
+      c.rgb += (hash(vUv * vec2(1280.0, 720.0) + fract(uTime)) - 0.5) * uGrain * gMask;
+      c.rgb = clamp(c.rgb, 0.0, 1.0);
+      gl_FragColor = c;
+    }`
+};
+const filmPass = new ShaderPass(FilmLookShader);
+composer.addPass(filmPass);
+
+let smaaPass = null;
+if (!IS_MOBILE) {
+  smaaPass = new SMAAPass(Math.floor(window.innerWidth * composerPR), Math.floor(window.innerHeight * composerPR));
+  composer.addPass(smaaPass);
+}
+
+function applyGfxModeUI() {
+  const btn = $('gfxBtn');
+  if (btn) {
+    btn.textContent = useCinemaPost ? '✨실사' : '⚡60FPS';
+    btn.classList.toggle('active', !useCinemaPost);
+  }
+  // Avoid double vignette when FilmLookShader vignette is active!
+  const vig = $('vignette');
+  if (vig) vig.style.display = useCinemaPost ? 'none' : 'block';
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, useCinemaPost ? (IS_MOBILE ? 1.15 : 1.75) : (IS_MOBILE ? 1.25 : 1.75)));
+}
+applyGfxModeUI();
+$('gfxBtn').onclick = () => {
+  useCinemaPost = !useCinemaPost;
+  try { localStorage.setItem(GFX_KEY, useCinemaPost ? 'cinema' : 'turbo'); } catch (e) {}
+  applyGfxModeUI();
+  showToast(useCinemaPost ? '✨ 실사 필름 모드 (네온·경광등 빛 번짐 + 색보정)' : '⚡ 60FPS 초고속 모드 (최저 지연·최고 프레임)');
+};
 
 // OrbitControls (360° Free Rotation around turntable!)
 const controls = new OrbitControls(camera, canvas);
@@ -5141,7 +5232,12 @@ function animate() {
   place3DHotspot($('hsFlat'), state.pumpTarget === 'front' ? pFront : pRear, !!state.pumpTarget && state.pumpPsi < 100);
   place3DHotspot($('hsRust'), pChain, state.needChain && state.chainProg < 100);
 
-  renderer.render(scene, camera);
+  if (useCinemaPost) {
+    filmPass.uniforms.uTime.value = t;
+    composer.render();
+  } else {
+    renderer.render(scene, camera);
+  }
 }
 animate();
 
@@ -5149,6 +5245,9 @@ window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
+  composer.setSize(window.innerWidth, window.innerHeight);
+  bloomPass.setSize(Math.max(1, Math.floor(window.innerWidth * bloomScale)), Math.max(1, Math.floor(window.innerHeight * bloomScale)));
+  if (smaaPass) smaaPass.setSize(Math.floor(window.innerWidth * composerPR), Math.floor(window.innerHeight * composerPR));
 });
 
 // Optional QA screenshot hash hooks
