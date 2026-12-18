@@ -3,7 +3,15 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>SIWOO FIXIE 3D GARAGE — 시우 픽시 3D 튜닝 샵</title>
+<meta name="theme-color" content="#06080c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="시우픽시GTA">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="assets/icon-192.png">
+<link rel="apple-touch-icon" href="assets/icon-192.png">
+<title>SIWOO FIXIE 3D GTA — 양천구 신월동 · 목동센트럴아이파크</title>
 <script type="importmap">
 {
   "imports": {
@@ -633,6 +641,90 @@
     color: #fff;
   }
 
+  /* Open-World GTA Top-Left Square Minimap & Top-Right Wanted Stars */
+  #gtaMapWrap {
+    position: fixed;
+    left: 10px;
+    top: calc(max(8px, env(safe-area-inset-top)) + 2px);
+    z-index: 36;
+    display: none;
+    flex-direction: column;
+    gap: 4px;
+    pointer-events: auto;
+  }
+  #gtaMapWrap.active { display: flex; }
+  .gta-map-frame {
+    width: 104px;
+    height: 104px;
+    border-radius: 12px;
+    overflow: hidden;
+    background: rgba(8, 12, 20, 0.90);
+    border: 1.5px solid rgba(148, 163, 184, 0.36);
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55);
+    position: relative;
+  }
+  #gtaMinimap { width: 100%; height: 100%; display: block; }
+  .gta-zone-pill {
+    max-width: 175px;
+    padding: 3px 7px;
+    border-radius: 7px;
+    background: rgba(8, 12, 20, 0.84);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    font-size: 9.5px;
+    font-weight: 800;
+    color: #e2e8f0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .gta-warp-row {
+    display: flex;
+    gap: 3px;
+    flex-wrap: nowrap;
+  }
+  .gta-warp-btn {
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(10, 15, 25, 0.78);
+    color: #cbd5e1;
+    border-radius: 6px;
+    padding: 2.5px 5px;
+    font-size: 8.5px;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .gta-warp-btn:active { transform: scale(0.94); background: rgba(56, 189, 248, 0.3); color: #fff; }
+  #gtaWantedBox {
+    display: none;
+    align-items: center;
+    gap: 3px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: rgba(10, 14, 22, 0.82);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    font-size: 12px;
+    letter-spacing: 1px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+  }
+  #gtaWantedBox.active { display: inline-flex; }
+  #gtaWantedBox.hot {
+    border-color: rgba(239, 68, 68, 0.72);
+    background: rgba(35, 10, 14, 0.88);
+    animation: pulseWanted 0.7s ease-in-out infinite alternate;
+  }
+  @keyframes pulseWanted {
+    from { box-shadow: 0 0 6px rgba(239, 68, 68, 0.45); }
+    to   { box-shadow: 0 0 14px rgba(59, 130, 246, 0.65); }
+  }
+  .w-star { color: rgba(148, 163, 184, 0.32); }
+  .w-star.on { color: #facc15; text-shadow: 0 0 8px rgba(250, 204, 21, 0.8); }
+  .w-txt { font-size: 9.5px; font-weight: 800; color: #fca5a5; margin-left: 3px; letter-spacing: 0; }
+  body.ride-open .gta-brand-box { visibility: hidden; pointer-events: none; }
+  body.ride-open #showroomBtn,
+  body.ride-open #reportBtn,
+  body.ride-open #installAppBtn { display: none; }
+  body.ride-open .mode-bar { justify-content: flex-end; }
+
   /* Floor Air Pump Bar */
   #pumpBar {
     position: fixed;
@@ -1166,13 +1258,27 @@
   <div class="joy-hint" id="joyHint">조이스틱 이동<br>화면 드래그 시점회전</div>
 </div>
 
+<!-- Open-World GTA Top-Left Minimap & Neighborhood Quick-Warp -->
+<div id="gtaMapWrap">
+  <div class="gta-map-frame">
+    <canvas id="gtaMinimap" width="128" height="128"></canvas>
+  </div>
+  <div class="gta-zone-pill" id="gtaZoneTxt">📍 신월로 · 목동센트럴아이파크</div>
+  <div class="gta-warp-row">
+    <button class="gta-warp-btn" data-warp="ipark">아이파크</button>
+    <button class="gta-warp-btn" data-warp="station">신정네거리</button>
+    <button class="gta-warp-btn" data-warp="lake">서서울호수</button>
+    <button class="gta-warp-btn" data-warp="park">계남·한강</button>
+  </div>
+</div>
+
 <!-- Test-Ride HUD -->
 <div id="rideHud">
   <div class="speed-box">
     <div class="speed-num" id="speedNum">0</div>
     <div class="speed-bar-bg"><div class="speed-bar-fill" id="speedBarFill"></div></div>
     <div class="speed-meta" id="speedMeta">92 RPM · 49×17 기어</div>
-    <div class="speed-unit">KM/H · 한강 야간 질주</div>
+    <div class="speed-unit" id="speedUnitTxt">KM/H · 양천구 신월동 GTA</div>
   </div>
   <div class="ride-cam-row">
     <button class="ride-mini-btn" id="rideAutoOrbitBtn">🔄360°자동</button>
@@ -1212,9 +1318,14 @@
           <span class="gta-day" id="dayTxt">DAY 1</span>
           <span class="gta-cash" id="cashTxt">₩ 0</span>
         </div>
+        <div id="gtaWantedBox">
+          <span class="w-star" id="ws1">★</span><span class="w-star" id="ws2">★</span><span class="w-star" id="ws3">★</span>
+          <span class="w-txt" id="wantedTxt"></span>
+        </div>
         <div class="top-btns">
           <button class="hud-btn gold" id="showroomBtn">🚲 22종 샵 (<span id="ownedCnt">1</span>/22)</button>
           <button class="hud-btn" id="gfxBtn">✨실사</button>
+          <button class="hud-btn" id="installAppBtn">📲앱설치</button>
           <button class="hud-btn" id="reportBtn">📊기록</button>
           <button class="hud-btn" id="bgmBtn">🎵 BGM</button>
         </div>
@@ -1408,6 +1519,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
+import { createSeoulGtaWorld } from './seoul_gta_world.js';
 
 const BIKES = window.FIXIE_BIKES;
 const BIKE_BY_ID = Object.fromEntries(BIKES.map(b => [b.id, b]));
@@ -1737,6 +1849,8 @@ let state = {
   skidMode: 'none', // 'none' | 'fish' | 'left' | 'right'
   skidHeld: false, skidAutoTimer: 0, skidPhase: 0, skidElapsed: 0, lastWhipHalf: -99,
   laneZ: 0, latVelZ: 0, bikeY: 0, bikeVy: 0, camShake: 0, hitCooldown: 0,
+  bikeX: -34, bikeZ: 2.65, bikeHeading: 0, bikeYawSlip: 0, camTrackHeading: 0,
+  wanted: 0, escapeTimer: 0, manualCamTimer: 0,
   prevRearWorld: null, rideAutoOrbit: false, rideAngleIdx: 0, steerAng: 0, rideDistM: 0, nextHazardDist: 18,
 };
 
@@ -1755,7 +1869,7 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color('#07090d');
 scene.fog = new THREE.FogExp2('#07090d', 0.036);
 
-const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.08, 180);
+const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.08, 360);
 camera.position.set(1.62, 1.02, 2.75);
 
 // Real Photographed 1K 32-bit Garage HDRI (Poly Haven CC0 auto_service) for Authentic Automotive Reflections!
@@ -2240,285 +2354,23 @@ const skidMarkTex = (() => {
 })();
 const skidMarkMat = new THREE.MeshBasicMaterial({ map: skidMarkTex, transparent: true, opacity: 0.74, depthWrite: false });
 
+let seoulGtaWorld = null;
+const policeSirenLight = new THREE.PointLight('#ff2020', 0.0, 15.0, 1.5);
+policeSirenLight.position.set(0, 2.0, 0);
+rideWorld.add(policeSirenLight);
+
 function buildOutdoorRideWorld() {
-  // 1. REAL Photo-Scanned Korean Han River Damp Night Asphalt Road (264m seamless horizon + rich dark charcoal wet tone!)
-  rideRoadTex = hanRoadCol;
-  const roadMesh = new THREE.Mesh(
-    new THREE.PlaneGeometry(264, 7.8),
-    new THREE.MeshStandardMaterial({
-      map: hanRoadCol,
-      normalMap: hanRoadNrm,
-      normalScale: new THREE.Vector2(0.58, 0.58),
-      color: new THREE.Color('#46505e'),
-      roughness: 0.68,
-      metalness: 0.04,
-    })
-  );
-  roadMesh.rotation.x = -Math.PI / 2;
-  roadMesh.position.set(22, 0.0, 0);
-  roadMesh.receiveShadow = true;
-  rideWorld.add(roadMesh);
-
-  // Dark riverside park grass & Animated Shimmering Han River Water with Seoul Bridge/City Reflections!
-  const waterC = document.createElement('canvas');
-  waterC.width = 512; waterC.height = 256;
-  const wx = waterC.getContext('2d');
-  const wg = wx.createLinearGradient(0, 0, 0, 256);
-  wg.addColorStop(0.0, '#040914');
-  wg.addColorStop(0.5, '#071226');
-  wg.addColorStop(1.0, '#050b18');
-  wx.fillStyle = wg; wx.fillRect(0, 0, 512, 256);
-  // Subtle horizontal wave ripples + glowing vertical reflections of Han River bridges & Seoul skyline!
-  for (let i = 0; i < 420; i++) {
-    const rx = Math.random() * 512, ry = Math.random() * 256;
-    const rw = 8 + Math.random() * 26;
-    wx.fillStyle = (i % 7 === 0) ? 'rgba(253, 224, 130, 0.14)' : ((i % 11 === 0) ? 'rgba(96, 165, 250, 0.16)' : 'rgba(148, 163, 184, 0.06)');
-    wx.fillRect(rx, ry, rw, 1.8);
-  }
-  const colBands = [
-    { x: 75, col: '253, 211, 110', w: 28 },
-    { x: 190, col: '96, 165, 250', w: 22 },
-    { x: 310, col: '248, 113, 113', w: 18 },
-    { x: 430, col: '253, 224, 150', w: 30 },
-  ];
-  colBands.forEach(b => {
-    for (let k = 0; k < 28; k++) {
-      const y = k * 9 + (Math.random() * 4);
-      const a = 0.08 + Math.random() * 0.16;
-      const bw = b.w * (0.45 + Math.random() * 0.85);
-      wx.fillStyle = `rgba(${b.col}, ${a})`;
-      wx.fillRect(b.x - bw * 0.5 + (Math.random() - 0.5) * 8, y, bw, 3.0);
-    }
-  });
-  rideWaterTex = new THREE.CanvasTexture(waterC);
-  rideWaterTex.colorSpace = THREE.SRGBColorSpace;
-  rideWaterTex.wrapS = rideWaterTex.wrapT = THREE.RepeatWrapping;
-  rideWaterTex.repeat.set(9, 2);
-
-  const bankMatL = new THREE.MeshStandardMaterial({ map: rideWaterTex, roughness: 0.18, metalness: 0.42 });
-  const bankMatR = new THREE.MeshStandardMaterial({ color: '#0a120d', roughness: 0.94, metalness: 0.02 });
-  // Concrete stepped riverside embankment wall between bike path and Han River water!
-  const embWall = new THREE.Mesh(
-    new THREE.BoxGeometry(180, 0.9, 1.4),
-    new THREE.MeshStandardMaterial({ color: '#1b222c', roughness: 0.86, metalness: 0.06 })
-  );
-  embWall.position.set(0, -0.45, -4.65);
-  const bankL = new THREE.Mesh(new THREE.PlaneGeometry(180, 44.0), bankMatL);
-  bankL.rotation.x = -Math.PI / 2; bankL.position.set(0, -0.82, -27.2);
-  const bankR = new THREE.Mesh(new THREE.PlaneGeometry(180, 40.0), bankMatR);
-  bankR.rotation.x = -Math.PI / 2; bankR.position.set(0, -0.05, 23.9);
-  rideWorld.add(embWall, bankL, bankR);
-
-  // 2. TRUE 360° PHOTOREALISTIC SEOUL HAN RIVER & HANGANG PARK NIGHT PANORAMA CYLINDER + SKY DOME!
-  // Left (-Z): Real Namsan N Tower, illuminated Han River bridge, Lotte World Tower & shimmering dark Han River water!
-  // Right (+Z): Real Han River Park willow trees, warm park lamps & Seoul skyline! Seamless 0-360°!
-  const skyDome = new THREE.Mesh(
-    new THREE.SphereGeometry(96, 24, 16),
-    new THREE.MeshBasicMaterial({ color: '#030714', side: THREE.BackSide, fog: false })
-  );
-  rideWorld.add(skyDome);
-
-  const panoCyl = new THREE.Mesh(
-    new THREE.CylinderGeometry(76, 76, 46, 64, 1, true),
-    new THREE.MeshBasicMaterial({ map: hanPanoTex, side: THREE.BackSide, fog: false })
-  );
-  panoCyl.rotation.y = -Math.PI / 2; // aligns River/Namsan/Bridge/Lotte exact to -Z (left) & Park/City to +Z (right)!
-  panoCyl.position.set(0, 0.2, 0);
-  rideWorld.add(panoCyl);
-
-  // 3. Sleek Korean Han River Stainless-Steel Cable Guardrails + Concrete Curbs + Cobra-Head LED Streetlamps (18 x 9m = 162m 360°!)
-  const curbMat = new THREE.MeshStandardMaterial({ color: '#2b323d', roughness: 0.85, metalness: 0.08 });
-  const poleMat = new THREE.MeshStandardMaterial({ color: '#273140', metalness: 0.82, roughness: 0.34 });
-  const steelMat = new THREE.MeshStandardMaterial({ color: '#94a3b8', metalness: 0.88, roughness: 0.24 });
-  const cableMat = new THREE.MeshStandardMaterial({ color: '#64748b', metalness: 0.85, roughness: 0.32 });
-  const reflRed = new THREE.MeshBasicMaterial({ color: '#ef4444', toneMapped: false });
-  const studAmberMat = new THREE.MeshBasicMaterial({ color: '#fbbf24', toneMapped: false });
-  const studWhiteMat = new THREE.MeshBasicMaterial({ color: '#e0f2fe', toneMapped: false });
-  const lampWarmMat = new THREE.MeshBasicMaterial({ color: '#fef3c7', toneMapped: false });
-  const lampCoolMat = new THREE.MeshBasicMaterial({ color: '#e0f2fe', toneMapped: false });
-
-  function makePoolTex(rgb) {
-    const pc = document.createElement('canvas');
-    pc.width = 128; pc.height = 128;
-    const px = pc.getContext('2d');
-    const pg = px.createRadialGradient(64, 64, 4, 64, 64, 64);
-    pg.addColorStop(0, `rgba(${rgb}, 0.14)`);
-    pg.addColorStop(0.5, `rgba(${rgb}, 0.04)`);
-    pg.addColorStop(1, `rgba(${rgb}, 0.0)`);
-    px.fillStyle = pg; px.fillRect(0, 0, 128, 128);
-    const t = new THREE.CanvasTexture(pc);
-    t.colorSpace = THREE.SRGBColorSpace;
-    return t;
-  }
-  const warmPoolMat = new THREE.MeshBasicMaterial({ map: makePoolTex('253, 215, 130'), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
-  const coolPoolMat = new THREE.MeshBasicMaterial({ map: makePoolTex('140, 210, 255'), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
-
-  // Authentic Korean Han River Bike Path Signpost
-  const sgc = document.createElement('canvas');
-  sgc.width = 256; sgc.height = 128;
-  const sgx = sgc.getContext('2d');
-  sgx.fillStyle = '#0c4a6e'; sgx.fillRect(0, 0, 256, 128);
-  sgx.strokeStyle = '#38bdf8'; sgx.lineWidth = 7; sgx.strokeRect(5, 5, 246, 118);
-  sgx.fillStyle = '#ffffff'; sgx.font = '900 30px "Malgun Gothic", sans-serif';
-  sgx.textAlign = 'center'; sgx.textBaseline = 'middle';
-  sgx.fillText('한강 자전거길', 128, 46);
-  sgx.fillStyle = '#fde047'; sgx.font = '800 22px "Malgun Gothic", sans-serif';
-  sgx.fillText('반포 · 잠수교 ➔', 128, 88);
-  const signMat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sgc) });
-  signMat.map.colorSpace = THREE.SRGBColorSpace;
-
-  const segSpacing = 9.0;
-  for (let i = 0; i < 18; i++) {
-    const seg = new THREE.Group();
-    seg.position.x = -76.5 + i * segSpacing;
-    const isWarm = (i % 2 === 0);
-
-    // Concrete road edge curbs + sleek see-through Han River stainless-cable fence + Korean Solar LED Road Studs (표지병)!
-    [-3.95, 3.95].forEach(zSide => {
-      const curb = new THREE.Mesh(new THREE.BoxGeometry(segSpacing, 0.14, 0.24), curbMat);
-      curb.position.set(0, 0.07, zSide);
-      seg.add(curb);
-
-      // Authentic Korean Han River Bike Path Solar LED Cat's-Eye Road Studs guiding the night path into the horizon!
-      const stud = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.024, 0.075), zSide < 0 ? studAmberMat : studWhiteMat);
-      stud.position.set(0, 0.015, zSide < 0 ? -3.62 : 3.62);
-      seg.add(stud);
-
-      if (zSide < 0) {
-        // River side: sleek slim stainless-steel top tube + 3 thin tension wires so FULL real Han River view shines right through!
-        const topRail = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, segSpacing, 8), steelMat);
-        topRail.rotation.z = Math.PI / 2;
-        topRail.position.set(0, 0.94, zSide);
-        seg.add(topRail);
-        [0.34, 0.54, 0.74].forEach(cy => {
-          const wire = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, segSpacing, 6), cableMat);
-          wire.rotation.z = Math.PI / 2;
-          wire.position.set(0, cy, zSide);
-          seg.add(wire);
-        });
-        [-3.0, 0.0, 3.0].forEach(px => {
-          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.028, 0.96, 8), steelMat);
-          post.position.set(px, 0.48, zSide);
-          const refl = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.09, 0.056), reflRed);
-          refl.position.set(px, 0.78, zSide);
-          seg.add(post, refl);
-        });
-      } else {
-        // Park side: clean low reflector bollards keeping park trees & Seoul apartments unobstructed in 360°!
-        [-2.25, 2.25].forEach(px => {
-          const bol = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.055, 0.68, 10), poleMat);
-          bol.position.set(px, 0.34, zSide + 0.08);
-          const bRef = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.07, 10), isWarm ? lampWarmMat : reflRed);
-          bRef.position.set(px, 0.56, zSide + 0.08);
-          seg.add(bol, bRef);
-        });
-      }
-
-      // Tapered Seoul Cobra-Head LED Streetlamp on alternating sides (clean open skyline!)
-      if ((zSide > 0 && i % 2 === 0) || (zSide < 0 && i % 2 === 1)) {
-        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.085, 5.4, 10), poleMat);
-        pole.position.set(0, 2.7, zSide + (zSide < 0 ? -0.24 : 0.24));
-        const arm = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.07, 1.45), poleMat);
-        arm.position.set(0, 5.32, zSide + (zSide < 0 ? 0.48 : -0.48));
-        const head = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.07, 0.44), isWarm ? lampWarmMat : lampCoolMat);
-        head.position.set(0, 5.26, zSide + (zSide < 0 ? 1.05 : -1.05));
-        const pool = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 5.2), isWarm ? warmPoolMat : coolPoolMat);
-        pool.rotation.x = -Math.PI / 2;
-        pool.position.set(0, 0.005, zSide < 0 ? -1.1 : 1.1);
-        seg.add(pole, arm, head, pool);
-      }
-    });
-
-    if (i % 4 === 1) {
-      const sPost = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 2.25, 8), poleMat);
-      sPost.position.set(2.4, 1.12, 4.35);
-      const sBoard = new THREE.Mesh(new THREE.PlaneGeometry(1.16, 0.56), signMat);
-      sBoard.rotation.y = -Math.PI / 2;
-      sBoard.position.set(2.35, 1.96, 4.35);
-      seg.add(sPost, sBoard);
-    }
-
-    // Natural Multi-Layer Hangang Park Zelkova/Willow Night Trees pushed back cleanly off curb (+Z = 8.4..11.6m)
-    if (i % 2 === 0) {
-      const treeX = (i % 4 === 0) ? -2.2 : 2.1;
-      const treeZ = 8.4 + (i % 3) * 1.5;
-      const trunkMat = new THREE.MeshStandardMaterial({ color: '#14110e', roughness: 0.95 });
-      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.13, 3.1, 7), trunkMat);
-      trunk.position.set(treeX, 1.55, treeZ);
-      const leafMat = new THREE.MeshStandardMaterial({ color: '#09140e', roughness: 0.96, metalness: 0.0 });
-      const puffs = [
-        [0.0, 3.4, 0.0, 1.35, 0.72, 1.25],
-        [-0.85, 3.0, 0.35, 0.92, 0.65, 0.92],
-        [0.85, 3.1, -0.30, 0.95, 0.62, 0.90],
-        [0.2, 4.05, 0.15, 0.88, 0.58, 0.85],
-        [-0.35, 2.75, -0.55, 0.78, 0.52, 0.78],
-      ];
-      seg.add(trunk);
-      puffs.forEach(([px, py, pz, sx, sy, sz]) => {
-        const pf = new THREE.Mesh(new THREE.IcosahedronGeometry(1.0, 0), leafMat);
-        pf.scale.set(sx, sy, sz);
-        pf.position.set(treeX + px, py, treeZ + pz);
-        seg.add(pf);
-      });
-    }
-    if (i % 3 === 0) {
-      // Korean Han River wooden slatted park bench facing the river!
-      const benchMat = new THREE.MeshStandardMaterial({ color: '#3b2618', roughness: 0.82 });
-      const seat = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.07, 0.48), benchMat);
-      seat.position.set(0.0, 0.46, 5.15);
-      const back = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.42, 0.06), benchMat);
-      back.position.set(0.0, 0.74, 5.38);
-      const legL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.46, 0.44), poleMat);
-      legL.position.set(-0.68, 0.23, 5.15);
-      const legR = legL.clone(); legR.position.x = 0.68;
-      seg.add(seat, back, legL, legR);
-    }
-    // Illuminated Han River Bridge Arch Pier Silhouette rising from the river (-Z) every 54m!
-    if (i % 6 === 2) {
-      const pierMat = new THREE.MeshStandardMaterial({ color: '#182234', roughness: 0.65, metalness: 0.35 });
-      const pier = new THREE.Mesh(new THREE.BoxGeometry(2.6, 8.8, 3.2), pierMat);
-      pier.position.set(0, 3.4, -14.5);
-      const deck = new THREE.Mesh(new THREE.BoxGeometry(54.0, 0.85, 2.2), pierMat);
-      deck.position.set(0, 7.6, -15.2);
-      const bridgeGlow = new THREE.Mesh(
-        new THREE.BoxGeometry(54.0, 0.14, 0.14),
-        new THREE.MeshBasicMaterial({ color: '#38bdf8', toneMapped: false })
-      );
-      bridgeGlow.position.set(0, 7.12, -14.1);
-      seg.add(pier, deck, bridgeGlow);
-    }
-
-    rideWorld.add(seg);
-    rideRoadSegs.push(seg);
-  }
-
-  // Distant living Gangbyeonbuk-ro / Olympic-daero expressway car lights sliding smoothly across Seoul night horizon!
-  const carHeadMat = new THREE.MeshBasicMaterial({ color: '#fef9c3', toneMapped: false });
-  const carTailMat = new THREE.MeshBasicMaterial({ color: '#ff2b2b', toneMapped: false });
-  for (let c = 0; c < 14; c++) {
-    const isLeft = c < 7;
-    const isFwd = (c % 2 === 0);
-    const car = new THREE.Mesh(
-      new THREE.BoxGeometry(0.95, 0.14, 0.14),
-      isFwd ? carTailMat : carHeadMat
-    );
-    car.position.set(-60 + (c * 13) % 120, isLeft ? 7.9 : 1.85, isLeft ? -14.0 : 19.5);
-    rideWorld.add(car);
-    rideHighwayCars.push({ mesh: car, dir: isFwd ? 1 : -1, spd: 11 + (c % 4) * 4.5 });
-  }
-
-  // 28 Crisp Night-Air Speed Streaks (materialize gently >34 km/h for visceral speed sensation!)
-  const windGeo = new THREE.BoxGeometry(1.15, 0.008, 0.008);
-  for (let w = 0; w < 28; w++) {
+  // 22 Crisp Night-Air Speed Streaks (local around bike, materialize >34 km/h!)
+  const windGeo = new THREE.BoxGeometry(1.05, 0.007, 0.007);
+  for (let w = 0; w < 22; w++) {
     const wm = new THREE.MeshBasicMaterial({
       color: (w % 3 === 0) ? '#fef3c7' : '#bae6fd',
       transparent: true, opacity: 0.0, depthWrite: false, blending: THREE.AdditiveBlending
     });
     const wl = new THREE.Mesh(windGeo, wm);
-    const sideZ = (w % 2 === 0 ? 1 : -1) * (0.95 + Math.random() * 2.65);
-    wl.position.set(-6 + Math.random() * 24, 0.35 + Math.random() * 2.15, sideZ);
+    wl.position.set(0, -10, 0);
     rideWorld.add(wl);
-    rideWindLines.push({ mesh: wl, mat: wm, spdMul: 1.2 + Math.random() * 0.7 });
+    rideWindLines.push({ mesh: wl, mat: wm, spdMul: 1.2 + Math.random() * 0.7, offZ: (w % 2 === 0 ? 1 : -1) * (1.1 + Math.random() * 2.4), offY: 0.35 + Math.random() * 1.9, phase: Math.random() * 18 });
   }
 
   // 4. Balanced Moody Seoul Night Street Lighting + 2 LIVE PASSING OVERHEAD STREETLAMP POINT LIGHTS!
@@ -2532,6 +2384,10 @@ function buildOutdoorRideWorld() {
   ridePassLampB = new THREE.PointLight('#93c5fd', 5.8, 15.0, 1.6);
   ridePassLampB.position.set(-4.5, 4.8, -1.1);
   rideWorld.add(moonDir, cityWarmDir, rideHemi, ridePassLampA, ridePassLampB);
+  // Build FULL Yangcheon-gu Sinwol-dong · Mokdong Central IPARK We've Open-World Seoul GTA Map!
+  seoulGtaWorld = createSeoulGtaWorld(THREE, rideWorld, {
+    hanRoadCol, hanRoadNrm, hanPanoTex, policeSirenLight, ridePassLampA, ridePassLampB, isMobile: IS_MOBILE,
+  });
 
   // 5. Sleek Compact Aero Red LED Taillight + Real SpotLight Headlight Beam + Grounded Tire Contact Shadow!
   const tailLed = new THREE.Mesh(
@@ -2621,10 +2477,7 @@ const POLICE_DOOR_TEX = (() => {
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
 })();
-// Pre-allocated single reusable Police Lightbar PointLight (ZERO runtime shader recompilation stutter!)
-const policeSirenLight = new THREE.PointLight('#ff2020', 0.0, 12.0, 1.6);
-policeSirenLight.position.set(0, 2.0, 0);
-rideWorld.add(policeSirenLight);
+// (policeSirenLight initialized above in buildOutdoorRideWorld)
 
 const POLICE_REAR_TEX = (() => {
   const c = document.createElement('canvas');
@@ -3335,6 +3188,9 @@ function setGarageVisible(show) {
   scene.environmentIntensity = show ? 0.72 : 0.22;
   rideWorld.visible = !show;
   bikeRideLights.visible = !show;
+  document.body.classList.toggle('ride-open', !show);
+  if ($('gtaMapWrap')) $('gtaMapWrap').classList.toggle('active', !show);
+  if ($('gtaWantedBox')) $('gtaWantedBox').classList.toggle('active', !show);
   if (show) {
     scene.background.set('#07090d');
     scene.fog.color.set('#07090d');
@@ -3344,43 +3200,122 @@ function setGarageVisible(show) {
     clearRideHazards();
     policeSirenLight.intensity = 0;
   } else {
-    scene.background.set('#030712');
-    scene.fog.color.set('#030712');
-    scene.fog.density = 0.0172;
+    scene.background.set('#040916');
+    scene.fog.color.set('#050b18');
+    scene.fog.density = 0.0082;
   }
 }
 
-// Preset camera offsets around the riding bike for instant 1-tap switching (all freely 360° draggable!)
+function renderWantedUI() {
+  const box = $('gtaWantedBox');
+  if (!box) return;
+  const w = state.wanted || 0;
+  box.classList.toggle('hot', w > 0);
+  for (let i = 1; i <= 3; i++) {
+    const el = $('ws' + i);
+    if (el) el.classList.toggle('on', i <= w);
+  }
+  if ($('wantedTxt')) $('wantedTxt').textContent = w > 0 ? '경찰 추격!' : '';
+}
+
+function warpToSeoulSpot(spotKey, silent = false) {
+  if (!seoulGtaWorld || !seoulGtaWorld.SPAWN_POINTS[spotKey]) return;
+  const sp = seoulGtaWorld.SPAWN_POINTS[spotKey];
+  state.bikeX = sp.x;
+  state.bikeZ = sp.z;
+  state.bikeHeading = sp.heading;
+  state.camTrackHeading = sp.heading;
+  state.bikeYawSlip = 0;
+  state.bikeY = 0; state.bikeVy = 0;
+  state.rideSpeed = 28;
+  state.prevRearWorld = null;
+  state.manualCamTimer = 0;
+  bikeRoot.position.set(state.bikeX, 0, state.bikeZ);
+  bikeRoot.rotation.set(0, state.bikeHeading, 0);
+  applyRidePreset(state.rideAngleIdx, true);
+  if (!silent) showToast(`📍 ${sp.label}`);
+}
+
+document.querySelectorAll('.gta-warp-btn').forEach(btn => {
+  btn.addEventListener('pointerdown', e => e.stopPropagation());
+  btn.addEventListener('click', e => {
+    e.stopPropagation();
+    warpToSeoulSpot(btn.dataset.warp, false);
+  });
+});
+
+// PWA Installable Phone App Handler (Galaxy/Android 1-Tap Home Screen App!)
+let deferredInstallPrompt = null;
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  if ($('installAppBtn')) $('installAppBtn').classList.add('gold');
+});
+if ($('installAppBtn')) {
+  $('installAppBtn').onclick = async () => {
+    if (deferredInstallPrompt) {
+      deferredInstallPrompt.prompt();
+      const res = await deferredInstallPrompt.userChoice;
+      if (res && res.outcome === 'accepted') showToast('📲 홈 화면에 시우픽시GTA 앱 설치 완료!');
+      deferredInstallPrompt = null;
+    } else if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) {
+      showToast('✅ 이미 앱 모드로 실행 중!');
+    } else {
+      showToast('📲 브라우저 메뉴(⋮) → "홈 화면에 추가 / 앱 설치" 선택!');
+    }
+  };
+}
+
+// Preset camera offsets around the riding bike in bike-local coords (x = forward, y = up, z = right)
 const RIDE_ANGLES = [
-  { name: '리얼 추격',     off: [-2.55, 1.18,  0.58], tgt: [ 0.85, 0.56, 0] },
+  { name: '리얼 추격',     off: [-3.35, 1.38,  0.22], tgt: [ 1.15, 0.68, 0] },
   { name: '1인칭 핸들',    pov: true },
-  { name: '뒷바퀴 로우캠', off: [-1.72, 0.42,  1.24], tgt: [-0.15, 0.34, 0] },
-  { name: '정면 역주행',   off: [ 2.25, 0.90,  1.48], tgt: [ 0.00, 0.50, 0] },
-  { name: '드론 S자 탑뷰', off: [-2.85, 3.25,  2.65], tgt: [-0.65, 0.25, 0] },
+  { name: '뒷바퀴 로우캠', off: [-1.88, 0.48,  1.12], tgt: [ 0.45, 0.42, 0] },
+  { name: '정면 역주행',   off: [ 2.55, 0.96,  1.28], tgt: [ 0.00, 0.54, 0] },
+  { name: '드론 탑뷰',     off: [-3.80, 4.40,  1.65], tgt: [ 0.60, 0.30, 0] },
 ];
+function bikeLocalToWorld(lx, ly, lz, heading = state.bikeHeading) {
+  const c = Math.cos(heading), s = Math.sin(heading);
+  return new THREE.Vector3(
+    state.bikeX + lx * c + lz * s,
+    state.bikeY + ly,
+    state.bikeZ - lx * s + lz * c
+  );
+}
 function applyRidePreset(idx, silent = false) {
   state.rideAngleIdx = ((idx % RIDE_ANGLES.length) + RIDE_ANGLES.length) % RIDE_ANGLES.length;
   const p = RIDE_ANGLES[state.rideAngleIdx];
-  const lz = state.laneZ || 0;
+  state.camTrackHeading = state.bikeHeading;
+  state.manualCamTimer = 0;
   if (p.pov) {
     controls.enabled = false;
     camera.up.set(0, 1, 0);
-    camera.position.set(-0.08, 1.24, lz);
-    camera.lookAt(5.5, 0.58, lz);
+    const cp = bikeLocalToWorld(-0.14, 1.22, 0, state.bikeHeading);
+    const lt = bikeLocalToWorld(9.0, 0.86, 0, state.bikeHeading);
+    camera.position.copy(cp);
+    camera.lookAt(lt);
   } else {
     controls.enabled = true;
     camera.up.set(0, 1, 0);
-    camera.position.set(p.off[0], p.off[1], lz + p.off[2]);
-    controls.target.set(p.tgt[0], p.tgt[1], lz + p.tgt[2]);
+    const cp = bikeLocalToWorld(p.off[0], p.off[1], p.off[2], state.bikeHeading);
+    const lt = bikeLocalToWorld(p.tgt[0], p.tgt[1], p.tgt[2], state.bikeHeading);
+    camera.position.copy(cp);
+    controls.target.copy(lt);
     controls.update();
   }
-  if (!silent) showToast(p.pov ? '👁️ 시점: 1인칭 핸들 (리얼 라이더 시야!)' : `📷 시점: ${p.name} (드래그 360° 자유회전)`);
+  if (!silent) showToast(p.pov ? '👁️ 1인칭 핸들 시점' : `📷 시점: ${p.name}`);
 }
-// Yield auto-360° orbit smoothly whenever Siwoo drags the screen manually!
+// Yield auto-360° orbit & pause chase recentering while Siwoo manually drags around the bike!
 controls.addEventListener('start', () => {
-  if (state.camMode === 'ride' && state.rideAutoOrbit) {
-    state.rideAutoOrbit = false;
-    $('rideAutoOrbitBtn').classList.remove('on');
+  if (state.camMode === 'ride') {
+    state.manualCamTimer = 2.6;
+    if (state.rideAutoOrbit) {
+      state.rideAutoOrbit = false;
+      $('rideAutoOrbitBtn').classList.remove('on');
+    }
   }
 });
 
@@ -3390,7 +3325,6 @@ function setCamMode(mode) {
   $('joystickZone').classList.toggle('active', mode === 'walk' || mode === 'ride');
   $('rideHud').classList.toggle('active', mode === 'ride');
   $('bottomDock').style.display = (mode === 'walk' || mode === 'ride') ? 'none' : 'flex';
-  // Keep top sky & garage clean and unobstructed during Ride & Walk modes!
   if (mode === 'orbit') {
     $('orderCard').style.display = state.appMode === 'work' ? 'flex' : 'none';
     $('showcaseCard').classList.toggle('active', state.appMode === 'showcase');
@@ -3398,7 +3332,6 @@ function setCamMode(mode) {
     $('orderCard').style.display = 'none';
     $('showcaseCard').classList.remove('active');
   }
-  // Enable FULL 360° free OrbitControls in BOTH 'orbit' AND 'ride' modes!
   controls.enabled = (mode === 'orbit' || mode === 'ride');
   camGoalPos = null;
   if (mode !== 'orbit') {
@@ -3440,30 +3373,25 @@ function setCamMode(mode) {
     camera.position.set(1.55, 1.38, 2.65);
     walkYaw = 0.46; walkPitch = -0.14;
     $('joyHint').innerHTML = '🕹️ 조이스틱: 샵 걷기<br>빈 화면 드래그: 둘러보기';
-    showToast('🕹️ 조이스틱으로 시우 3D 샵을 자유롭게 걸어보세요!');
+    showToast('🕹️ 3D 샵 둘러보기');
   } else if (mode === 'ride') {
     setGarageVisible(false);
-    controls.minDistance = 1.35;
-    controls.maxDistance = 6.8;
-    controls.maxPolarAngle = Math.PI * 0.475;
-    bikeRoot.rotation.set(0, 0, 0);
-    bikeRoot.position.set(0, 0, 0);
+    controls.minDistance = 1.45;
+    controls.maxDistance = 8.5;
+    controls.maxPolarAngle = Math.PI * 0.47;
     if (activeFWObj) activeFWObj.rotation.y = 0;
-    state.laneZ = 0;
-    state.latVelZ = 0;
+    state.bikeX = -46;
+    state.bikeZ = 2.65;
+    state.bikeHeading = 0;
+    state.camTrackHeading = 0;
+    state.bikeYawSlip = 0;
     state.bikeY = 0; state.bikeVy = 0; state.camShake = 0; state.hitCooldown = 0;
+    state.wanted = 0; state.escapeTimer = 0; state.manualCamTimer = 0;
     state.steerAng = 0;
-    state.rideSpeed = 36;
+    state.rideSpeed = 28;
     state.rideDistM = 0;
-    state.nextHazardDist = 14;
     clearRideHazards();
-    // Spawn immediate engaging opening course (Jump Ramp -> Construction Barrier -> Flashing Police Car!)
-    if (!location.hash.startsWith('#qa-')) {
-      spawnRideHazard('ramp', 26, 0.0);
-      spawnRideHazard('barrier', 46, -1.95);
-      spawnRideHazard('police', 68, 1.85);
-      state.nextHazardDist = 38;
-    }
+    renderWantedUI();
     state.skidding = false; state.skidMode = 'none'; state.skidHeld = false; state.skidAutoTimer = 0; state.sprinting = false;
     state.skidPhase = 0; state.skidElapsed = 0; state.prevRearWorld = null;
     state.rideAutoOrbit = false;
@@ -3472,10 +3400,12 @@ function setCamMode(mode) {
     $('skidLeftBtn').classList.remove('skidding');
     $('skidRightBtn').classList.remove('skidding');
     $('sprintBtn').classList.remove('sprinting');
+    bikeRoot.position.set(state.bikeX, 0, state.bikeZ);
+    bikeRoot.rotation.set(0, state.bikeHeading, 0);
     applyRidePreset(0, true);
     if (!location.hash.startsWith('#qa-')) RideAudio.start();
-    $('joyHint').innerHTML = '화면 드래그: 360° 시점회전<br>조이스틱: 가속·조향 · 좌/우 드리프트';
-    showToast('🚔 한강 야간 출격! 점프대·장애물·경찰차를 좌·우 스키딩 드리프트로 피하세요!');
+    $('joyHint').innerHTML = '조이스틱: 자유 주행·좌우 회전<br>화면 드래그: 360° 시점회전';
+    showToast('📍 양천구 신월동 · 목동센트럴아이파크위브 출발!');
   }
 }
 
@@ -4691,7 +4621,7 @@ function animate() {
     );
     camera.lookAt(camera.position.clone().add(lookDir));
   } else if (state.camMode === 'ride') {
-    // REALISTIC SEOUL HAN RIVER NIGHT FIXED-GEAR PHYSICS + LEFT/RIGHT DRIFT + JUMP RAMP + POLICE CAR & OBSTACLES!
+    // TRUE 360° OPEN-WORLD YANGCHEON-GU SINWOL-DONG · MOKDONG CENTRAL IPARK WE'VE GTA PHYSICS!
     const keyAccel = (keyHeld['ArrowUp'] || keyHeld['KeyW'] || keyHeld['ShiftLeft']) ? 1 : 0;
     const keyBrake = (keyHeld['ArrowDown'] || keyHeld['KeyS']) ? 1 : 0;
     const keySteer = ((keyHeld['ArrowRight'] || keyHeld['KeyD']) ? 1 : 0) - ((keyHeld['ArrowLeft'] || keyHeld['KeyA']) ? 1 : 0);
@@ -4699,346 +4629,222 @@ function animate() {
     const joyDown = Math.max(0, joyVec.y, keyBrake);
     const steer = Math.max(-1, Math.min(1, joyVec.x + keySteer));
 
-    const isRideQA = ['#qa-ride', '#qa-ride-360', '#qa-ride-bolide', '#qa-ride-pov', '#qa-ride-action', '#qa-ride-jump'].includes(location.hash);
-    const isSkidQA = ['#qa-ride', '#qa-ride-360', '#qa-ride-bolide', '#qa-ride-action'].includes(location.hash);
+    const isRideQA = ['#qa-ride', '#qa-ride-360', '#qa-ride-bolide', '#qa-ride-pov', '#qa-ride-action', '#qa-ride-jump', '#qa-gta-ipark', '#qa-gta-cross', '#qa-gta-lake'].includes(location.hash);
+    const isSkidQA = ['#qa-ride', '#qa-ride-360', '#qa-ride-bolide', '#qa-ride-action', '#qa-gta-cross'].includes(location.hash);
     if (state.skidAutoTimer > 0 && !state.skidHeld && !isSkidQA) {
       state.skidAutoTimer = Math.max(0, state.skidAutoTimer - dt);
     }
     if (state.hitCooldown > 0) state.hitCooldown = Math.max(0, state.hitCooldown - dt);
+    if (state.manualCamTimer > 0) state.manualCamTimer = Math.max(0, state.manualCamTimer - dt);
+
     const isAirborne = state.bikeY > 0.04 || state.bikeVy > 0.2;
-    const skidActive = !isAirborne && (state.skidHeld || state.skidAutoTimer > 0 || isSkidQA) && state.rideSpeed > 7;
+    const skidActive = !isAirborne && (state.skidHeld || state.skidAutoTimer > 0 || isSkidQA) && state.rideSpeed > 6;
     state.skidding = skidActive;
     $('skidBtn').classList.toggle('skidding', skidActive && state.skidMode === 'fish');
     $('skidLeftBtn').classList.toggle('skidding', skidActive && state.skidMode === 'left');
     $('skidRightBtn').classList.toggle('skidding', skidActive && state.skidMode === 'right');
 
-    const prevLaneZ = state.laneZ;
+    const prevBikeX = state.bikeX;
+    const prevBikeZ = state.bikeZ;
     let targetSteerWheel = 0;
     let skidIntensity = 0;
+    const spdNorm = Math.min(1.0, state.rideSpeed / 64);
 
-    if (skidActive) {
-      state.skidElapsed += dt;
-      // Real fixie braking friction: locking rear tire scrubs speed naturally (faster deceleration at high speed!)
-      const brakeDecel = (state.skidMode === 'fish') ? 14.5 : 13.0;
-      state.rideSpeed = isSkidQA ? 48 : Math.max(state.skidHeld ? 8 : 18, state.rideSpeed - brakeDecel * dt);
-
-      // Smooth progressive breakaway envelope (0.18s organic weight transfer instead of robotic instant snap!)
-      const env = Math.min(1.0, state.skidElapsed / 0.18);
-      const spdSlip = Math.min(1.0, state.rideSpeed / 44);
-      let targetYaw = 0;
-      if (state.skidMode === 'left') {
-        // REAL CONTROLLED LEFT FIXIE SKID: ~21 deg tail step-out, natural counter-lean, smooth left arc carve!
-        targetYaw = (0.34 + 0.08 * spdSlip) * env + steer * 0.16;
-        const driftForceZ = (-2.35 * (0.45 + 0.55 * spdSlip)) + steer * 1.95;
-        state.latVelZ = THREE.MathUtils.lerp(state.latVelZ, driftForceZ, 0.10);
-        skidIntensity = 0.78 * spdSlip + 0.18;
-      } else if (state.skidMode === 'right') {
-        // REAL CONTROLLED RIGHT FIXIE SKID: ~21 deg tail step-out, natural counter-lean, smooth right arc carve!
-        targetYaw = -(0.34 + 0.08 * spdSlip) * env + steer * 0.16;
-        const driftForceZ = (2.35 * (0.45 + 0.55 * spdSlip)) + steer * 1.95;
-        state.latVelZ = THREE.MathUtils.lerp(state.latVelZ, driftForceZ, 0.10);
-        skidIntensity = 0.78 * spdSlip + 0.18;
+    if (!isRideQA) {
+      if (skidActive) {
+        state.skidElapsed += dt;
+        const brakeDecel = (state.skidMode === 'fish') ? 14.0 : 12.5;
+        state.rideSpeed = Math.max(state.skidHeld ? 5 : 14, state.rideSpeed - brakeDecel * dt);
+        const env = Math.min(1.0, state.skidElapsed / 0.18);
+        const spdSlip = Math.min(1.0, state.rideSpeed / 42);
+        let targetSlip = 0;
+        if (state.skidMode === 'left') {
+          targetSlip = (0.34 + 0.09 * spdSlip) * env;
+          state.bikeHeading += (1.18 * (0.45 + 0.55 * spdSlip) - steer * 0.72) * dt;
+          skidIntensity = 0.78 * spdSlip + 0.18;
+        } else if (state.skidMode === 'right') {
+          targetSlip = -(0.34 + 0.09 * spdSlip) * env;
+          state.bikeHeading += (-1.18 * (0.45 + 0.55 * spdSlip) - steer * 0.72) * dt;
+          skidIntensity = 0.78 * spdSlip + 0.18;
+        } else {
+          state.skidPhase += dt * (4.7 + spdSlip * 1.15);
+          const whipWave = Math.tanh(Math.sin(state.skidPhase) * 1.85);
+          targetSlip = whipWave * (0.31 + 0.09 * spdSlip) * env;
+          state.bikeHeading -= steer * 1.05 * dt;
+          skidIntensity = Math.min(1.0, (0.35 + Math.abs(whipWave) * 0.65) * spdSlip);
+          const curHalf = Math.floor((state.skidPhase + Math.PI * 0.5) / Math.PI);
+          if (curHalf !== state.lastWhipHalf) {
+            state.lastWhipHalf = curHalf;
+            SFX.fishtailWhip(curHalf & 1);
+          }
+        }
+        state.bikeYawSlip = THREE.MathUtils.lerp(state.bikeYawSlip, targetSlip, 0.18);
+        bikeRoot.rotation.x = THREE.MathUtils.lerp(bikeRoot.rotation.x, -state.bikeYawSlip * 0.44 + Math.sin(t * 46) * 0.008, 0.22);
+        bikeRoot.rotation.z = THREE.MathUtils.lerp(bikeRoot.rotation.z, -0.036, 0.18);
+        targetSteerWheel = -state.bikeYawSlip * 0.68;
       } else {
-        // REAL HUMAN-RHYTHM FISHTAIL ("물고기 스키딩"): organic pause-hold on each side + crisp hip-whip across center!
-        state.skidPhase += dt * (4.7 + spdSlip * 1.15);
-        const whipWave = Math.tanh(Math.sin(state.skidPhase) * 1.85);
-        const maxYaw = (0.31 + 0.09 * spdSlip) * env;
-        targetYaw = whipWave * maxYaw + steer * 0.18;
-        state.latVelZ = THREE.MathUtils.lerp(state.latVelZ, steer * 2.1 + Math.cos(state.skidPhase) * 0.32, 0.12);
-        skidIntensity = Math.min(1.0, (0.35 + Math.abs(whipWave) * 0.65) * spdSlip);
-        const curHalf = Math.floor((state.skidPhase + Math.PI * 0.5) / Math.PI);
-        if (curHalf !== state.lastWhipHalf && !isRideQA) {
-          state.lastWhipHalf = curHalf;
-          SFX.fishtailWhip(curHalf & 1);
+        state.prevRearWorld = null;
+        const isSprintNow = joyUp > 0.35 || state.sprinting;
+        const targetSpd = joyUp > 0.08 ? (34 + joyUp * 32) : (state.rideSpeed > 2 ? 22 : 0);
+        if (joyDown > 0.12) {
+          state.rideSpeed = Math.max(0, state.rideSpeed - 34 * joyDown * dt);
+        } else if (!isAirborne) {
+          const accelLerp = isSprintNow ? 0.048 : 0.028;
+          state.rideSpeed = THREE.MathUtils.lerp(state.rideSpeed, targetSpd, accelLerp);
+        }
+
+        // True 360° Free Open-World Steering (crisp turns at intersections & alleys!)
+        const moveFactor = Math.min(1.0, state.rideSpeed / 12);
+        const turnRate = (1.58 - 0.38 * spdNorm) * moveFactor;
+        if (!isAirborne) state.bikeHeading -= steer * turnRate * dt;
+        state.bikeYawSlip = THREE.MathUtils.lerp(state.bikeYawSlip, 0, 0.16);
+
+        const crankPhase = crankObj ? crankObj.rotation.z : t * 8.0;
+        const danceAmp = (!isAirborne && isSprintNow) ? (0.092 * Math.min(1, joyUp)) : (0.016 * spdNorm);
+        const danceRock = Math.sin(crankPhase) * danceAmp;
+        const turnLean = steer * (0.18 + spdNorm * 0.24) * moveFactor;
+        state.rideLean = THREE.MathUtils.lerp(state.rideLean, turnLean + danceRock, 0.16);
+        bikeRoot.rotation.x = state.rideLean;
+        const targetPitchZ = isAirborne ? Math.max(-0.24, Math.min(0.32, state.bikeVy * 0.058)) : (isSprintNow ? -0.022 : 0.0);
+        bikeRoot.rotation.z = THREE.MathUtils.lerp(bikeRoot.rotation.z, targetPitchZ, 0.14);
+        targetSteerWheel = -steer * 0.32 - danceRock * 0.26;
+      }
+
+      const mpsMove = state.rideSpeed / 3.6;
+      const fwdX = Math.cos(state.bikeHeading);
+      const fwdZ = -Math.sin(state.bikeHeading);
+      state.bikeX += fwdX * mpsMove * dt;
+      state.bikeZ += fwdZ * mpsMove * dt;
+      state.rideDistM += mpsMove * dt;
+
+      if (state.bikeY > 0 || state.bikeVy > 0) {
+        state.bikeVy -= 13.5 * dt;
+        state.bikeY += state.bikeVy * dt;
+        if (state.bikeY <= 0) {
+          const landImpact = Math.abs(state.bikeVy);
+          state.bikeY = 0; state.bikeVy = 0;
+          if (landImpact > 2.2) {
+            SFX.jumpLand();
+            state.camShake = Math.min(0.24, landImpact * 0.032);
+            emit3DParticles(new THREE.Vector3(state.bikeX, 0.08, state.bikeZ), '#cbd5e1', 8, 0.65, 1.2, 0.35, 'spark');
+            save.cash += 150; persist(); renderHud();
+            showToast('🚀 점프 착지! +₩150');
+          }
         }
       }
-
-      // TRUE FRONT-AXLE PIVOT + Real Smooth Weight-Forward Braking Posture & Counter-Steer!
-      bikeRoot.rotation.y = THREE.MathUtils.lerp(bikeRoot.rotation.y, targetYaw, 0.18);
-      const yawNow = bikeRoot.rotation.y;
-      state.laneZ += state.latVelZ * dt;
-      bikeRoot.position.x = 0.50 * (1.0 - Math.cos(yawNow));
-      bikeRoot.position.z = state.laneZ + 0.50 * Math.sin(yawNow);
-
-      // Subtle authentic counter-lean + weight-forward nose dive + fine asphalt grit vibration!
-      bikeRoot.rotation.x = THREE.MathUtils.lerp(bikeRoot.rotation.x, -yawNow * 0.44 + Math.sin(t * 46) * 0.008, 0.22);
-      bikeRoot.rotation.z = THREE.MathUtils.lerp(bikeRoot.rotation.z, -0.036, 0.18);
-      targetSteerWheel = -yawNow * 0.68;
-    } else {
-      state.prevRearWorld = null;
-      const isSprintNow = joyUp > 0.35 || state.sprinting;
-      const targetSpd = joyDown > 0.1 ? Math.max(0, 30 * (1 - joyDown)) : (joyUp > 0.08 ? (36 + joyUp * 32) : 34);
-      const accelLerp = joyDown > 0.1 ? 0.08 : (isSprintNow ? 0.045 : 0.030);
-      if (!isAirborne) state.rideSpeed = THREE.MathUtils.lerp(state.rideSpeed, targetSpd, accelLerp);
-
-      // Real Steering Inertia + Subtle Road Crown Drift (if hands off, bike gently wanders slightly -> active control!)
-      const speedNorm = Math.min(1.0, state.rideSpeed / 65);
-      const roadCrown = (!isRideQA && Math.abs(steer) < 0.05 && !isAirborne) ? Math.sin(t * 0.72) * 0.38 : 0;
-      const targetLatVel = isAirborne ? state.latVelZ * 0.992 : (steer * (2.1 + speedNorm * 2.4) + roadCrown);
-      state.latVelZ = THREE.MathUtils.lerp(state.latVelZ, targetLatVel, isAirborne ? 0.04 : 0.15);
-      state.laneZ += state.latVelZ * dt;
-
-      const crankPhase = crankObj ? crankObj.rotation.z : t * 8.0;
-      const danceAmp = (!isAirborne && isSprintNow) ? (0.095 * Math.min(1, joyUp)) : (0.018 * speedNorm);
-      const danceRock = Math.sin(crankPhase) * danceAmp;
-      const turnLean = steer * (0.16 + speedNorm * 0.20) + state.latVelZ * 0.035;
-      state.rideLean = THREE.MathUtils.lerp(state.rideLean, turnLean + danceRock, 0.16);
-
-      bikeRoot.rotation.x = state.rideLean;
-      bikeRoot.rotation.y = THREE.MathUtils.lerp(bikeRoot.rotation.y, -steer * 0.14 - danceRock * 0.20, 0.14);
-      // Dynamic Air Pitch during Jump Ramp Flight vs Sprint Tuck!
-      const targetPitchZ = isAirborne ? Math.max(-0.24, Math.min(0.32, state.bikeVy * 0.058)) : (isSprintNow ? -0.022 : 0.0);
-      bikeRoot.rotation.z = THREE.MathUtils.lerp(bikeRoot.rotation.z, targetPitchZ, 0.14);
-      bikeRoot.position.x = THREE.MathUtils.lerp(bikeRoot.position.x, 0, 0.15);
-      bikeRoot.position.z = THREE.MathUtils.lerp(bikeRoot.position.z, state.laneZ, 0.20);
-      targetSteerWheel = -steer * 0.26 - danceRock * 0.32;
     }
 
-    // REAL GUARDRAIL / CURB IMPACT PHYSICS (If you drift too wide without counter-steering -> sparks + scrape + bounce!)
-    const maxLaneZ = 3.12;
-    if (Math.abs(state.laneZ) > maxLaneZ && !isRideQA) {
-      const sgn = Math.sign(state.laneZ);
-      state.laneZ = sgn * maxLaneZ;
-      if (state.hitCooldown <= 0 && Math.abs(state.latVelZ) > 0.65) {
-        state.hitCooldown = 0.65;
-        state.latVelZ = -sgn * 3.1;
-        state.rideSpeed = Math.max(16, state.rideSpeed * 0.72);
-        state.camShake = 0.28;
-        SFX.crash();
-        emit3DParticles(new THREE.Vector3(0.15, 0.45, sgn * 3.35), '#fde047', 18, 2.2, 4.5, 0.45, 'spark');
-        showToast(sgn < 0 ? '💥 한강 가드레일 충돌! 반대로 조향하세요!' : '💥 도로 연석 충돌! 핸들 컨트롤 주의!');
-      } else {
-        state.latVelZ = -sgn * 0.8;
-      }
-    }
-
-    // REAL PARABOLIC JUMP RAMP AIRBORNE GRAVITY PHYSICS!
     const metersPerSec = state.rideSpeed / 3.6;
-    if (!isRideQA && (state.bikeY > 0 || state.bikeVy > 0)) {
-      state.bikeVy -= 13.5 * dt;
-      state.bikeY += state.bikeVy * dt;
-      if (state.bikeY <= 0) {
-        const landImpact = Math.abs(state.bikeVy);
-        state.bikeY = 0;
-        state.bikeVy = 0;
-        if (landImpact > 2.2 && !isRideQA) {
-          SFX.jumpLand();
-          state.camShake = Math.min(0.24, landImpact * 0.032);
-          emit3DParticles(new THREE.Vector3(-0.35, 0.06, state.laneZ), '#cbd5e1', 8, 0.65, 1.2, 0.35, 'spark');
-          save.cash += 150; persist(); renderHud();
-          showToast('🚀 점프 착지 완벽!! +₩150');
-        }
+    const playerProxy = {
+      get x() { return state.bikeX; }, set x(v) { state.bikeX = v; },
+      get z() { return state.bikeZ; }, set z(v) { state.bikeZ = v; },
+      get bikeY() { return state.bikeY; }, set bikeY(v) { state.bikeY = v; },
+      get speed() { return state.rideSpeed; }, set speed(v) { state.rideSpeed = v; },
+      get hitCooldown() { return state.hitCooldown; }, set hitCooldown(v) { state.hitCooldown = v; },
+      get wanted() { return state.wanted; }, set wanted(v) { state.wanted = v; },
+      get escapeTimer() { return state.escapeTimer; }, set escapeTimer(v) { state.escapeTimer = v; },
+      skidding: skidActive,
+    };
+
+    if (seoulGtaWorld) {
+      const worldInfo = seoulGtaWorld.step(dt, t, playerProxy, {
+        isQA: isRideQA,
+        onPoliceSiren() { SFX.policeSiren(); },
+        onJumpLaunch(vy) {
+          state.bikeVy = vy;
+          SFX.snap();
+          showToast('🚀 점프대 이륙!');
+        },
+        onWantedTrigger(reason) {
+          state.wanted = Math.min(3, (state.wanted || 0) + 1);
+          state.escapeTimer = 0;
+          renderWantedUI();
+          SFX.policeSiren();
+          showToast(reason === 'skid' ? '🚔 경찰 앞 스키딩! 양천경찰 추격!' : `🚔 경찰 추격 ★${state.wanted}!`);
+        },
+        onWantedEscaped() {
+          const reward = 350 + state.wanted * 150;
+          state.wanted = 0; state.escapeTimer = 0;
+          renderWantedUI();
+          save.cash += reward; persist(); renderHud();
+          showToast(`✨ 경찰 따돌림 성공! +₩${reward}`);
+        },
+        onBump(type) {
+          state.camShake = type === 'wall' ? 0.22 : 0.36;
+          SFX.crash();
+          emit3DParticles(new THREE.Vector3(state.bikeX, 0.52, state.bikeZ), '#fde047', 16, 2.2, 4.5, 0.45, 'spark');
+          if (type === 'police' || type === 'car') {
+            state.wanted = Math.min(3, (state.wanted || 0) + (type === 'police' ? 2 : 1));
+            state.escapeTimer = 0;
+            renderWantedUI();
+            SFX.policeSiren();
+            showToast(type === 'police' ? '🚔 경찰차 접촉! 추격 시작!' : '💥 차량 접촉! 주의 주행');
+          }
+        },
+      });
+      if ($('gtaZoneTxt') && worldInfo && worldInfo.zoneName) {
+        $('gtaZoneTxt').textContent = '📍 ' + worldInfo.zoneName;
       }
+      seoulGtaWorld.drawMinimap($('gtaMinimap'), state.bikeX, state.bikeZ, state.bikeHeading, state.wanted);
     }
 
-    // Vertical Y: Airborne jump height OR subtle real asphalt vibration!
-    const roadVib = isAirborne ? 0 : ((Math.sin(t * 28 + state.rideDistM * 3.5) * 0.0022 + Math.sin(t * 61) * 0.0012) * Math.min(1.2, state.rideSpeed / 38) * (skidActive ? 2.4 : 1.0));
-    bikeRoot.position.y = state.bikeY + Math.max(0, roadVib);
+    const totalYaw = state.bikeHeading + state.bikeYawSlip;
+    const roadVib = isAirborne ? 0 : ((Math.sin(t * 28 + state.rideDistM * 3.5) * 0.002 + Math.sin(t * 61) * 0.001) * Math.min(1.2, state.rideSpeed / 38) * (skidActive ? 2.2 : 1.0));
+    bikeRoot.rotation.y = totalYaw;
+    bikeRoot.position.set(state.bikeX, state.bikeY + Math.max(0, roadVib), state.bikeZ);
 
-    // Sync BOTH Handlebar AND Front Wheel Steering Together!
     state.steerAng = THREE.MathUtils.lerp(state.steerAng, targetSteerWheel, 0.28);
     if (activeBarObj) activeBarObj.rotation.y = state.steerAng;
     if (activeFWObj) activeFWObj.rotation.y = state.steerAng;
 
-    // Grounded Dual-Tire Contact Shadow scales & softens realistically when jumping into the night air!
     if (bikeRoadShadow) {
-      bikeRoadShadow.position.set(bikeRoot.position.x, 0.008, bikeRoot.position.z);
-      bikeRoadShadow.rotation.z = bikeRoot.rotation.y;
-      const shScale = Math.max(0.45, 1.0 - state.bikeY * 0.26);
-      bikeRoadShadow.scale.setScalar(shScale);
+      bikeRoadShadow.position.set(state.bikeX, 0.014, state.bikeZ);
+      bikeRoadShadow.rotation.z = totalYaw;
+      bikeRoadShadow.scale.setScalar(Math.max(0.45, 1.0 - state.bikeY * 0.26));
       bikeRoadShadow.material.opacity = Math.max(0.22, 1.0 - state.bikeY * 0.45);
     }
 
-    const dxRoad = metersPerSec * dt;
-    state.rideDistM += dxRoad;
-    if (rideRoadTex) rideRoadTex.offset.x += dxRoad * (42 / 264);
-    if (rideWaterTex) {
-      rideWaterTex.offset.x += dxRoad * 0.012;
-      rideWaterTex.offset.y = Math.sin(t * 0.9) * 0.018;
-    }
-
-    // DYNAMIC 3D HAN RIVER HAZARDS SPAWNER (Police Car, Cones/Barricade, Jump Ramp + Combo Jump-Over!)
-    if (!isRideQA && state.rideDistM >= state.nextHazardDist) {
-      state.nextHazardDist = state.rideDistM + 26 + Math.random() * 14;
-      const lanes = [-2.05, 0.0, 2.05];
-      // Bias slightly toward player's current lane so Siwoo must actually steer/drift/jump!
-      const nearLane = lanes.reduce((a, b) => Math.abs(b - state.laneZ) < Math.abs(a - state.laneZ) ? b : a);
-      const laneZ = (Math.random() < 0.65) ? nearLane : lanes[Math.floor(Math.random() * 3)];
-      const rollH = Math.random();
-      if (rollH < 0.34) {
-        // Neon Jump Ramp (50% chance to place a barrier 8.5m behind it for awesome jump-over stunt!)
-        spawnRideHazard('ramp', 64, laneZ);
-        if (Math.random() < 0.55) spawnRideHazard('barrier', 72.5, laneZ);
-      } else if (rollH < 0.68) {
-        spawnRideHazard('police', 68, laneZ);
-      } else {
-        spawnRideHazard('barrier', 64, laneZ);
-      }
-    }
-
-    // UPDATE ALL 3D HAZARDS: Flashing Police Lightbars (via single pooled PointLight -> ZERO stutter!), Jump Ramp Takeoff & Collisions!
-    let closestPolice = null, closestPoliceD = 999;
-    for (let i = rideHazards.length - 1; i >= 0; i--) {
-      const h = rideHazards[i];
-      if (!isRideQA) h.mesh.position.x -= (metersPerSec - h.speedRel) * dt;
-
-      // Animate Flashing Korean Police Car Red/Blue Roof Lightbar + Warning Siren!
-      if (h.type === 'police') {
-        const flashRed = Math.floor(t * 7.5) % 2 === 0;
-        const ud = h.mesh.userData;
-        if (ud && ud.redMat) {
-          ud.redMat.color.set(flashRed ? '#ff1e1e' : '#330808');
-          ud.blueMat.color.set(flashRed ? '#0a1d44' : '#1d90ff');
-        }
-        const dp = Math.abs(h.mesh.position.x);
-        if (dp < closestPoliceD) { closestPoliceD = dp; closestPolice = h; }
-        if (!isRideQA && !h.sirenPlayed && h.mesh.position.x < 24 && h.mesh.position.x > 4) {
-          h.sirenPlayed = true;
-          SFX.policeSiren();
-        }
-      } else if (h.type === 'barrier' && h.mesh.userData.amberMat) {
-        const blink = Math.floor(t * 4.5) % 2 === 0;
-        h.mesh.userData.amberMat.color.set(blink ? '#facc15' : '#422006');
-      }
-
-      const dxH = h.mesh.position.x - bikeRoot.position.x;
-      const dzH = Math.abs(h.laneZ - state.laneZ);
-
-      if (!isRideQA) {
-        if (h.type === 'ramp') {
-          // Riding up & launching off the 3D sloped Neon Jump Ramp!
-          if (dxH < 1.65 && dxH > -1.75 && dzH < h.halfZ) {
-            const rampProg = Math.max(0, Math.min(1, (1.65 - dxH) / 3.30));
-            const rampSurfaceY = rampProg * 0.78;
-            if (state.bikeY < rampSurfaceY) {
-              state.bikeY = rampSurfaceY;
-              bikeRoot.rotation.z = THREE.MathUtils.lerp(bikeRoot.rotation.z, 0.24, 0.35);
-            }
-            if (rampProg > 0.80 && !h.launched && state.rideSpeed > 18) {
-              h.launched = true;
-              state.bikeVy = 5.4 + Math.min(2.4, state.rideSpeed * 0.036);
-              SFX.snap();
-              showToast('🚀 점프대 이륙!! 공중 부양!');
-            }
-          }
-        } else {
-          // Collision check for Korean Police Car & Construction Barrier!
-          const clearanceY = (h.type === 'police') ? 1.32 : 0.76;
-          if (!h.hit && Math.abs(dxH) < h.halfX + 0.35 && dzH < h.halfZ + 0.16) {
-            if (state.bikeY > clearanceY) {
-              // Cleared right OVER the obstacle in mid-air!!
-              if (!h.passed) {
-                h.passed = true;
-                save.cash += 200; persist(); renderHud();
-                showToast(h.type === 'police' ? '🔥 경찰차 공중 점프 추월!! +₩200' : '🔥 장애물 공중 점프!! +₩200');
-              }
-            } else if (state.hitCooldown <= 0) {
-              // REAL COLLISION IMPACT (sparks + camera shake + bounce + speed drop + cone scatter!)
-              h.hit = true;
-              state.hitCooldown = 0.95;
-              const bounceDir = (state.laneZ >= h.laneZ) ? 1 : -1;
-              state.latVelZ = bounceDir * 4.2;
-              state.rideSpeed = Math.max(14, state.rideSpeed * 0.48);
-              state.camShake = 0.38;
-              SFX.crash();
-              if (h.type === 'police') SFX.policeSiren();
-              emit3DParticles(new THREE.Vector3(0.45, 0.55, state.laneZ), '#fde047', 22, 2.8, 4.8, 0.52, 'spark');
-              if (h.type === 'barrier' && h.mesh.userData.cones) {
-                h.mesh.userData.cones.forEach((cn, idx) => { cn.rotation.z = (idx - 1) * 1.1; cn.position.x += 0.7; });
-              }
-              showToast(h.type === 'police' ? '💥 경찰차와 충돌! 좌·우 스키딩으로 피하세요!' : '💥 라바콘 장애물 충돌! 핸들·점프대 활용!');
-            }
-          } else if (!h.passed && !h.hit && dxH < -h.halfX - 0.8) {
-            h.passed = true;
-            // Stylish Close-Pass Drift Bonus!
-            if (skidActive && dzH < 2.2) {
-              const bonus = h.type === 'police' ? 150 : 100;
-              save.cash += bonus; persist(); renderHud();
-              showToast(h.type === 'police' ? `🚔 경찰차 드리프트 회피! +₩${bonus}` : `🔥 장애물 드리프트 회피! +₩${bonus}`);
-            }
-          }
-        }
-      }
-
-      if (h.mesh.position.x < -28) {
-        rideWorld.remove(h.mesh);
-        rideHazards.splice(i, 1);
-      }
-    }
-    // Sync single pooled Police Siren Light to nearest police cruiser (ZERO runtime shader recompile!)
-    if (closestPolice && closestPoliceD < 32) {
-      const flashRed = Math.floor(t * 7.5) % 2 === 0;
-      policeSirenLight.position.set(closestPolice.mesh.position.x - 0.2, 1.85, closestPolice.mesh.position.z);
-      policeSirenLight.color.set(flashRed ? '#ff1e1e' : '#1d90ff');
-      policeSirenLight.intensity = 9.5;
-    } else {
-      policeSirenLight.intensity = 0.0;
-    }
-
-    // Wrap 18 roadside modules seamlessly + Sync 2 LIVE OVERHEAD PASSING STREETLAMP POINT LIGHTS to nearest poles!
-    let bestWarm = null, bestWarmD = 999, bestCool = null, bestCoolD = 999;
-    for (let i = 0; i < rideRoadSegs.length; i++) {
-      const seg = rideRoadSegs[i];
-      seg.position.x -= dxRoad;
-      if (seg.position.x < -81) seg.position.x += 18 * 9.0;
-      const d = Math.abs(seg.position.x);
-      if (i % 2 === 0 && d < bestWarmD) { bestWarmD = d; bestWarm = seg.position.x; }
-      if (i % 2 === 1 && d < bestCoolD) { bestCoolD = d; bestCool = seg.position.x; }
-    }
-    if (ridePassLampA && bestWarm !== null) ridePassLampA.position.set(bestWarm, 4.75, 1.35);
-    if (ridePassLampB && bestCool !== null) ridePassLampB.position.set(bestCool, 4.75, -1.35);
-
-    // Move distant Seoul expressway car lights across horizon for living nighttime realism!
-    for (let c = 0; c < rideHighwayCars.length; c++) {
-      const hc = rideHighwayCars[c];
-      hc.mesh.position.x += (hc.dir * hc.spd - metersPerSec * 0.35) * dt;
-      if (hc.mesh.position.x < -68) hc.mesh.position.x += 136;
-      if (hc.mesh.position.x > 68) hc.mesh.position.x -= 136;
-    }
-
-    // Animate Night-Air Speed Streaks
-    const windAlpha = Math.max(0, Math.min(0.46, (state.rideSpeed - 34) / 68));
+    const windAlpha = Math.max(0, Math.min(0.42, (state.rideSpeed - 34) / 68));
+    const cH = Math.cos(state.bikeHeading), sH = Math.sin(state.bikeHeading);
     for (let w = 0; w < rideWindLines.length; w++) {
       const wl = rideWindLines[w];
       wl.mat.opacity = windAlpha;
-      wl.mesh.position.x -= Math.max(12, metersPerSec * wl.spdMul * 1.45) * dt;
-      if (wl.mesh.position.x < -8) {
-        wl.mesh.position.x = 14 + Math.random() * 14;
-        wl.mesh.position.y = 0.25 + Math.random() * 2.1;
+      if (windAlpha > 0.01) {
+        wl.phase -= Math.max(12, metersPerSec * wl.spdMul * 1.45) * dt;
+        if (wl.phase < -4) wl.phase = 16 + Math.random() * 10;
+        wl.mesh.position.set(
+          state.bikeX + wl.phase * cH + wl.offZ * sH,
+          state.bikeY + wl.offY,
+          state.bikeZ - wl.phase * sH + wl.offZ * cH
+        );
+        wl.mesh.rotation.y = state.bikeHeading;
       }
     }
 
-    // Scroll & fade connected rubber drift skid ribbon on wet asphalt!
     for (let i = skidMarks.length - 1; i >= 0; i--) {
       const sm = skidMarks[i];
-      sm.mesh.position.x -= dxRoad;
       sm.age += dt;
-      if (sm.age > 3.8 || sm.mesh.position.x < -38) {
+      if (sm.age > 9.0) {
         rideWorld.remove(sm.mesh);
         skidMarks.splice(i, 1);
       }
     }
-
-    // Carve CONTINUOUS CONNECTED RUBBER DRIFT RIBBON + WISPY TIRE SMOKE during Left / Right / Fishtail Skidding!
-    if (skidActive && state.rideSpeed > 5) {
-      const yawNow = bikeRoot.rotation.y;
-      const rearX = bikeRoot.position.x - 0.485 * Math.cos(yawNow);
-      const rearZ = bikeRoot.position.z + 0.485 * Math.sin(yawNow);
-
+    if (skidActive && state.rideSpeed > 5 && !isRideQA) {
+      const rearX = state.bikeX - 0.485 * Math.cos(totalYaw);
+      const rearZ = state.bikeZ + 0.485 * Math.sin(totalYaw);
       if (state.prevRearWorld) {
-        state.prevRearWorld.x -= dxRoad;
         const sdx = rearX - state.prevRearWorld.x;
         const sdz = rearZ - state.prevRearWorld.z;
         const segLen = Math.hypot(sdx, sdz);
-        if (segLen > 0.045) {
+        if (segLen > 0.05) {
           const sm = new THREE.Mesh(skidMarkGeo, skidMarkMat);
           sm.rotation.x = -Math.PI / 2;
           sm.rotation.z = Math.atan2(-sdz, sdx);
-          sm.scale.x = segLen + 0.055;
-          sm.position.set((rearX + state.prevRearWorld.x) * 0.5, 0.011, (rearZ + state.prevRearWorld.z) * 0.5);
+          sm.scale.x = segLen + 0.05;
+          sm.position.set((rearX + state.prevRearWorld.x) * 0.5, 0.016, (rearZ + state.prevRearWorld.z) * 0.5);
           rideWorld.add(sm);
           skidMarks.push({ mesh: sm, age: 0 });
-          if (skidMarks.length > 130) {
+          if (skidMarks.length > 160) {
             const old = skidMarks.shift();
             rideWorld.remove(old.mesh);
           }
@@ -5047,20 +4853,11 @@ function animate() {
       } else {
         state.prevRearWorld = new THREE.Vector3(rearX, 0, rearZ);
       }
-
-      // Subtle low asphalt rubber-dust wisps right at rear tire contact patch (NO cartoon burnout smoke clouds!)
-      if (Math.random() < 0.45 && state.rideSpeed > 18) {
-        const smokePos = new THREE.Vector3(rearX, 0.032, rearZ);
-        emit3DParticles(smokePos, '#94a3b8', 1, 0.22, -0.18, 0.44, 'smoke');
-        const lastP = fxParticles[fxParticles.length - 1];
-        if (lastP) {
-          const driftPush = state.skidMode === 'left' ? 0.55 : (state.skidMode === 'right' ? -0.55 : -Math.cos(state.skidPhase) * 0.55);
-          lastP.vel.z += driftPush;
-        }
+      if (Math.random() < 0.42 && state.rideSpeed > 18) {
+        emit3DParticles(new THREE.Vector3(rearX, 0.036, rearZ), '#94a3b8', 1, 0.22, -0.18, 0.42, 'smoke');
       }
     }
 
-    // Physical wheel rotation + 1:1 Real-Time Fixie Chain & Wheel Sound Engine!
     const omega = (metersPerSec / 0.34) * dt;
     const wheelRps = metersPerSec / (2 * Math.PI * 0.34);
     if (activeFWObj) activeFWObj.rotation.z -= omega;
@@ -5071,14 +4868,11 @@ function animate() {
       if (crankObj) crankObj.rotation.z -= omega * (17 / 49);
     }
 
-    // Real-Time 49x17 Fixed-Gear Speedometer + Power Bar + Cadence RPM + Real Chain/Skid Audio!
     const rpm = skidActive ? 0 : Math.round((metersPerSec / 2.136) * (17 / 49) * 60);
     $('speedNum').textContent = Math.round(state.rideSpeed);
-    const barPct = Math.max(4, Math.min(100, Math.round((state.rideSpeed / 68) * 100)));
-    $('speedBarFill').style.width = barPct + '%';
-    const metaStr = isAirborne ? '🚀 AIRBORNE 점프 중!'
-      : (skidActive ? (state.skidMode === 'left' ? '⬅️ 좌 드리프트 락!' : (state.skidMode === 'right' ? '➡️ 우 드리프트 락!' : '🔒 리어 락 · S자 스키딩!')) : `${rpm} RPM · 49×17 기어`);
-    $('speedMeta').textContent = metaStr;
+    $('speedBarFill').style.width = Math.max(4, Math.min(100, Math.round((state.rideSpeed / 68) * 100))) + '%';
+    $('speedMeta').textContent = isAirborne ? '🚀 AIRBORNE 점프!'
+      : (skidActive ? (state.skidMode === 'left' ? '⬅️ 좌 코너 스키딩!' : (state.skidMode === 'right' ? '➡️ 우 코너 스키딩!' : '🔒 리어 락 스키딩!')) : `${rpm} RPM · 49×17`);
     const isAeroW = ['disc', 'corima', 'princeton', 'trispoke'].includes(state.bike.rearWheel) || ['disc', 'corima', 'princeton', 'trispoke'].includes(state.bike.frontWheel);
     const rustFracNow = state.needChain ? (1 - state.chainProg / 100) : 0;
     if (!isRideQA) {
@@ -5094,40 +4888,53 @@ function animate() {
       });
     }
 
-    // Dynamic Speed FOV Warp (Sprint widens FOV; Skid braking tightens FOV slightly for authentic weight-transfer feel!)
     const isPovNow = !!RIDE_ANGLES[state.rideAngleIdx]?.pov;
     if (bikeHeadBeamMesh) bikeHeadBeamMesh.visible = !isPovNow;
-    const targetFov = (isPovNow ? 64 : 44) + Math.max(0, state.rideSpeed - 28) * 0.28 + (isAirborne ? 4.5 : 0) - (skidActive ? 2.6 : 0);
+    const targetFov = (isPovNow ? 64 : 46) + Math.max(0, state.rideSpeed - 28) * 0.25 + (isAirborne ? 4.0 : 0) - (skidActive ? 2.4 : 0);
     if (Math.abs(camera.fov - targetFov) > 0.08) {
       camera.fov = THREE.MathUtils.lerp(camera.fov, targetFov, 0.08);
       camera.updateProjectionMatrix();
     }
     if (state.camShake > 0) state.camShake = Math.max(0, state.camShake - dt * 1.15);
-    const shkX = state.camShake > 0 ? (Math.random() - 0.5) * state.camShake * 0.24 : 0;
-    const shkY = state.camShake > 0 ? (Math.random() - 0.5) * state.camShake * 0.22 : 0;
+    const shkX = state.camShake > 0 ? (Math.random() - 0.5) * state.camShake * 0.22 : 0;
+    const shkY = state.camShake > 0 ? (Math.random() - 0.5) * state.camShake * 0.20 : 0;
 
     if (isPovNow) {
       const bobY = Math.sin(t * 14) * 0.008 * Math.min(1, state.rideSpeed / 40) + roadVib * 2.5;
-      const leanZ = -bikeRoot.rotation.x * 0.22;
-      const roll = bikeRoot.rotation.x * 0.35;
-      camera.up.set(0, Math.cos(roll), Math.sin(roll));
-      camera.position.set(bikeRoot.position.x - 0.18 + shkX, 1.18 + state.bikeY + bobY + shkY, bikeRoot.position.z + leanZ);
-      camera.lookAt(bikeRoot.position.x + 8.5, 0.84 + state.bikeY * 0.65 + bobY * 0.4, bikeRoot.position.z + state.steerAng * 2.6);
-    } else {
-      const dLaneZ = state.laneZ - prevLaneZ;
-      if (Math.abs(dLaneZ) > 0.0001) {
-        camera.position.z += dLaneZ;
-        controls.target.z += dLaneZ;
+      const cp = bikeLocalToWorld(-0.16, 1.18 + bobY, -bikeRoot.rotation.x * 0.18, state.bikeHeading);
+      const lt = bikeLocalToWorld(9.5, 0.84 + bobY * 0.4, state.steerAng * 2.4, state.bikeHeading);
+      camera.up.set(0, 1, 0);
+      camera.position.set(cp.x + shkX, cp.y + shkY, cp.z);
+      camera.lookAt(lt);
+    } else if (!isRideQA) {
+      const dX = state.bikeX - prevBikeX;
+      const dZ = state.bikeZ - prevBikeZ;
+      camera.position.x += dX;
+      camera.position.z += dZ;
+      controls.target.x += dX;
+      controls.target.z += dZ;
+
+      if (state.rideAutoOrbit) {
+        const off = camera.position.clone().sub(controls.target);
+        off.applyAxisAngle(new THREE.Vector3(0, 1, 0), 0.38 * dt);
+        camera.position.copy(controls.target).add(off);
+      } else if (state.manualCamTimer <= 0 && state.rideSpeed > 3) {
+        let dH = state.bikeHeading - state.camTrackHeading;
+        while (dH > Math.PI) dH -= Math.PI * 2;
+        while (dH < -Math.PI) dH += Math.PI * 2;
+        state.camTrackHeading += dH * Math.min(1, dt * 4.4);
+        const p = RIDE_ANGLES[state.rideAngleIdx];
+        const desPos = bikeLocalToWorld(p.off[0], p.off[1], p.off[2], state.camTrackHeading);
+        const desTgt = bikeLocalToWorld(p.tgt[0], p.tgt[1], p.tgt[2], state.camTrackHeading);
+        camera.position.lerp(desPos, Math.min(1, dt * 5.2));
+        controls.target.lerp(desTgt, Math.min(1, dt * 7.5));
       }
       if (state.camShake > 0.01) {
         camera.position.x += shkX * 0.35;
         camera.position.y += shkY * 0.35;
       }
-      if (state.rideAutoOrbit && !isRideQA) {
-        const off = camera.position.clone().sub(controls.target);
-        off.applyAxisAngle(new THREE.Vector3(0, 1, 0), 0.38 * dt);
-        camera.position.copy(controls.target).add(off);
-      }
+      controls.update();
+    } else {
       controls.update();
     }
   }
@@ -5595,6 +5402,38 @@ function applyQAHook() {
     controls.target.set(-0.24, 0.90, 0.0);
     controls.update();
     camGoalPos = null;
+  } else if (location.hash === '#qa-gta-ipark') {
+    openShowcaseBike(BIKE_BY_ID.bolide_hr, true);
+    setCamMode('ride');
+    warpToSeoulSpot('ipark', true);
+    state.rideSpeed = 38;
+    if (seoulGtaWorld) {
+      seoulGtaWorld.setQaShowcaseScene('ipark');
+      seoulGtaWorld.drawMinimap($('gtaMinimap'), state.bikeX, state.bikeZ, state.bikeHeading, 0);
+    }
+    applyRidePreset(0, true);
+  } else if (location.hash === '#qa-gta-cross') {
+    openShowcaseBike(BIKE_BY_ID.bt_edge, true);
+    setCamMode('ride');
+    state.bikeX = -15.5; state.bikeZ = 2.5; state.bikeHeading = 0.03; state.bikeYawSlip = 0.30;
+    state.rideSpeed = 46; state.wanted = 1; state.skidding = true; state.skidMode = 'left';
+    renderWantedUI();
+    bikeRoot.position.set(state.bikeX, 0, state.bikeZ);
+    bikeRoot.rotation.set(-0.14, state.bikeHeading + state.bikeYawSlip, -0.03);
+    if (seoulGtaWorld) {
+      seoulGtaWorld.setQaShowcaseScene('intersection');
+      seoulGtaWorld.drawMinimap($('gtaMinimap'), state.bikeX, state.bikeZ, state.bikeHeading, 1);
+    }
+    applyRidePreset(0, true);
+  } else if (location.hash === '#qa-gta-lake') {
+    openShowcaseBike(BIKE_BY_ID.look_l96, true);
+    setCamMode('ride');
+    warpToSeoulSpot('lake', true);
+    state.bikeHeading = Math.PI - 0.18;
+    bikeRoot.rotation.set(0, state.bikeHeading, 0);
+    state.rideSpeed = 42;
+    if (seoulGtaWorld) seoulGtaWorld.drawMinimap($('gtaMinimap'), state.bikeX, state.bikeZ, state.bikeHeading, 0);
+    applyRidePreset(0, true);
   } else if (location.hash === '#qa-pay') {
     state.order = {
       custIdx: 1,

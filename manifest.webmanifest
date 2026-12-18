@@ -1,0 +1,25 @@
+{
+  "name": "시우 픽시 3D · 신월동 GTA",
+  "short_name": "시우픽시GTA",
+  "description": "양천구 신월동 목동센트럴아이파크위브 오픈월드 3D 픽시 튜닝 & 야간 라이딩 게임",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#06080c",
+  "theme_color": "#06080c",
+  "icons": [
+    {
+      "src": "assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
