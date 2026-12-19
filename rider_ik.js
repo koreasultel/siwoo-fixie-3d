@@ -9,10 +9,11 @@
 // =========================================================================
 
 const BAR_GRIPS = {
-  riser:    { x: 0.045, y: 0.036, z: 0.255, lean: 1.24 },
-  drop:     { x: 0.088, y: 0.012, z: 0.195, lean: 1.48 },
-  bullhorn: { x: 0.145, y: 0.034, z: 0.195, lean: 1.42 },
-  tt:       { x: 0.185, y: 0.112, z: 0.125, lean: 1.54 },
+  // Precision-measured bar tube grip centers (dead-center inside the curled fist!)
+  riser:    { x: 0.056, y: 0.038, z: 0.215, lean: 1.32 },
+  drop:     { x: 0.018, y: 0.005, z: 0.132, lean: 1.44 },
+  bullhorn: { x: 0.165, y: 0.024, z: 0.186, lean: 1.48 },
+  tt:       { x: 0.235, y: 0.148, z: 0.095, lean: 1.54 },
 };
 
 export function createRiderController(THREE, gltfScene, opts = {}) {
@@ -81,23 +82,10 @@ export function createRiderController(THREE, gltfScene, opts = {}) {
   const restQuat = {};
   const restPos = {};
   Object.keys(bones).forEach(k => {
-    if (bones[k].isBone || required.some(r => r === k || r.replace(/\./g, '') === k)) {
+    if (bones[k].isBone || required.some(r => r === k || r.replace(/\./g, '') === k) || /^(Index|Middle|Ring|Pinky|Thumb)[1-4]/.test(k)) {
       restQuat[k] = bones[k].quaternion.clone();
       restPos[k] = bones[k].position.clone();
     }
-  });
-
-  // Slight natural grip curl on fingers once so hands hold handlebars cleanly
-  ['Index', 'Middle', 'Ring', 'Pinky'].forEach(f => {
-    ['L', 'R'].forEach(side => {
-      [1, 2, 3].forEach(seg => {
-        const b = B(`${f}${seg}.${side}`);
-        if (b) {
-          b.quaternion.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0.45, 0, 0)));
-          restQuat[b.name] = b.quaternion.clone();
-        }
-      });
-    });
   });
 
   // Mount a sleek matte-black aero road cycling helmet + subtle glowing rear red LED strip on Head bone!
@@ -232,13 +220,10 @@ export function createRiderController(THREE, gltfScene, opts = {}) {
     if (!root.visible || !B('Hips') || !B('Body')) return;
 
     // 1. Reset rest quaternions & Body position before posing (ZERO drift!)
-    for (const k of ['Body', 'Hips', 'Abdomen', 'Torso', 'Chest', 'Neck', 'Head',
-      'Shoulder.L', 'UpperArm.L', 'LowerArm.L', 'Wrist.L',
-      'Shoulder.R', 'UpperArm.R', 'LowerArm.R', 'Wrist.R',
-      'UpperLeg.L', 'LowerLeg.L', 'UpperLeg.R', 'LowerLeg.R', 'Foot.L', 'Foot.R']) {
-      const b = B(k);
-      if (b && restQuat[b.name]) b.quaternion.copy(restQuat[b.name]);
-      if (b && restPos[b.name]) b.position.copy(restPos[b.name]);
+    for (const k of Object.keys(restQuat)) {
+      const b = bones[k];
+      if (b && restQuat[k]) b.quaternion.copy(restQuat[k]);
+      if (b && restPos[k]) b.position.copy(restPos[k]);
     }
     root.updateMatrixWorld(true);
 
@@ -294,15 +279,16 @@ export function createRiderController(THREE, gltfScene, opts = {}) {
     rotateBoneBikeAxis(B('Head'), bikeYAxis, steerAng * 0.45);
     root.updateMatrixWorld(true);
 
-    // 4. Compute Exact World Handlebar Left/Right Grip Targets
+    // Offset Wrist back -0.036m & up +0.022m so curled fist pocket lands DEAD CENTER around the handlebar tube!
     const cs = Math.cos(steerAng), sn = Math.sin(steerAng);
-    const lxL = barPos[0] + grip.x * cs + (-grip.z) * sn;
-    const lzL = barPos[2] - grip.x * sn + (-grip.z) * cs;
-    const lxR = barPos[0] + grip.x * cs + ( grip.z) * sn;
-    const lzR = barPos[2] - grip.x * sn + ( grip.z) * cs;
-    // Pull hands briefly up & back to release and catch cleanly during 360° Barspin!
-    const handTargetLW = toWorld(lxL - barspinAmt * 0.09, barPos[1] + grip.y + barspinAmt * 0.12, lzL - barspinAmt * 0.04);
-    const handTargetRW = toWorld(lxR - barspinAmt * 0.09, barPos[1] + grip.y + barspinAmt * 0.12, lzR + barspinAmt * 0.04);
+    const barOffX = grip.x - 0.036 - barspinAmt * 0.08;
+    const barOffY = grip.y + 0.022 + barspinAmt * 0.11;
+    const lxL = barPos[0] + barOffX * cs + (-(grip.z + barspinAmt * 0.04)) * sn;
+    const lzL = barPos[2] - barOffX * sn + (-(grip.z + barspinAmt * 0.04)) * cs;
+    const lxR = barPos[0] + barOffX * cs + ( (grip.z + barspinAmt * 0.04)) * sn;
+    const lzR = barPos[2] - barOffX * sn + ( (grip.z + barspinAmt * 0.04)) * cs;
+    const handTargetLW = toWorld(lxL, barPos[1] + barOffY, lzL);
+    const handTargetRW = toWorld(lxR, barPos[1] + barOffY, lzR);
 
     const elbowPoleLW = dirToWorld(-0.65, -0.55, -0.55);
     const elbowPoleRW = dirToWorld(-0.65, -0.55,  0.55);
@@ -312,6 +298,30 @@ export function createRiderController(THREE, gltfScene, opts = {}) {
     if (B('UpperArm.R') && B('LowerArm.R') && B('Wrist.R')) {
       solve2BoneIK(B('UpperArm.R'), B('LowerArm.R'), B('Wrist.R'), handTargetRW, L_UA_R, L_FA_R, elbowPoleRW);
     }
+
+    // Align palms horizontally over the handlebar & curl ALL fingers + thumbs tightly around the bar tube!
+    const gripOpen = 1 - barspinAmt * 0.72;
+    ['L', 'R'].forEach(side => {
+      const wBone = B(`Wrist.${side}`);
+      const mTip = B(`Middle1.${side}`);
+      if (wBone && mTip) {
+        // Palm reaches flat across top of grip before fingers hook tight underneath!
+        const palmDir = dirToWorld(0.97 * cs, -0.16, -0.97 * sn);
+        aimBoneTo(wBone, mTip, wBone.getWorldPosition(new THREE.Vector3()).addScaledVector(palmDir, 0.08));
+      }
+      const steerAxis = new THREE.Vector3(sn, 0, cs).normalize();
+      // Hook fingers over top (c1) then snug underneath (c2, c3) right around 25-31mm bar diameter!
+      const c1 = -0.42 * gripOpen, c2 = -1.38 * gripOpen, c3 = -1.32 * gripOpen;
+      ['Index', 'Middle', 'Ring', 'Pinky'].forEach(fn => {
+        const b1 = B(`${fn}1.${side}`), b2 = B(`${fn}2.${side}`), b3 = B(`${fn}3.${side}`);
+        if (b1) rotateBoneBikeAxis(b1, steerAxis, c1);
+        if (b2) rotateBoneBikeAxis(b2, steerAxis, c2);
+        if (b3) rotateBoneBikeAxis(b3, steerAxis, c3);
+      });
+      const th1 = B(`Thumb1.${side}`), th2 = B(`Thumb2.${side}`);
+      if (th1) rotateBoneBikeAxis(th1, steerAxis, -0.22 * gripOpen);
+      if (th2) rotateBoneBikeAxis(th2, steerAxis, -0.45 * gripOpen);
+    });
 
     // 5. Compute Exact World Pedal Targets (1:1 locked to fixie crankset rotation!)
     const pedalR = 0.165;
