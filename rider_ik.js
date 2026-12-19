@@ -226,6 +226,8 @@ export function createRiderController(THREE, gltfScene, opts = {}) {
     skidMode = 'none',
     bikeYawSlip = 0,
     speedNorm = 0,
+    wheelieAmt = 0,
+    barspinAmt = 0,
   }) {
     if (!root.visible || !B('Hips') || !B('Body')) return;
 
@@ -252,6 +254,9 @@ export function createRiderController(THREE, gltfScene, opts = {}) {
       hipLX -= 0.055;
       hipLY -= 0.010;
       hipLZ += (skidMode === 'left' ? -0.06 : (skidMode === 'right' ? 0.06 : -bikeYawSlip * 0.14));
+    } else if (wheelieAmt > 0.05) {
+      hipLX -= 0.045 * wheelieAmt;
+      hipLY += 0.015 * wheelieAmt;
     } else if (sprinting) {
       hipLX += 0.12;
       hipLY += 0.12 + Math.abs(Math.sin(crankAngle)) * 0.015;
@@ -273,8 +278,8 @@ export function createRiderController(THREE, gltfScene, opts = {}) {
     }
     root.updateMatrixWorld(true);
 
-    // 3. Athletic track/fixie spine lean (measured: reaches exact 55-62° forward so REAL arms grip bar flush!)
-    const lean = grip.lean + (sprinting ? 0.10 : 0) + (skidding ? -0.14 : 0) + speedNorm * 0.04;
+    // 3. Athletic track/fixie spine lean (pulls back naturally during Wheelie!)
+    const lean = Math.max(0.45, grip.lean + (sprinting ? 0.10 : 0) + (skidding ? -0.14 : 0) - wheelieAmt * 0.44 - barspinAmt * 0.24 + speedNorm * 0.04);
     rotateBoneBikeAxis(B('Hips'),    bikeZAxis, -lean * 0.20);
     rotateBoneBikeAxis(B('Abdomen'), bikeZAxis, -lean * 0.28);
     rotateBoneBikeAxis(B('Torso'),   bikeZAxis, -lean * 0.30);
@@ -295,8 +300,9 @@ export function createRiderController(THREE, gltfScene, opts = {}) {
     const lzL = barPos[2] - grip.x * sn + (-grip.z) * cs;
     const lxR = barPos[0] + grip.x * cs + ( grip.z) * sn;
     const lzR = barPos[2] - grip.x * sn + ( grip.z) * cs;
-    const handTargetLW = toWorld(lxL, barPos[1] + grip.y, lzL);
-    const handTargetRW = toWorld(lxR, barPos[1] + grip.y, lzR);
+    // Pull hands briefly up & back to release and catch cleanly during 360° Barspin!
+    const handTargetLW = toWorld(lxL - barspinAmt * 0.09, barPos[1] + grip.y + barspinAmt * 0.12, lzL - barspinAmt * 0.04);
+    const handTargetRW = toWorld(lxR - barspinAmt * 0.09, barPos[1] + grip.y + barspinAmt * 0.12, lzR + barspinAmt * 0.04);
 
     const elbowPoleLW = dirToWorld(-0.65, -0.55, -0.55);
     const elbowPoleRW = dirToWorld(-0.65, -0.55,  0.55);

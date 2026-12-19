@@ -718,6 +718,72 @@
     transform: scale(0.95);
   }
   .drift-btn:active { transform: scale(0.93); }
+  .trick-row {
+    display: flex;
+    gap: 5px;
+    justify-content: flex-end;
+  }
+  .trick-btn {
+    border: 1px solid rgba(167, 139, 250, 0.55);
+    background: linear-gradient(180deg, rgba(109, 40, 217, 0.88), rgba(76, 29, 149, 0.94));
+    backdrop-filter: blur(10px);
+    color: #f5f3ff;
+    border-radius: 10px;
+    padding: 7px 9px;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 4px 12px rgba(91, 33, 182, 0.38);
+    transition: transform 0.1s, box-shadow 0.15s;
+  }
+  .trick-btn.active {
+    background: linear-gradient(180deg, #a78bfa, #7c3aed);
+    border-color: rgba(254, 240, 138, 0.92);
+    box-shadow: 0 0 16px rgba(167, 139, 250, 0.88);
+    transform: scale(0.95);
+  }
+  .trick-btn:active { transform: scale(0.93); }
+  #trickPill {
+    display: none;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 3px;
+    padding: 5px 10px;
+    border-radius: 10px;
+    background: rgba(24, 16, 44, 0.86);
+    border: 1px solid rgba(250, 204, 21, 0.72);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.42);
+    backdrop-filter: blur(10px);
+    max-width: 196px;
+  }
+  #trickPill.show { display: flex; }
+  .trick-pill-top {
+    font-size: 11px;
+    font-weight: 900;
+    color: #fde047;
+    white-space: nowrap;
+  }
+  .trick-pill-sub {
+    font-size: 9.5px;
+    font-weight: 800;
+    color: #ddd6fe;
+    white-space: nowrap;
+  }
+  .trick-bar-bg {
+    width: 100%;
+    min-width: 96px;
+    height: 3.5px;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, 0.14);
+    overflow: hidden;
+  }
+  .trick-bar-fill {
+    height: 100%;
+    width: 100%;
+    background: linear-gradient(90deg, #a78bfa, #facc15);
+    transition: width 0.08s linear;
+  }
   .skid-btn {
     border: 1px solid rgba(252, 165, 165, 0.45);
     background: linear-gradient(180deg, rgba(239, 68, 68, 0.88), rgba(153, 27, 27, 0.94));
@@ -1420,6 +1486,11 @@
 
 <!-- Test-Ride HUD -->
 <div id="rideHud">
+  <div id="trickPill">
+    <div class="trick-pill-top" id="trickPillTop">×1 · 0점</div>
+    <div class="trick-pill-sub" id="trickPillSub">윌리</div>
+    <div class="trick-bar-bg"><div class="trick-bar-fill" id="trickBarFill"></div></div>
+  </div>
   <div class="speed-box">
     <div class="speed-num" id="speedNum">0</div>
     <div class="speed-bar-bg"><div class="speed-bar-fill" id="speedBarFill"></div></div>
@@ -1430,6 +1501,11 @@
     <button class="ride-mini-btn" id="rideAutoOrbitBtn">🔄360°자동</button>
     <button class="ride-mini-btn" id="rideAngleBtn">📷시점</button>
     <button class="sprint-btn" id="sprintBtn" style="padding:8px 13px;font-size:12px">⚡페달</button>
+  </div>
+  <div class="trick-row">
+    <button class="trick-btn" id="wheelieBtn">🛞 윌리</button>
+    <button class="trick-btn" id="hopBtn">🦘 홉</button>
+    <button class="trick-btn" id="barspinBtn">🌀 바스핀</button>
   </div>
   <div class="skid-row">
     <button class="drift-btn" id="skidLeftBtn">⬅️ 좌 스키딩</button>
@@ -1985,13 +2061,19 @@ const SAVE_KEY = 'siwoo_fixie_3d_v1';
 let save = {
   day: 1, servedToday: 0, cash: 0, level: 1,
   owned: ['unknown_lv1'],
-  stats: { totalDone: 0, readTries: 0, readFirstOk: 0, mathTries: 0, mathFirstOk: 0, borrowTries: 0, borrowFirstOk: 0, mathMisses: [] }
+  stats: { totalDone: 0, readTries: 0, readFirstOk: 0, mathTries: 0, mathFirstOk: 0, borrowTries: 0, borrowFirstOk: 0, mathMisses: [] },
+  records: { bestSpeed: 0, bestCombo: 0, bestTrickRun: 0, bestSkidM: 0, bestWheelieM: 0, totalDeliveries: 0, totalTricks: 0 }
 };
 try {
   const raw = localStorage.getItem(SAVE_KEY);
   if (raw) {
     const p = JSON.parse(raw);
-    save = { ...save, ...p, owned: Array.isArray(p.owned) && p.owned.length ? p.owned : ['unknown_lv1'], stats: { ...save.stats, ...(p.stats || {}) } };
+    save = {
+      ...save, ...p,
+      owned: Array.isArray(p.owned) && p.owned.length ? p.owned : ['unknown_lv1'],
+      stats: { ...save.stats, ...(p.stats || {}) },
+      records: { ...save.records, ...(p.records || {}) }
+    };
   }
 } catch (e) {}
 const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} };
@@ -2019,6 +2101,9 @@ let state = {
   camRelOff: { x: -4.5, y: 0.70, z: 0.22 }, isDraggingCam: false,
   wanted: 0, escapeTimer: 0, manualCamTimer: 0,
   prevRearWorld: null, rideAutoOrbit: false, rideAngleIdx: 0, steerAng: 0, rideDistM: 0, nextHazardDist: 18,
+  wheelieHeld: false, wheelieAmt: 0, wheelieRunM: 0, skidRunM: 0, hopCd: 0,
+  barspinActive: false, barspinProg: 0, barspinAirFlag: false,
+  trickPts: 0, trickMult: 1, trickTimer: 0, trickLabel: '', trickLastKey: '', trickChainCnt: 0, trickKeys: [],
 };
 
 /* ================= 3. THREE.JS 3D LOS SANTOS CUSTOMS GARAGE (60FPS MOBILE-OPTIMIZED) ================= */
@@ -3386,6 +3471,13 @@ function setCamMode(mode) {
     state.rideDistM = 0;
     renderWantedUI();
     state.skidding = false; state.skidMode = 'none'; state.skidHeld = false; state.skidAutoTimer = 0; state.sprinting = false;
+    state.wheelieHeld = false; state.wheelieAmt = 0; state.wheelieRunM = 0; state.skidRunM = 0; state.hopCd = 0;
+    state.barspinActive = false; state.barspinProg = 0; state.barspinAirFlag = false;
+    state.trickPts = 0; state.trickMult = 1; state.trickTimer = 0; state.trickLabel = ''; state.trickLastKey = ''; state.trickChainCnt = 0; state.trickKeys = [];
+    if ($('trickPill')) $('trickPill').classList.remove('show');
+    if ($('wheelieBtn')) $('wheelieBtn').classList.remove('active');
+    if ($('hopBtn')) $('hopBtn').classList.remove('active');
+    if ($('barspinBtn')) $('barspinBtn').classList.remove('active');
     state.skidPhase = 0; state.skidElapsed = 0; state.prevRearWorld = null;
     state.rideAutoOrbit = false;
     $('rideAutoOrbitBtn').classList.remove('on');
@@ -3513,6 +3605,110 @@ $('sprintBtn').addEventListener('pointerup', e => { e.stopPropagation(); endSpri
 $('sprintBtn').addEventListener('pointercancel', endSprint);
 $('sprintBtn').addEventListener('pointerleave', endSprint);
 
+// ================= FIXIE TRICK COMBO ENGINE (윌리 · 바니홉 · 바스핀 · 스키딩 · 점프!) =================
+const TRICK_COMBO_WINDOW = 3.2;
+function addTrickPoints(key, label, pts, isChainable = true) {
+  if (state.camMode !== 'ride') return;
+  if (state.trickTimer <= 0) {
+    state.trickPts = 0;
+    state.trickMult = 1;
+    state.trickChainCnt = 0;
+    state.trickKeys = [];
+    state.trickLastKey = '';
+  }
+  if (isChainable && !state.trickKeys.includes(key)) {
+    state.trickKeys.push(key);
+    state.trickChainCnt = state.trickKeys.length;
+    state.trickMult = Math.min(4, state.trickChainCnt);
+    if (save.records) save.records.totalTricks = (save.records.totalTricks || 0) + 1;
+  }
+  state.trickLastKey = key;
+  state.trickPts += pts;
+  state.trickLabel = label;
+  state.trickTimer = TRICK_COMBO_WINDOW;
+  renderTrickPill();
+}
+function renderTrickPill() {
+  const pill = $('trickPill');
+  if (!pill) return;
+  const active = state.trickTimer > 0 && state.trickPts > 0;
+  pill.classList.toggle('show', active);
+  if (!active) return;
+  $('trickPillTop').textContent = `×${state.trickMult} · ${Math.round(state.trickPts)}점`;
+  $('trickPillSub').textContent = state.trickLabel;
+  $('trickBarFill').style.width = Math.max(2, Math.min(100, Math.round((state.trickTimer / TRICK_COMBO_WINDOW) * 100))) + '%';
+}
+function bankTrickCombo() {
+  if (state.trickPts <= 0) return;
+  const total = Math.round(state.trickPts * state.trickMult);
+  const cashBonus = Math.min(800, Math.max(20, Math.round(total * 0.45)));
+  const rec = save.records || (save.records = { bestSpeed: 0, bestCombo: 0, bestTrickRun: 0, bestSkidM: 0, bestWheelieM: 0, totalDeliveries: 0, totalTricks: 0 });
+  const isNewRec = total > (rec.bestTrickRun || 0);
+  if (isNewRec) rec.bestTrickRun = total;
+  if (state.trickMult > (rec.bestCombo || 0)) rec.bestCombo = state.trickMult;
+  save.cash += cashBonus;
+  persist();
+  renderHud();
+  SFX.gtaPass();
+  showToast(`${isNewRec ? '🏆 신기록! ' : '🔥 '}트릭 ×${state.trickMult} (${total}점) +₩${cashBonus}`);
+  state.trickPts = 0; state.trickMult = 1; state.trickTimer = 0; state.trickLabel = ''; state.trickLastKey = ''; state.trickChainCnt = 0;
+  renderTrickPill();
+}
+
+const startWheelie = () => {
+  if (state.camMode !== 'ride') return;
+  initAudio();
+  if (state.rideSpeed < 6) {
+    showToast('⚡ 페달로 조금 달린 뒤 윌리!', 1100);
+    return;
+  }
+  state.wheelieHeld = true;
+  state.skidHeld = false; state.skidAutoTimer = 0;
+  $('wheelieBtn').classList.add('active');
+};
+const endWheelie = () => {
+  state.wheelieHeld = false;
+  if ($('wheelieBtn')) $('wheelieBtn').classList.remove('active');
+};
+const doBunnyHop = () => {
+  if (state.camMode !== 'ride') return;
+  initAudio();
+  if (state.hopCd > 0 || state.bikeY > state.groundY + 0.14) return;
+  state.hopCd = 0.85;
+  state.bikeVy = 4.65;
+  state.skidHeld = false; state.skidAutoTimer = 0;
+  state.wheelieHeld = false;
+  if ($('wheelieBtn')) $('wheelieBtn').classList.remove('active');
+  SFX.snap();
+  addTrickPoints('hop', '🦘 바니홉!', 45, true);
+  if ($('hopBtn')) { $('hopBtn').classList.add('active'); setTimeout(() => $('hopBtn')?.classList.remove('active'), 240); }
+};
+const doBarspin = () => {
+  if (state.camMode !== 'ride') return;
+  initAudio();
+  if (state.barspinActive) return;
+  const inAirNow = state.bikeY > state.groundY + 0.12;
+  if (!inAirNow && state.wheelieAmt < 0.25) {
+    if (state.rideSpeed < 6) { showToast('⚡ 속도를 올려 바스핀!', 1100); return; }
+    // Small stylish street pop so ground barspin feels crisp!
+    if (state.hopCd <= 0) { state.bikeVy = 2.9; state.hopCd = 0.65; }
+  }
+  state.barspinActive = true;
+  state.barspinProg = 0;
+  state.barspinAirFlag = inAirNow;
+  SFX.snap();
+  emit3DParticles(new THREE.Vector3(state.bikeX, state.bikeY + 0.85, state.bikeZ), '#c4b5fd', 10, 1.1, 2.0, 0.3, 'spark');
+  addTrickPoints('barspin', inAirNow ? '🌀 에어 바스핀!' : (state.wheelieAmt > 0.25 ? '🌀 윌리 바스핀!' : '🌀 바스핀!'), inAirNow ? 120 : 85, true);
+  if ($('barspinBtn')) $('barspinBtn').classList.add('active');
+};
+
+$('wheelieBtn').addEventListener('pointerdown', e => { e.stopPropagation(); startWheelie(); });
+$('wheelieBtn').addEventListener('pointerup', e => { e.stopPropagation(); endWheelie(); });
+$('wheelieBtn').addEventListener('pointercancel', endWheelie);
+$('wheelieBtn').addEventListener('pointerleave', endWheelie);
+$('hopBtn').addEventListener('pointerdown', e => { e.stopPropagation(); doBunnyHop(); });
+$('barspinBtn').addEventListener('pointerdown', e => { e.stopPropagation(); doBarspin(); });
+
 $('rideAutoOrbitBtn').onclick = (e) => {
   e.stopPropagation();
   if (RIDE_ANGLES[state.rideAngleIdx]?.pov) applyRidePreset(0, true);
@@ -3527,7 +3723,7 @@ $('rideAngleBtn').onclick = (e) => {
   applyRidePreset(state.rideAngleIdx + 1);
 };
 
-// Optional PC Keyboard support in Ride/Walk modes (Arrow/WASD + Q Left Drift / E Right Drift / Space Fishtail!)
+// Optional PC Keyboard support (WASD/Arrows + Q/E/Space Skid + R Wheelie + J Hop + B Barspin!)
 const keyHeld = {};
 window.addEventListener('keydown', e => {
   if (document.activeElement && ['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
@@ -3536,11 +3732,15 @@ window.addEventListener('keydown', e => {
     if (e.code === 'Space') { e.preventDefault(); startSkid('fish'); }
     else if (e.code === 'KeyQ') { e.preventDefault(); startSkid('left'); }
     else if (e.code === 'KeyE') { e.preventDefault(); startSkid('right'); }
+    else if (e.code === 'KeyR') { e.preventDefault(); startWheelie(); }
+    else if (e.code === 'KeyJ') { e.preventDefault(); doBunnyHop(); }
+    else if (e.code === 'KeyB') { e.preventDefault(); doBarspin(); }
   }
 });
 window.addEventListener('keyup', e => {
   keyHeld[e.code] = false;
   if ((e.code === 'Space' || e.code === 'KeyQ' || e.code === 'KeyE') && state.camMode === 'ride') endSkid();
+  if (e.code === 'KeyR' && state.camMode === 'ride') endWheelie();
 });
 
 /* ================= 7. 3D PROJECTED REPAIR HOTSPOTS ================= */
@@ -4780,12 +4980,14 @@ $('reportBtn').onclick = () => {
   const rp = s.readTries ? Math.round(s.readFirstOk / s.readTries * 100) : 0;
   const mp = s.mathTries ? Math.round(s.mathFirstOk / s.mathTries * 100) : 0;
   const bp = s.borrowTries ? Math.round(s.borrowFirstOk / s.borrowTries * 100) : 0;
+  const rec = save.records || { bestSpeed: 0, bestCombo: 0, bestTrickRun: 0, bestSkidM: 0, bestWheelieM: 0, totalDeliveries: 0, totalTricks: 0 };
   $('reportStats').innerHTML = `
     <div class="stat-box"><div class="stat-k">보유 드림 픽시</div><div class="stat-v">${save.owned.length} / ${BIKES.length}대</div></div>
     <div class="stat-box"><div class="stat-k">완성 주문</div><div class="stat-v">${s.totalDone}건</div></div>
     <div class="stat-box"><div class="stat-k">글 읽기 1회 정답률</div><div class="stat-v">${rp}%</div></div>
     <div class="stat-box"><div class="stat-k">거스름돈 1회 정답률</div><div class="stat-v">${mp}%</div></div>
     <div class="stat-box" style="grid-column:1 / -1"><div class="stat-k">🧮 3자리-2자리 · 0 받아내림 집중 정답률 (${s.borrowTries || 0}문제)</div><div class="stat-v" style="color:#38bdf8">${bp}%</div></div>
+    <div class="stat-box" style="grid-column:1 / -1;background:rgba(109,40,217,0.16);border-color:rgba(167,139,250,0.4)"><div class="stat-k" style="color:#ddd6fe">🏆 라이딩 · 트릭 최고 기록</div><div style="font-size:11.5px;color:#f8fafc;line-height:1.65;margin-top:4px;font-weight:800">최고 속도 <b>${rec.bestSpeed || 0} km/h</b> · 최고 콤보 <b>×${rec.bestCombo || 0}</b> · 최고 트릭 <b>${rec.bestTrickRun || 0}점</b><br>최장 윌리 <b>${(rec.bestWheelieM || 0).toFixed(1)}m</b> · 최장 스키딩 <b>${(rec.bestSkidM || 0).toFixed(1)}m</b> · 배달 <b>${rec.totalDeliveries || 0}회</b></div></div>
   `;
   $('reportMisses').innerHTML = s.mathMisses.length
     ? `<b>최근 다시 푼 계산 기록 (아빠 확인용 · 자동 복습 출제)</b><br>• ` + s.mathMisses.join('<br>• ')
@@ -4863,7 +5065,7 @@ function animate() {
     const joyDown = Math.min(1, Math.max(0, applyJoyCurve(joyVec.y), keyBrake));
     const steer = Math.max(-1, Math.min(1, applyJoyCurve(joyVec.x) + keySteer));
 
-    const isRideQA = ['#qa-ride', '#qa-ride-360', '#qa-ride-bolide', '#qa-ride-pov', '#qa-ride-action', '#qa-ride-jump', '#qa-gta-ipark', '#qa-gta-cross', '#qa-gta-lake', '#qa-gta-hangang', '#qa-gta-market'].includes(location.hash);
+    const isRideQA = ['#qa-ride', '#qa-ride-360', '#qa-ride-bolide', '#qa-ride-pov', '#qa-ride-action', '#qa-ride-jump', '#qa-gta-ipark', '#qa-gta-cross', '#qa-gta-lake', '#qa-gta-hangang', '#qa-gta-market', '#qa-gta-wheelie'].includes(location.hash);
     const isSkidQA = ['#qa-ride', '#qa-ride-360', '#qa-ride-bolide', '#qa-ride-action', '#qa-gta-cross'].includes(location.hash);
     if (state.skidAutoTimer > 0 && !state.skidHeld && !isSkidQA) {
       state.skidAutoTimer = Math.max(0, state.skidAutoTimer - dt);
@@ -4871,8 +5073,20 @@ function animate() {
     if (state.hitCooldown > 0) state.hitCooldown = Math.max(0, state.hitCooldown - dt);
     if (state.manualCamTimer > 0) state.manualCamTimer = Math.max(0, state.manualCamTimer - dt);
 
+    if (state.hopCd > 0) state.hopCd = Math.max(0, state.hopCd - dt);
+    if (state.barspinActive) {
+      state.barspinProg += dt / 0.42;
+      if (state.barspinProg >= 1.0) {
+        state.barspinProg = 0; state.barspinActive = false;
+        if ($('barspinBtn')) $('barspinBtn').classList.remove('active');
+      }
+    }
+    const isRideWheelieQA = location.hash === '#qa-gta-wheelie';
     const isAirborne = state.bikeY > (state.groundY + 0.08) || state.bikeVy > 0.2;
     const skidActive = !isAirborne && (state.skidHeld || state.skidAutoTimer > 0 || isSkidQA) && state.rideSpeed > 4.5;
+    const wheelieActive = !isAirborne && !skidActive && ((state.wheelieHeld && state.rideSpeed > 5.0) || isRideWheelieQA);
+    state.wheelieAmt = damp(state.wheelieAmt, wheelieActive ? 1.0 : 0.0, wheelieActive ? 7.2 : 10.5, dt);
+    if ($('wheelieBtn')) $('wheelieBtn').classList.toggle('active', wheelieActive);
     state.skidding = skidActive;
     $('skidBtn').classList.toggle('skidding', skidActive && state.skidMode === 'fish');
     $('skidLeftBtn').classList.toggle('skidding', skidActive && state.skidMode === 'left');
@@ -4949,11 +5163,40 @@ function animate() {
         const turnLean = steer * (0.14 + spdNorm * 0.22) * moveFactor;
         state.rideLean = damp(state.rideLean, turnLean + danceRock, 10.5, dt);
         bikeRoot.rotation.x = state.rideLean;
+        const isRideQAWheeliePitch = state.wheelieAmt > 0.01 ? (0.46 * state.wheelieAmt + Math.sin(t * 9) * 0.025 * state.wheelieAmt) : 0;
         const targetPitchZ = isAirborne
           ? Math.max(-0.24, Math.min(0.32, state.bikeVy * 0.056))
-          : (state.slopePitch + (isSprintNow && state.rideSpeed > 10 ? -0.018 : 0.0));
+          : (state.slopePitch + isRideQAWheeliePitch + (isSprintNow && state.rideSpeed > 10 && !wheelieActive ? -0.018 : 0.0));
         bikeRoot.rotation.z = damp(bikeRoot.rotation.z, targetPitchZ, 9.5, dt);
         targetSteerWheel = -steer * 0.30 - danceRock * 0.22;
+      }
+
+      // Live Trick Combo & Personal Best Records Tracking!
+      const stepDistM = (state.rideSpeed / 3.6) * dt;
+      if (save.records && Math.round(state.rideSpeed) > (save.records.bestSpeed || 0)) {
+        save.records.bestSpeed = Math.round(state.rideSpeed);
+      }
+      if (wheelieActive) {
+        state.wheelieRunM += stepDistM;
+        if (save.records && state.wheelieRunM > (save.records.bestWheelieM || 0)) save.records.bestWheelieM = state.wheelieRunM;
+        addTrickPoints('wheelie', `🛞 윌리 ${state.wheelieRunM.toFixed(1)}m`, 24 * dt, state.trickLastKey !== 'wheelie');
+      } else {
+        state.wheelieRunM = 0;
+      }
+      if (skidActive) {
+        state.skidRunM += stepDistM;
+        if (save.records && state.skidRunM > (save.records.bestSkidM || 0)) save.records.bestSkidM = state.skidRunM;
+        const skLbl = state.skidMode === 'left' ? '⬅️ 좌 스키딩' : (state.skidMode === 'right' ? '➡️ 우 스키딩' : '🐟 물고기 스키딩');
+        addTrickPoints('skid', `${skLbl} ${state.skidRunM.toFixed(1)}m`, 30 * dt, state.trickLastKey !== 'skid');
+      } else {
+        state.skidRunM = 0;
+      }
+      if (state.trickTimer > 0 && !wheelieActive && !skidActive && !isAirborne && !state.barspinActive) {
+        state.trickTimer = Math.max(0, state.trickTimer - dt);
+        if (state.trickTimer === 0) bankTrickCombo();
+        else renderTrickPill();
+      } else if (state.trickTimer > 0) {
+        renderTrickPill();
       }
 
       const mpsMove = state.rideSpeed / 3.6;
@@ -4975,8 +5218,8 @@ function animate() {
             SFX.jumpLand();
             state.camShake = Math.min(0.24, landImpact * 0.032);
             emit3DParticles(new THREE.Vector3(state.bikeX, state.groundY + 0.08, state.bikeZ), '#cbd5e1', 8, 0.65, 1.2, 0.35, 'spark');
-            save.cash += 150; persist(); renderHud();
-            showToast('🚀 점프 착지! +₩150');
+            addTrickPoints('air', '🚀 점프 착지!', 120, true);
+            state.barspinAirFlag = false;
           }
         }
       } else {
@@ -5017,8 +5260,10 @@ function animate() {
           showToast(reason === 'skid' ? '🚔 경찰 앞 스키딩! 양천경찰 추격!' : `🚔 경찰 추격 ★${state.wanted}!`);
         },
         onMissionArrive(doneName, reward, nextName) {
+          if (save.records) save.records.totalDeliveries = (save.records.totalDeliveries || 0) + 1;
           save.cash += reward; persist(); renderHud();
           SFX.gtaPass();
+          addTrickPoints('delivery', `🎯 ${doneName} 배달!`, 100, true);
           showToast(`🎯 ${doneName} 도착! +₩${reward} · 다음: ${nextName}`);
         },
         onWantedEscaped() {
@@ -5062,12 +5307,15 @@ function animate() {
 
     const totalYaw = state.bikeHeading + state.bikeYawSlip;
     const roadVib = isAirborne ? 0 : ((Math.sin(t * 28 + state.rideDistM * 3.5) * 0.002 + Math.sin(t * 61) * 0.001) * Math.min(1.2, state.rideSpeed / 38) * (skidActive ? 2.2 : 1.0));
+    // Rear-axle grounded pivot during Wheelie so rear tire stays glued to asphalt!
+    const wheelieLiftY = Math.sin(Math.max(0, bikeRoot.rotation.z - state.slopePitch)) * 0.485 * Math.min(1, state.wheelieAmt * 1.15);
     bikeRoot.rotation.y = totalYaw;
-    bikeRoot.position.set(state.bikeX, state.bikeY + Math.max(0, roadVib), state.bikeZ);
+    bikeRoot.position.set(state.bikeX, state.bikeY + wheelieLiftY + Math.max(0, roadVib), state.bikeZ);
 
     state.steerAng = damp(state.steerAng, targetSteerWheel, 16.0, dt);
-    if (activeBarObj) activeBarObj.rotation.y = state.steerAng;
-    if (activeFWObj) activeFWObj.rotation.y = state.steerAng;
+    const barSpinAng = state.barspinActive ? (state.barspinProg * Math.PI * 2) : 0;
+    if (activeBarObj) activeBarObj.rotation.y = state.steerAng + barSpinAng;
+    if (activeFWObj) activeFWObj.rotation.y = state.steerAng + barSpinAng;
 
     if (bikeRoadShadow) {
       const altAbove = Math.max(0, state.bikeY - state.groundY);
@@ -5144,8 +5392,11 @@ function animate() {
     const rpm = skidActive ? 0 : Math.round((metersPerSec / 2.136) * (17 / 49) * 60);
     $('speedNum').textContent = Math.round(state.rideSpeed);
     $('speedBarFill').style.width = Math.max(4, Math.min(100, Math.round((state.rideSpeed / 68) * 100))) + '%';
+    const barspinAmtNow = state.barspinActive ? Math.sin(state.barspinProg * Math.PI) : 0;
     $('speedMeta').textContent = isAirborne ? '🚀 AIRBORNE 점프!'
-      : (skidActive ? (state.skidMode === 'left' ? '⬅️ 좌 코너 스키딩!' : (state.skidMode === 'right' ? '➡️ 우 코너 스키딩!' : '🔒 리어 락 스키딩!')) : `${rpm} RPM · 49×17`);
+      : (state.barspinActive ? '🌀 360° 바스핀!'
+      : (wheelieActive ? `🛞 윌리 밸런스! ${state.wheelieRunM.toFixed(1)}m`
+      : (skidActive ? (state.skidMode === 'left' ? '⬅️ 좌 코너 스키딩!' : (state.skidMode === 'right' ? '➡️ 우 코너 스키딩!' : '🔒 리어 락 스키딩!')) : `${rpm} RPM · 49×17`)));
     const isAeroW = ['disc', 'corima', 'princeton', 'trispoke'].includes(state.bike.rearWheel) || ['disc', 'corima', 'princeton', 'trispoke'].includes(state.bike.frontWheel);
     const rustFracNow = state.needChain ? (1 - state.chainProg / 100) : 0;
     if (!isRideQA) {
@@ -5181,6 +5432,8 @@ function animate() {
           skidMode: state.skidMode,
           bikeYawSlip: state.bikeYawSlip,
           speedNorm: spdNorm,
+          wheelieAmt: state.wheelieAmt,
+          barspinAmt: barspinAmtNow,
         });
       }
     }
@@ -5732,6 +5985,21 @@ function applyQAHook() {
       seoulGtaWorld.drawMinimap($('gtaMinimap'), state.bikeX, state.bikeZ, state.bikeHeading, 1);
     }
     applyRidePreset(0, true);
+  } else if (location.hash === '#qa-gta-wheelie') {
+    openShowcaseBike(BIKE_BY_ID.bt_edge, true);
+    setCamMode('ride');
+    warpToSeoulSpot('hangang', true);
+    state.bikeZ = -18;
+    const h0 = seoulGtaWorld ? seoulGtaWorld.getGroundHeight(152.8, -18) : 0;
+    state.bikeY = h0; state.groundY = h0;
+    state.rideSpeed = 42;
+    state.wheelieAmt = 1.0; state.wheelieRunM = 18.4;
+    state.trickPts = 285; state.trickMult = 3; state.trickTimer = 2.6; state.trickLabel = '🛞 윌리 18.4m · 바스핀 연계!';
+    renderTrickPill();
+    bikeRoot.position.set(state.bikeX, state.bikeY + Math.sin(0.46) * 0.485, state.bikeZ);
+    bikeRoot.rotation.set(0, state.bikeHeading, 0.46);
+    if (seoulGtaWorld) seoulGtaWorld.drawMinimap($('gtaMinimap'), state.bikeX, state.bikeZ, state.bikeHeading, 0);
+    applyRidePreset(2, true); // low rear 3/4 cam shows soaring front wheel cleanly!
   } else if (location.hash === '#qa-gta-hangang') {
     openShowcaseBike(BIKE_BY_ID.look_l96, true);
     setCamMode('ride');
