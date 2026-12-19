@@ -162,6 +162,7 @@ export function createSkySystem(THREE) {
       }
     `,
     fragmentShader: `
+      precision highp float;
       uniform float uTime, uSunSize, uHaloPower, uHaloGain, uCloudAlpha, uStarsAlpha;
       uniform vec3 uTopColor, uMidColor, uHorizonColor, uSunDir, uSunColor, uCloudLit, uCloudShade;
       varying vec3 vDir;
@@ -196,11 +197,12 @@ export function createSkySystem(THREE) {
         col = mix(col, uTopColor, smoothstep(0.20, 0.85, up));
 
         vec3 sd = normalize(uSunDir);
-        float sDot = max(dot(d, sd), 0.0);
-        col += uSunColor * pow(sDot, uHaloPower) * uHaloGain;
-        col += uSunColor * pow(sDot, 130.0) * (uHaloGain * 1.35);
-        float ang = atan(d.y - sd.y, d.x - sd.x);
-        float rays = pow(0.5 + 0.5 * sin(ang * 14.0 + uTime * 0.08), 5.0);
+        float sDot = max(dot(d, sd), 0.0001);
+        col += uSunColor * pow(sDot, max(uHaloPower, 1.0)) * uHaloGain;
+        col += uSunColor * pow(sDot, 128.0) * (uHaloGain * 1.35);
+        float ang = atan(d.y - sd.y, d.x - sd.x + 0.00001);
+        float rWave = max(0.5 + 0.5 * sin(ang * 14.0 + uTime * 0.08), 0.0001);
+        float rays = pow(rWave, 5.0);
         col += uSunColor * rays * pow(sDot, 10.0) * (uHaloGain * 0.24);
         float disc = smoothstep(uSunSize - 0.0008, uSunSize + 0.0002, sDot);
         col += uSunColor * disc * 1.85;
@@ -227,7 +229,7 @@ export function createSkySystem(THREE) {
           col = mix(col, cCol, den * uCloudAlpha * hFade);
         }
 
-        gl_FragColor = vec4(col, 1.0);
+        gl_FragColor = vec4(clamp(col, 0.0, 4.0), 1.0);
       }
     `,
   });
@@ -295,6 +297,7 @@ export function createWaterSystem(THREE) {
       }
     `,
     fragmentShader: `
+      precision highp float;
       uniform float uTime, uFogDen;
       uniform vec3 uDeep, uShallow, uGlint, uSunDir, uFogCol;
       varying vec3 vWorldPos;
@@ -314,17 +317,18 @@ export function createWaterSystem(THREE) {
         float hz = wave(p + vec2(0.0, e), uTime);
         vec3 n = normalize(vec3((h - hx) * 0.90, 1.0, (h - hz) * 0.90));
         vec3 v = normalize(cameraPosition - vWorldPos);
-        float fres = pow(1.0 - max(dot(v, n), 0.0), 3.2);
+        float fres = pow(max(1.0 - max(dot(v, n), 0.0), 0.0001), 3.2);
         vec3 base = mix(uDeep, uShallow, clamp(0.28 + h * 0.35 + fres * 0.65, 0.0, 1.0));
         vec3 sd = normalize(uSunDir);
         vec3 hv = normalize(sd + v);
-        float specSharp = pow(max(dot(n, hv), 0.0), 100.0) * 1.75;
-        float specBroad = pow(max(dot(n, hv), 0.0), 18.0) * 0.34;
+        float nh = max(dot(n, hv), 0.0001);
+        float specSharp = pow(nh, 96.0) * 1.75;
+        float specBroad = pow(nh, 18.0) * 0.34;
         vec3 col = base + uGlint * (specSharp + specBroad) + uFogCol * fres * 0.28;
         float dist = length(cameraPosition - vWorldPos);
         float fFactor = 1.0 - exp(-(uFogDen * dist) * (uFogDen * dist));
         col = mix(col, uFogCol, clamp(fFactor, 0.0, 1.0));
-        gl_FragColor = vec4(col, 1.0);
+        gl_FragColor = vec4(clamp(col, 0.0, 4.0), 1.0);
       }
     `,
   });

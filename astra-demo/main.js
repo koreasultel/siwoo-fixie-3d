@@ -22,8 +22,8 @@ const $ = id => document.getElementById(id);
 
 // ---- 1. RENDERER & CINEMA POST-PROCESSING ----
 const canvas = $('c');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-const dpr = Math.min(window.devicePixelRatio || 1, IS_MOBILE ? 1.5 : 2.0);
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', precision: 'highp' });
+const dpr = Math.min(window.devicePixelRatio || 1, IS_MOBILE ? 1.75 : 2.0);
 renderer.setPixelRatio(dpr);
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -44,7 +44,7 @@ composer.setSize(window.innerWidth, window.innerHeight);
 composer.addPass(new RenderPass(scene, camera));
 
 const bloomPass = new UnrealBloomPass(
-  new THREE.Vector2(Math.floor(window.innerWidth * 0.5), Math.floor(window.innerHeight * 0.5)),
+  new THREE.Vector2(Math.max(1, Math.floor(window.innerWidth * 0.5)), Math.max(1, Math.floor(window.innerHeight * 0.5))),
   MOODS.sunset.bloomStrength, 0.42, 0.94
 );
 composer.addPass(bloomPass);
@@ -59,9 +59,11 @@ const gradePass = new ShaderPass({
   },
   vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
   fragmentShader: `
+    precision highp float;
     uniform sampler2D tDiffuse; uniform vec3 uShadow, uHigh; varying vec2 vUv;
     void main() {
       vec4 c = texture2D(tDiffuse, vUv);
+      c.rgb = clamp(c.rgb, 0.0, 1.0);
       float lum = clamp(dot(c.rgb, vec3(0.299, 0.587, 0.114)), 0.0, 1.0);
       c.rgb += uShadow * (1.0 - smoothstep(0.0, 0.45, lum));
       c.rgb += uHigh * smoothstep(0.45, 0.98, lum);
@@ -610,7 +612,8 @@ function tick(now) {
   const tgtRoll = -steer * (state.boosting ? 0.085 : 0.045) + f.bank * 0.55;
   state.camRoll += (tgtRoll - state.camRoll) * Math.min(1, dt * 6.0);
   camera.rotateZ(state.camRoll);
-  const tgtFov = isTitle ? 54 : (state.boosting ? 74 : (58 + Math.max(0, (state.speedKmh - 68) * 0.10)));
+  const portraitBoost = Math.max(0, (1.0 - camera.aspect) * 26);
+  const tgtFov = (isTitle ? 54 : (state.boosting ? 74 : (58 + Math.max(0, (state.speedKmh - 68) * 0.10)))) + portraitBoost;
   if (Math.abs(camera.fov - tgtFov) > 0.08) {
     camera.fov += (tgtFov - camera.fov) * Math.min(1, dt * 7.5);
     camera.updateProjectionMatrix();
@@ -638,12 +641,17 @@ function tick(now) {
   composer.render();
 }
 
-window.addEventListener('resize', () => {
-  const w = window.innerWidth, h = window.innerHeight;
+function handleResize() {
+  const w = Math.max(1, window.innerWidth), h = Math.max(1, window.innerHeight);
   camera.aspect = w / h; camera.updateProjectionMatrix();
+  const curDpr = Math.min(window.devicePixelRatio || 1, IS_MOBILE ? 1.75 : 2.0);
+  renderer.setPixelRatio(curDpr);
   renderer.setSize(w, h);
+  composer.setPixelRatio(curDpr);
   composer.setSize(w, h);
-  bloomPass.setSize(Math.floor(w * 0.5), Math.floor(h * 0.5));
-});
+  bloomPass.setSize(Math.max(1, Math.floor(w * 0.5)), Math.max(1, Math.floor(h * 0.5)));
+}
+window.addEventListener('resize', handleResize);
+window.addEventListener('orientationchange', () => setTimeout(handleResize, 120));
 
 requestAnimationFrame(tick);
