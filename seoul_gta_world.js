@@ -154,6 +154,11 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
   const matCommBrick  = makeBuildingMat(commUpperCol, commUpperEm, 1.5, 1.0, 0.86, '#c4a89d');
   const matIparkTower = makeBuildingMat(iparkCol, iparkEm, 2.0, 2.5, 0.94, '#dce3ec');
   const matIparkSide  = makeBuildingMat(iparkCol, iparkEm, 1.0, 2.5, 0.90, '#c5d0de');
+  const buildingEmMats = [
+    { m: matStore2, night: 0.98 }, { m: matStore3, night: 0.98 },
+    { m: matComm2x2, night: 0.86 }, { m: matComm3x2, night: 0.86 }, { m: matCommBrick, night: 0.86 },
+    { m: matIparkTower, night: 0.94 }, { m: matIparkSide, night: 0.90 },
+  ];
   const matRoofDark   = new THREE.MeshStandardMaterial({ color: '#111620', roughness: 0.92, metalness: 0.06 });
 
   const sidewalkTex = (() => {
@@ -259,10 +264,12 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
     t.colorSpace = THREE.SRGBColorSpace;
     return new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
   }
+  const warmPoolMeshMats = [];
   const warmPoolMat  = makeLightPoolMat('253, 212, 128', 0.19);
   const coolPoolMat  = makeLightPoolMat('145, 205, 255', 0.16);
   const shopSpillMat = makeLightPoolMat('255, 224, 165', 0.24);
   const carBeamMat   = makeLightPoolMat('254, 249, 195', 0.28);
+  warmPoolMeshMats.push(warmPoolMat, coolPoolMat, shopSpillMat);
 
   function makeSignMat(text, subText, bgHex, fgHex, borderHex, w = 256, h = 128, vertical = false, emissiveBloom = false) {
     const c = document.createElement('canvas');
@@ -1308,6 +1315,44 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
   addOpenWorldRamp(BIKE_HWY_X, -98, Math.PI / 2);
   addOpenWorldRamp(BIKE_HWY_X,  98, -Math.PI / 2);
 
+  // ---- 13B. BREAKABLE CONES & YELLOW/BLACK BARRICADES (Smashable in FEVER Boost!) ----
+  const coneOrangeMat = new THREE.MeshStandardMaterial({ color: '#f97316', roughness: 0.45, emissive: '#9a3412', emissiveIntensity: 0.25 });
+  const coneWhiteMat  = new THREE.MeshBasicMaterial({ color: '#f8fafc' });
+  const barHazardMat  = makeSignMat('주의 · 공사중', 'FEVER 돌파 가능!', '#facc15', '#0f172a', '#0f172a', 256, 72, false, false);
+  const coneGeo = new THREE.ConeGeometry(0.24, 0.72, 8);
+  const coneStripeGeo = new THREE.CylinderGeometry(0.11, 0.15, 0.13, 8);
+  const coneBaseGeo = new THREE.BoxGeometry(0.52, 0.06, 0.52);
+  const barBoardGeo = new THREE.BoxGeometry(0.18, 0.62, 2.55);
+  const smashProps = [];
+
+  function addSmashCone(cx, cz) {
+    const g = new THREE.Group();
+    const b = new THREE.Mesh(coneBaseGeo, matPole); b.position.y = 0.03;
+    const c = new THREE.Mesh(coneGeo, coneOrangeMat); c.position.y = 0.40;
+    const st = new THREE.Mesh(coneStripeGeo, coneWhiteMat); st.position.y = 0.48;
+    g.add(b, c, st);
+    const py = getGroundHeight(cx, cz);
+    g.position.set(cx, py, cz);
+    rideWorld.add(g);
+    smashProps.push({ kind: 'cone', mesh: g, x: cx, y: py, z: cz, r: 1.05, respawn: 0 });
+  }
+  function addSmashBarricade(cx, cz, rotY = 0) {
+    const g = new THREE.Group();
+    const pL = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.92, 0.14), matPole); pL.position.set(0, 0.46, -1.1);
+    const pR = pL.clone(); pR.position.z = 1.1;
+    const bd = new THREE.Mesh(barBoardGeo, [barHazardMat, barHazardMat, matPole, matPole, matPole, matPole]); bd.position.set(0, 0.78, 0);
+    g.add(pL, pR, bd);
+    const py = getGroundHeight(cx, cz);
+    g.position.set(cx, py, cz); g.rotation.y = rotY;
+    rideWorld.add(g);
+    smashProps.push({ kind: 'barricade', mesh: g, x: cx, y: py, z: cz, r: 1.55, respawn: 0 });
+  }
+  // Place exciting slalom cones right along central avenue, west avenue, and Han-River red bike highway!
+  [[-26, 2.2], [-20, 3.6], [14, 1.8], [22, 3.5], [48, 2.0], [60, 3.3], [88, 2.2], [118, 3.2],
+   [-60, 2.0], [-88, 2.8], [-116, 2.1], [151.6, -68], [154.0, -54], [152.2, 54], [153.6, 68], [152.8, -116],
+   [-72, -16], [-72, 18], [0, -28], [0, 32]].forEach(([x, z]) => addSmashCone(x, z));
+  [[28, 2.7, 0], [96, 2.7, 0], [-98, 2.7, 0], [152.8, -78, Math.PI / 2]].forEach(([x, z, ry]) => addSmashBarricade(x, z, ry));
+
   // ---- 14. REAL .GLB KOREAN VEHICLES + CACHED LIVERIES + DARK 6715 BUS GLASS ----
   const carHeadMat = new THREE.MeshBasicMaterial({ color: '#fef9c3', toneMapped: false });
   const carTailMat = new THREE.MeshBasicMaterial({ color: '#ff2222', toneMapped: false });
@@ -1895,6 +1940,29 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
       }
     }
 
+    // Breakable traffic cones & barricades (SMASH through during FEVER boost!)
+    for (let i = 0; i < smashProps.length; i++) {
+      const sp = smashProps[i];
+      if (sp.respawn > 0) {
+        sp.respawn = Math.max(0, sp.respawn - dt);
+        if (sp.respawn === 0) sp.mesh.visible = true;
+        continue;
+      }
+      if (!helpers.isQA && Math.abs(player.bikeY - sp.y) < 1.35) {
+        const dSp = Math.hypot(player.x - sp.x, player.z - sp.z);
+        if (dSp < sp.r) {
+          sp.mesh.visible = false;
+          sp.respawn = player.fever ? 18.0 : 14.0;
+          if (player.fever) {
+            if (typeof helpers.onSmashObstacle === 'function') helpers.onSmashObstacle(sp.x, sp.y + 0.5, sp.z, sp.kind);
+          } else {
+            player.speed = Math.max(6, player.speed * 0.84);
+            if (typeof helpers.onBumpCone === 'function') helpers.onBumpCone(sp.x, sp.y + 0.4, sp.z, sp.kind);
+          }
+        }
+      }
+    }
+
     if (!helpers.isQA) resolveWorldCollisions(player, helpers);
     return {
       zoneName: getZoneName(player.x, player.z),
@@ -1920,12 +1988,30 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
     trafficCars.forEach(c => { c.mesh.position.set(c.x, 0, c.z); c.mesh.rotation.y = c.heading; });
   }
 
+  function setTimeOfDay(mode = 'night') {
+    const isDay = mode === 'day', isSun = mode === 'sunset';
+    skyDome.material.color.set(isDay ? '#8abde8' : (isSun ? '#df8a54' : '#050a15'));
+    panoCyl.visible = !isDay;
+    panoCyl.material.color.set(isDay ? '#cbe2f6' : (isSun ? '#f5b58a' : '#8da2be'));
+    panoCyl.material.opacity = isSun ? 0.58 : 1.0;
+    panoCyl.material.transparent = isSun;
+    roadMatEW.color.set(isDay ? '#6d7582' : (isSun ? '#6e646a' : '#474d57'));
+    roadMatNS.color.set(isDay ? '#6d7582' : (isSun ? '#6e646a' : '#474d57'));
+    matSidewalk.color.set(isDay ? '#d8e0e9' : (isSun ? '#f7d8c2' : '#ffffff'));
+    matParkGrass.color.set(isDay ? '#2e6a40' : (isSun ? '#274d33' : '#0d2216'));
+    groundBase.material.color.set(isDay ? '#7f93a8' : (isSun ? '#3e2d29' : '#0c1017'));
+    const emMul = isDay ? 0.08 : (isSun ? 0.42 : 1.0);
+    buildingEmMats.forEach(entry => { entry.m.emissiveIntensity = entry.night * emMul; });
+    warmPoolMeshMats.forEach(m => { m.visible = !isDay; m.opacity = isSun ? 0.45 : 1.0; });
+  }
+
   return {
     attachRealVehicles,
     step,
     drawMinimap,
     getZoneName,
     getGroundHeight,
+    setTimeOfDay,
     setQaShowcaseScene,
     SPAWN_POINTS: {
       ipark:   { x: -46,   z:   2.65, heading: 0,           label: '목동센트럴아이파크위브 정문' },

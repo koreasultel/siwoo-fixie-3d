@@ -784,6 +784,65 @@
     background: linear-gradient(90deg, #a78bfa, #facc15);
     transition: width 0.08s linear;
   }
+  /* FEVER Hyper-Speed Rim Glow + Radial Speed Lines Overlay (zero center obstruction!) */
+  #feverFxOverlay {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 6;
+    opacity: 0;
+    transition: opacity 0.18s ease;
+    box-shadow: inset 0 0 90px rgba(251, 146, 60, 0.72), inset 0 0 28px rgba(250, 204, 21, 0.85);
+    background:
+      repeating-conic-gradient(
+        from 0deg at 50% 54%,
+        transparent 0deg 6deg,
+        rgba(254, 240, 138, 0.24) 6deg 7.2deg,
+        transparent 7.2deg 15deg
+      );
+    -webkit-mask-image: radial-gradient(circle at 50% 54%, transparent 38%, black 88%);
+    mask-image: radial-gradient(circle at 50% 54%, transparent 38%, black 88%);
+  }
+  #feverFxOverlay.active { opacity: 1; }
+  .fever-btn {
+    border: 1px solid rgba(250, 204, 21, 0.55);
+    background: linear-gradient(180deg, rgba(161, 98, 7, 0.82), rgba(113, 63, 18, 0.90));
+    backdrop-filter: blur(10px);
+    color: #fef08a;
+    border-radius: 10px;
+    padding: 5px 10px;
+    font-size: 10.5px;
+    font-weight: 900;
+    cursor: pointer;
+    white-space: nowrap;
+    letter-spacing: 0.3px;
+    transition: transform 0.1s, box-shadow 0.15s, opacity 0.15s;
+  }
+  .fever-btn.ready {
+    background: linear-gradient(180deg, #facc15, #ea580c);
+    color: #0f172a;
+    border-color: #fef9c3;
+    box-shadow: 0 0 18px rgba(250, 204, 21, 0.78);
+    animation: pulseFever 0.75s ease-in-out infinite alternate;
+  }
+  .fever-btn.active {
+    background: linear-gradient(180deg, #fde047, #f97316);
+    color: #0b1120 !important;
+    border-color: #ffffff;
+    box-shadow: 0 0 24px rgba(249, 115, 22, 0.95);
+    transform: scale(0.97);
+    text-shadow: none;
+  }
+  @keyframes pulseFever {
+    from { box-shadow: 0 0 10px rgba(250, 204, 21, 0.55); }
+    to   { box-shadow: 0 0 22px rgba(249, 115, 22, 0.95); }
+  }
+  .speed-box.fever {
+    border-color: rgba(250, 204, 21, 0.85) !important;
+    box-shadow: 0 0 20px rgba(249, 115, 22, 0.55) !important;
+  }
+  .speed-box.fever .speed-num { color: #fde047 !important; text-shadow: 0 0 14px rgba(249, 115, 22, 0.85); }
+  body.ride-open #todBtn { display: inline-flex; }
   .skid-btn {
     border: 1px solid rgba(252, 165, 165, 0.45);
     background: linear-gradient(180deg, rgba(239, 68, 68, 0.88), rgba(153, 27, 27, 0.94));
@@ -1484,6 +1543,7 @@
   </div>
 </div>
 
+<div id="feverFxOverlay"></div>
 <!-- Test-Ride HUD -->
 <div id="rideHud">
   <div id="trickPill">
@@ -1491,12 +1551,13 @@
     <div class="trick-pill-sub" id="trickPillSub">윌리</div>
     <div class="trick-bar-bg"><div class="trick-bar-fill" id="trickBarFill"></div></div>
   </div>
-  <div class="speed-box">
+  <div class="speed-box" id="speedBox">
     <div class="speed-num" id="speedNum">0</div>
     <div class="speed-bar-bg"><div class="speed-bar-fill" id="speedBarFill"></div></div>
     <div class="speed-meta" id="speedMeta">92 RPM · 49×17 기어</div>
     <div class="speed-unit" id="speedUnitTxt">KM/H · 양천구 신월동 GTA</div>
   </div>
+  <button class="fever-btn ready" id="feverBtn">🔥 FEVER 100%</button>
   <div class="ride-cam-row">
     <button class="ride-mini-btn" id="rideAutoOrbitBtn">🔄360°자동</button>
     <button class="ride-mini-btn" id="rideAngleBtn">📷시점</button>
@@ -1566,6 +1627,7 @@
         <div class="top-btns">
           <button class="hud-btn gold" id="showroomBtn">🚲 22종 샵 (<span id="ownedCnt">1</span>/22)</button>
           <button class="hud-btn" id="gfxBtn">✨실사</button>
+          <button class="hud-btn" id="todBtn">🌙밤</button>
           <button class="hud-btn" id="installAppBtn">📲앱설치</button>
           <button class="hud-btn" id="reportBtn">📊기록</button>
           <button class="hud-btn" id="bgmBtn">🎵 BGM</button>
@@ -2104,6 +2166,7 @@ let state = {
   wheelieHeld: false, wheelieAmt: 0, wheelieRunM: 0, skidRunM: 0, hopCd: 0,
   barspinActive: false, barspinProg: 0, barspinAirFlag: false,
   trickPts: 0, trickMult: 1, trickTimer: 0, trickLabel: '', trickLastKey: '', trickChainCnt: 0, trickKeys: [],
+  feverGauge: 100, feverActive: false, feverTimer: 0, timeOfDay: 'night', camRoll: 0,
 };
 
 /* ================= 3. THREE.JS 3D LOS SANTOS CUSTOMS GARAGE (60FPS MOBILE-OPTIMIZED) ================= */
@@ -2585,7 +2648,8 @@ bikeRoot.add(bikeRideLights);
 let rideRoadTex = null;
 let rideWaterTex = null;
 let ridePassLampA = null, ridePassLampB = null;
-let bikeRoadShadow = null, bikeHeadBeamMesh = null;
+let bikeRoadShadow = null, bikeHeadBeamMesh = null, feverFlameMesh = null;
+let rideMoonDir = null, rideWarmDir = null, rideHemiLight = null;
 const rideRoadSegs = [];
 const rideWindLines = [];
 const rideHighwayCars = [];
@@ -2612,30 +2676,30 @@ policeSirenLight.position.set(0, 2.0, 0);
 rideWorld.add(policeSirenLight);
 
 function buildOutdoorRideWorld() {
-  // 22 Crisp Night-Air Speed Streaks (local around bike, materialize >34 km/h!)
-  const windGeo = new THREE.BoxGeometry(1.05, 0.007, 0.007);
-  for (let w = 0; w < 22; w++) {
+  // 42 Crisp High-Speed Air Streaks (local around bike — triple punch & gold glow during FEVER!)
+  const windGeo = new THREE.BoxGeometry(1.45, 0.009, 0.009);
+  for (let w = 0; w < 42; w++) {
     const wm = new THREE.MeshBasicMaterial({
-      color: (w % 3 === 0) ? '#fef3c7' : '#bae6fd',
+      color: (w % 2 === 0) ? '#fef3c7' : '#bae6fd',
       transparent: true, opacity: 0.0, depthWrite: false, blending: THREE.AdditiveBlending
     });
     const wl = new THREE.Mesh(windGeo, wm);
     wl.position.set(0, -10, 0);
     rideWorld.add(wl);
-    rideWindLines.push({ mesh: wl, mat: wm, spdMul: 1.2 + Math.random() * 0.7, offZ: (w % 2 === 0 ? 1 : -1) * (1.1 + Math.random() * 2.4), offY: 0.35 + Math.random() * 1.9, phase: Math.random() * 18 });
+    rideWindLines.push({ mesh: wl, mat: wm, spdMul: 1.2 + Math.random() * 0.9, offZ: (w % 2 === 0 ? 1 : -1) * (0.85 + Math.random() * 2.8), offY: 0.30 + Math.random() * 2.1, phase: Math.random() * 20 });
   }
 
-  // 4. Balanced Moody Seoul Night Street Lighting + 2 LIVE PASSING OVERHEAD STREETLAMP POINT LIGHTS!
-  const moonDir = new THREE.DirectionalLight('#93c5fd', 0.62);
-  moonDir.position.set(-4.5, 6.8, -3.5);
-  const cityWarmDir = new THREE.DirectionalLight('#fde68a', 0.48);
-  cityWarmDir.position.set(5.0, 5.4, 4.5);
-  const rideHemi = new THREE.HemisphereLight('#1e3a78', '#060910', 0.34);
+  // 4. Balanced Seoul Street Lighting (dynamically shifts for 낮 / 노을 / 밤!)
+  rideMoonDir = new THREE.DirectionalLight('#93c5fd', 0.62);
+  rideMoonDir.position.set(-4.5, 6.8, -3.5);
+  rideWarmDir = new THREE.DirectionalLight('#fde68a', 0.48);
+  rideWarmDir.position.set(5.0, 5.4, 4.5);
+  rideHemiLight = new THREE.HemisphereLight('#1e3a78', '#060910', 0.34);
   ridePassLampA = new THREE.PointLight('#ffd480', 6.4, 15.0, 1.6);
   ridePassLampA.position.set(4.5, 4.8, 1.1);
   ridePassLampB = new THREE.PointLight('#93c5fd', 5.8, 15.0, 1.6);
   ridePassLampB.position.set(-4.5, 4.8, -1.1);
-  rideWorld.add(moonDir, cityWarmDir, rideHemi, ridePassLampA, ridePassLampB);
+  rideWorld.add(rideMoonDir, rideWarmDir, rideHemiLight, ridePassLampA, ridePassLampB);
   // Build FULL Yangcheon-gu Sinwol-dong · Mokdong Central IPARK We've Open-World Seoul GTA Map!
   seoulGtaWorld = createSeoulGtaWorld(THREE, rideWorld, {
     hanPanoTex, policeSirenLight, ridePassLampA, ridePassLampB, isMobile: IS_MOBILE,
@@ -2705,7 +2769,27 @@ function buildOutdoorRideWorld() {
   bikeRoadShadow.position.set(0, 0.008, 0);
   rideWorld.add(bikeRoadShadow);
 
-  bikeRideLights.add(tailLed, tailGlow, headLed, bikeHeadBeamMesh);
+  // Soft gradient glowing rear boost flame plume (visible only during FEVER hyper-speed!)
+  const fC = document.createElement('canvas'); fC.width = 32; fC.height = 128;
+  const fX = fC.getContext('2d');
+  const fG = fX.createLinearGradient(0, 128, 0, 0);
+  fG.addColorStop(0.0, 'rgba(254, 249, 195, 0.0)');
+  fG.addColorStop(0.11, 'rgba(254, 249, 195, 0.86)');
+  fG.addColorStop(0.34, 'rgba(251, 146, 60, 0.56)');
+  fG.addColorStop(0.72, 'rgba(234, 88, 12, 0.16)');
+  fG.addColorStop(1.0, 'rgba(234, 88, 12, 0.0)');
+  fX.fillStyle = fG; fX.fillRect(0, 0, 32, 128);
+  const fTex = new THREE.CanvasTexture(fC); fTex.colorSpace = THREE.SRGBColorSpace;
+  const fGeo = new THREE.ConeGeometry(0.12, 1.45, 16, 1, true);
+  fGeo.translate(0, 1.45 / 2, 0);
+  fGeo.rotateZ(Math.PI / 2);
+  feverFlameMesh = new THREE.Mesh(fGeo, new THREE.MeshBasicMaterial({
+    map: fTex, transparent: true, opacity: 0.82, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false,
+  }));
+  feverFlameMesh.position.set(-0.68, 0.34, 0);
+  feverFlameMesh.visible = false;
+
+  bikeRideLights.add(tailLed, tailGlow, headLed, bikeHeadBeamMesh, feverFlameMesh);
 }
 buildOutdoorRideWorld();
 
@@ -3246,10 +3330,45 @@ function setGarageVisible(show) {
     skidMarks.length = 0;
     policeSirenLight.intensity = 0;
   } else {
-    scene.background.set('#040916');
-    scene.fog.color.set('#050b18');
-    scene.fog.density = 0.0060;
+    applyTimeOfDay(state.timeOfDay || 'night', true);
   }
+}
+
+function applyTimeOfDay(mode = 'night', silent = false) {
+  state.timeOfDay = mode;
+  const isDay = mode === 'day', isSun = mode === 'sunset';
+  if (seoulGtaWorld && seoulGtaWorld.setTimeOfDay) seoulGtaWorld.setTimeOfDay(mode);
+  if (state.camMode === 'ride') {
+    scene.background.set(isDay ? '#89bbe8' : (isSun ? '#cf7e4e' : '#040916'));
+    scene.fog.color.set(isDay ? '#c9dff2' : (isSun ? '#df9d73' : '#050b18'));
+    scene.fog.density = isDay ? 0.0044 : (isSun ? 0.0052 : 0.0060);
+    scene.environmentIntensity = isDay ? 0.56 : (isSun ? 0.40 : 0.22);
+  }
+  if (rideMoonDir) {
+    rideMoonDir.color.set(isDay ? '#fff8eb' : (isSun ? '#ffb36b' : '#93c5fd'));
+    rideMoonDir.intensity = isDay ? 1.85 : (isSun ? 1.35 : 0.62);
+  }
+  if (rideWarmDir) {
+    rideWarmDir.color.set(isDay ? '#e0f2fe' : (isSun ? '#93c5fd' : '#fde68a'));
+    rideWarmDir.intensity = isDay ? 0.85 : (isSun ? 0.58 : 0.48);
+  }
+  if (rideHemiLight) {
+    rideHemiLight.color.set(isDay ? '#d9ecff' : (isSun ? '#f5b384' : '#1e3a78'));
+    rideHemiLight.groundColor.set(isDay ? '#6d7785' : (isSun ? '#382a2c' : '#060910'));
+    rideHemiLight.intensity = isDay ? 1.05 : (isSun ? 0.68 : 0.34);
+  }
+  if (ridePassLampA) ridePassLampA.intensity = isDay ? 0.0 : (isSun ? 2.4 : 6.4);
+  if (ridePassLampB) ridePassLampB.intensity = isDay ? 0.0 : (isSun ? 2.0 : 5.8);
+  if ($('todBtn')) $('todBtn').textContent = isDay ? '☀️낮' : (isSun ? '🌅노을' : '🌙밤');
+  if (!silent) showToast(isDay ? '☀️ 밝은 서울 낮 주행!' : (isSun ? '🌅 골든아워 노을 주행!' : '🌙 양천구 야경 주행!'), 1200);
+}
+if ($('todBtn')) {
+  $('todBtn').addEventListener('click', e => {
+    e.stopPropagation();
+    const order = ['night', 'day', 'sunset'];
+    const nxt = order[(order.indexOf(state.timeOfDay) + 1) % order.length];
+    applyTimeOfDay(nxt, false);
+  });
 }
 
 function renderWantedUI(isEscaping = false, escapeRemSec = 0) {
@@ -3471,6 +3590,10 @@ function setCamMode(mode) {
     state.rideDistM = 0;
     renderWantedUI();
     state.skidding = false; state.skidMode = 'none'; state.skidHeld = false; state.skidAutoTimer = 0; state.sprinting = false;
+    state.feverActive = false; state.feverTimer = 0; state.feverGauge = 100; state.camRoll = 0;
+    if ($('feverFxOverlay')) $('feverFxOverlay').classList.remove('active');
+    if ($('speedBox')) $('speedBox').classList.remove('fever');
+    if ($('feverBtn')) { $('feverBtn').className = 'fever-btn ready'; $('feverBtn').textContent = '🔥 FEVER 100%'; }
     state.wheelieHeld = false; state.wheelieAmt = 0; state.wheelieRunM = 0; state.skidRunM = 0; state.hopCd = 0;
     state.barspinActive = false; state.barspinProg = 0; state.barspinAirFlag = false;
     state.trickPts = 0; state.trickMult = 1; state.trickTimer = 0; state.trickLabel = ''; state.trickLastKey = ''; state.trickChainCnt = 0; state.trickKeys = [];
@@ -3626,8 +3749,42 @@ function addTrickPoints(key, label, pts, isChainable = true) {
   state.trickPts += pts;
   state.trickLabel = label;
   state.trickTimer = TRICK_COMBO_WINDOW;
+  if (!state.feverActive) state.feverGauge = Math.min(100, state.feverGauge + Math.min(28, pts * 0.45));
   renderTrickPill();
 }
+function triggerFever() {
+  if (state.camMode !== 'ride' || state.feverActive) return;
+  if (state.feverGauge < 100) {
+    showToast(`🔥 게이지 ${Math.round(state.feverGauge)}% — 기술로 충전!`, 1100);
+    return;
+  }
+  initAudio();
+  state.feverActive = true;
+  state.feverTimer = 5.5;
+  state.feverGauge = 0;
+  state.rideSpeed = Math.max(state.rideSpeed, 92);
+  state.camShake = 0.22;
+  SFX.gtaPass();
+  emit3DParticles(new THREE.Vector3(state.bikeX, state.bikeY + 0.45, state.bikeZ), '#fde047', 22, 2.2, 4.2, 0.42, 'spark');
+  showToast('⚡ FEVER 부스트! 장애물 돌파!', 1400);
+}
+function renderFeverUI() {
+  const btn = $('feverBtn'), ov = $('feverFxOverlay'), sb = $('speedBox');
+  if (ov) ov.classList.toggle('active', state.feverActive);
+  if (sb) sb.classList.toggle('fever', state.feverActive);
+  if (!btn) return;
+  if (state.feverActive) {
+    btn.className = 'fever-btn active';
+    btn.textContent = `⚡ FEVER ${state.feverTimer.toFixed(1)}s`;
+  } else if (state.feverGauge >= 100) {
+    btn.className = 'fever-btn ready';
+    btn.textContent = '🔥 FEVER 100%';
+  } else {
+    btn.className = 'fever-btn';
+    btn.textContent = `🔥 FEVER ${Math.round(state.feverGauge)}%`;
+  }
+}
+if ($('feverBtn')) $('feverBtn').addEventListener('pointerdown', e => { e.stopPropagation(); triggerFever(); });
 function renderTrickPill() {
   const pill = $('trickPill');
   if (!pill) return;
@@ -3735,6 +3892,7 @@ window.addEventListener('keydown', e => {
     else if (e.code === 'KeyR') { e.preventDefault(); startWheelie(); }
     else if (e.code === 'KeyJ') { e.preventDefault(); doBunnyHop(); }
     else if (e.code === 'KeyB') { e.preventDefault(); doBarspin(); }
+    else if (e.code === 'KeyF') { e.preventDefault(); triggerFever(); }
   }
 });
 window.addEventListener('keyup', e => {
@@ -5065,7 +5223,7 @@ function animate() {
     const joyDown = Math.min(1, Math.max(0, applyJoyCurve(joyVec.y), keyBrake));
     const steer = Math.max(-1, Math.min(1, applyJoyCurve(joyVec.x) + keySteer));
 
-    const isRideQA = ['#qa-ride', '#qa-ride-360', '#qa-ride-bolide', '#qa-ride-pov', '#qa-ride-action', '#qa-ride-jump', '#qa-gta-ipark', '#qa-gta-cross', '#qa-gta-lake', '#qa-gta-hangang', '#qa-gta-market', '#qa-gta-wheelie'].includes(location.hash);
+    const isRideQA = ['#qa-ride', '#qa-ride-360', '#qa-ride-bolide', '#qa-ride-pov', '#qa-ride-action', '#qa-ride-jump', '#qa-gta-ipark', '#qa-gta-cross', '#qa-gta-lake', '#qa-gta-hangang', '#qa-gta-market', '#qa-gta-wheelie', '#qa-gta-fever', '#qa-gta-sunset'].includes(location.hash);
     const isSkidQA = ['#qa-ride', '#qa-ride-360', '#qa-ride-bolide', '#qa-ride-action', '#qa-gta-cross'].includes(location.hash);
     if (state.skidAutoTimer > 0 && !state.skidHeld && !isSkidQA) {
       state.skidAutoTimer = Math.max(0, state.skidAutoTimer - dt);
@@ -5081,6 +5239,17 @@ function animate() {
         if ($('barspinBtn')) $('barspinBtn').classList.remove('active');
       }
     }
+    if (state.feverActive) {
+      state.feverTimer = Math.max(0, state.feverTimer - dt);
+      if (state.feverTimer <= 0 && location.hash !== '#qa-gta-fever') {
+        state.feverActive = false;
+        showToast('💨 FEVER 종료', 900);
+      }
+    } else if (state.rideSpeed > 22) {
+      state.feverGauge = Math.min(100, state.feverGauge + dt * 4.8);
+    }
+    renderFeverUI();
+
     const isRideWheelieQA = location.hash === '#qa-gta-wheelie';
     const isAirborne = state.bikeY > (state.groundY + 0.08) || state.bikeVy > 0.2;
     const skidActive = !isAirborne && (state.skidHeld || state.skidAutoTimer > 0 || isSkidQA) && state.rideSpeed > 4.5;
@@ -5130,37 +5299,38 @@ function animate() {
           }
         }
         state.bikeYawSlip = damp(state.bikeYawSlip, targetSlip, 12.0, dt);
-        bikeRoot.rotation.x = damp(bikeRoot.rotation.x, -state.bikeYawSlip * 0.36 + Math.sin(t * 42) * 0.006, 13.0, dt);
+        bikeRoot.rotation.x = damp(bikeRoot.rotation.x, -state.bikeYawSlip * 0.52 + Math.sin(t * 42) * 0.008, 13.0, dt);
         bikeRoot.rotation.z = damp(bikeRoot.rotation.z, -0.028 + state.slopePitch, 11.0, dt);
         targetSteerWheel = -state.bikeYawSlip * 0.62;
       } else {
         state.prevRearWorld = null;
-        const isSprintNow = state.sprinting || keyAccel > 0;
-        const maxSpd = isSprintNow ? 66 : 56;
-        // True smooth 0 -> 66 km/h continuous acceleration & natural coasting to 0! (NO forced 22 km/h cruise!)
-        if (joyDown > 0.05) {
-          state.rideSpeed = Math.max(0, state.rideSpeed - (26 + joyDown * 34) * dt);
+        const isSprintNow = state.sprinting || keyAccel > 0 || state.feverActive;
+        const maxSpd = state.feverActive ? 142 : (isSprintNow ? 82 : 62);
+        // True smooth 0 -> 142 km/h continuous acceleration & natural coasting to 0!
+        if (joyDown > 0.05 && !state.feverActive) {
+          state.rideSpeed = Math.max(0, state.rideSpeed - (28 + joyDown * 36) * dt);
         } else if (!isAirborne) {
-          if (joyUp > 0.02) {
+          if (state.feverActive) {
+            state.rideSpeed = damp(state.rideSpeed, maxSpd, 3.8, dt);
+          } else if (joyUp > 0.02) {
             const targetSpd = joyUp * maxSpd;
-            const accelLambda = isSprintNow ? 2.4 : 1.75;
+            const accelLambda = isSprintNow ? 2.5 : 1.85;
             state.rideSpeed = damp(state.rideSpeed, targetSpd, accelLambda, dt);
           } else {
-            // Natural rolling resistance coasting smoothly down to 0
             state.rideSpeed = Math.max(0, state.rideSpeed - (2.4 + state.rideSpeed * 0.14) * dt);
           }
         }
 
-        // True 360° Free Open-World Steering (crisp at low speed, stable at high speed!)
+        // Crisp 360° steering + aggressive 35-42° corner banking!
         const moveFactor = Math.min(1.0, state.rideSpeed / 8.5);
-        const turnRate = (2.15 - 0.72 * spdNorm) * moveFactor;
+        const turnRate = (state.feverActive ? 1.55 : (2.15 - 0.58 * Math.min(1, spdNorm))) * moveFactor;
         if (!isAirborne) state.bikeHeading -= steer * turnRate * dt;
         state.bikeYawSlip = damp(state.bikeYawSlip, 0, 10.5, dt);
 
         const crankPhase = crankObj ? crankObj.rotation.z : t * 8.0;
-        const danceAmp = (!isAirborne && isSprintNow && state.rideSpeed > 6) ? (0.072 * Math.min(1, joyUp)) : (0.012 * spdNorm);
+        const danceAmp = (!isAirborne && isSprintNow && state.rideSpeed > 6) ? (0.072 * Math.min(1, Math.max(joyUp, state.feverActive ? 1 : 0))) : (0.012 * spdNorm);
         const danceRock = Math.sin(crankPhase) * danceAmp;
-        const turnLean = steer * (0.14 + spdNorm * 0.22) * moveFactor;
+        const turnLean = steer * (state.feverActive ? 0.68 : (0.22 + spdNorm * 0.40)) * moveFactor;
         state.rideLean = damp(state.rideLean, turnLean + danceRock, 10.5, dt);
         bikeRoot.rotation.x = state.rideLean;
         const isRideQAWheeliePitch = state.wheelieAmt > 0.01 ? (0.46 * state.wheelieAmt + Math.sin(t * 9) * 0.025 * state.wheelieAmt) : 0;
@@ -5241,6 +5411,7 @@ function animate() {
       get escapeTimer() { return state.escapeTimer; }, set escapeTimer(v) { state.escapeTimer = v; },
       heading: state.bikeHeading,
       skidding: skidActive,
+      fever: state.feverActive,
     };
 
     if (seoulGtaWorld) {
@@ -5272,6 +5443,19 @@ function animate() {
           renderWantedUI(false, 0);
           save.cash += reward; persist(); renderHud();
           showToast(`✨ 경찰 따돌림 성공! +₩${reward}`);
+        },
+        onSmashObstacle(ox, oy, oz, kind) {
+          state.camShake = 0.22;
+          SFX.crash();
+          emit3DParticles(new THREE.Vector3(ox, oy, oz), '#f97316', 18, 3.0, 5.2, 0.55, 'spark');
+          emit3DParticles(new THREE.Vector3(ox, oy, oz), '#fde047', 12, 2.4, 4.4, 0.45, 'spark');
+          save.cash += 50; persist(); renderHud();
+          addTrickPoints('smash', kind === 'barricade' ? '💥 차단막 돌파!' : '💥 콘 파괴!', kind === 'barricade' ? 140 : 90, true);
+        },
+        onBumpCone(ox, oy, oz) {
+          state.camShake = 0.10;
+          SFX.snap();
+          emit3DParticles(new THREE.Vector3(ox, oy, oz), '#fb923c', 6, 1.2, 2.2, 0.3, 'spark');
         },
         onSoftBounce(nx, nz, power = 1.0) {
           state.bounceVx = nx * power * 5.2;
@@ -5325,20 +5509,32 @@ function animate() {
       bikeRoadShadow.material.opacity = Math.max(0.22, 1.0 - altAbove * 0.45);
     }
 
-    const windAlpha = Math.max(0, Math.min(0.42, (state.rideSpeed - 34) / 68));
+    const windAlpha = state.feverActive ? 0.78 : Math.max(0, Math.min(0.46, (state.rideSpeed - 30) / 56));
     const cH = Math.cos(state.bikeHeading), sH = Math.sin(state.bikeHeading);
     for (let w = 0; w < rideWindLines.length; w++) {
       const wl = rideWindLines[w];
       wl.mat.opacity = windAlpha;
+      if (state.feverActive) { wl.mat.color.set(w % 2 === 0 ? '#fde047' : '#fb923c'); wl.mesh.scale.x = 2.6; }
+      else { wl.mat.color.set(w % 2 === 0 ? '#fef3c7' : '#bae6fd'); wl.mesh.scale.x = 1.0; }
       if (windAlpha > 0.01) {
-        wl.phase -= Math.max(12, metersPerSec * wl.spdMul * 1.45) * dt;
-        if (wl.phase < -4) wl.phase = 16 + Math.random() * 10;
+        wl.phase -= Math.max(14, metersPerSec * wl.spdMul * (state.feverActive ? 2.1 : 1.45)) * dt;
+        if (wl.phase < -4) wl.phase = 16 + Math.random() * 12;
         wl.mesh.position.set(
           state.bikeX + wl.phase * cH + wl.offZ * sH,
           state.bikeY + wl.offY,
           state.bikeZ - wl.phase * sH + wl.offZ * cH
         );
         wl.mesh.rotation.y = state.bikeHeading;
+      }
+    }
+    if (feverFlameMesh) {
+      feverFlameMesh.visible = state.feverActive;
+      if (state.feverActive) {
+        const fl = 0.85 + Math.sin(t * 48) * 0.28;
+        feverFlameMesh.scale.set(fl, 0.9 + Math.cos(t * 36) * 0.16, 0.9 + Math.sin(t * 40) * 0.16);
+        if (Math.random() < 0.72) {
+          emit3DParticles(new THREE.Vector3(state.bikeX - 0.85 * cH, state.bikeY + 0.34, state.bikeZ + 0.85 * sH), '#fb923c', 1, 0.6, 0.8, 0.24, 'spark');
+        }
       }
     }
 
@@ -5391,7 +5587,7 @@ function animate() {
 
     const rpm = skidActive ? 0 : Math.round((metersPerSec / 2.136) * (17 / 49) * 60);
     $('speedNum').textContent = Math.round(state.rideSpeed);
-    $('speedBarFill').style.width = Math.max(4, Math.min(100, Math.round((state.rideSpeed / 68) * 100))) + '%';
+    $('speedBarFill').style.width = Math.max(4, Math.min(100, Math.round((state.rideSpeed / (state.feverActive ? 142 : 82)) * 100))) + '%';
     const barspinAmtNow = state.barspinActive ? Math.sin(state.barspinProg * Math.PI) : 0;
     $('speedMeta').textContent = isAirborne ? '🚀 AIRBORNE 점프!'
       : (state.barspinActive ? '🌀 360° 바스핀!'
@@ -5437,12 +5633,15 @@ function animate() {
         });
       }
     }
-    // LOCKED CONSTANT FOV: ZERO auto zoom-in/zoom-out during skidding, braking, or acceleration!
-    const targetFov = isPovNow ? 64 : 46;
-    if (Math.abs(camera.fov - targetFov) > 0.08) {
-      camera.fov = targetFov;
+    // Strictly locked FOV during normal ride & skidding; thrilling +13° rush punch ONLY during active FEVER boost!
+    const baseFov = isPovNow ? 64 : 46;
+    const targetFov = state.feverActive ? (baseFov + 13) : baseFov;
+    const nextFov = THREE.MathUtils.lerp(camera.fov, targetFov, 1 - Math.exp(-7.5 * dt));
+    if (Math.abs(nextFov - camera.fov) > 0.05) {
+      camera.fov = nextFov;
       camera.updateProjectionMatrix();
     }
+    state.camRoll = damp(state.camRoll || 0, Math.max(-0.075, Math.min(0.075, bikeRoot.rotation.x * 0.14)), 8.0, dt);
     if (state.camShake > 0) state.camShake = Math.max(0, state.camShake - dt * 1.15);
     const shkX = state.camShake > 0 ? (Math.random() - 0.5) * state.camShake * 0.22 : 0;
     const shkY = state.camShake > 0 ? (Math.random() - 0.5) * state.camShake * 0.20 : 0;
@@ -5493,6 +5692,9 @@ function animate() {
           desTgt.y + ro.y + (state.camShake > 0.01 ? shkY * 0.35 : 0),
           desTgt.z + offZ
         );
+        // Subtle dynamic horizon banking roll during aggressive cornering (zero zoom change!)
+        const upAxis = new THREE.Vector3(Math.sin(state.camRoll) * sT, Math.cos(state.camRoll), Math.sin(state.camRoll) * cT).normalize();
+        camera.up.copy(upAxis);
         camera.lookAt(desTgt);
       }
     } else {
@@ -5984,6 +6186,31 @@ function applyQAHook() {
       seoulGtaWorld.setQaShowcaseScene('intersection');
       seoulGtaWorld.drawMinimap($('gtaMinimap'), state.bikeX, state.bikeZ, state.bikeHeading, 1);
     }
+    applyRidePreset(0, true);
+  } else if (location.hash === '#qa-gta-fever') {
+    openShowcaseBike(BIKE_BY_ID.bolide_hr, true);
+    setCamMode('ride');
+    applyTimeOfDay('day', true);
+    state.bikeX = 8; state.bikeZ = 2.7; state.bikeHeading = 0; state.rideSpeed = 138;
+    state.feverActive = true; state.feverTimer = 4.2; state.feverGauge = 0;
+    state.rideLean = 0.56; bikeRoot.rotation.x = 0.56;
+    state.trickPts = 420; state.trickMult = 3; state.trickTimer = 2.9; state.trickLabel = '💥 차단막 돌파! +₩50';
+    renderTrickPill(); renderFeverUI();
+    bikeRoot.position.set(state.bikeX, 0, state.bikeZ);
+    bikeRoot.rotation.y = 0;
+    if (seoulGtaWorld) seoulGtaWorld.drawMinimap($('gtaMinimap'), state.bikeX, state.bikeZ, state.bikeHeading, 0);
+    applyRidePreset(0, true);
+  } else if (location.hash === '#qa-gta-sunset') {
+    openShowcaseBike(BIKE_BY_ID.look_l96, true);
+    setCamMode('ride');
+    applyTimeOfDay('sunset', true);
+    warpToSeoulSpot('hangang', true);
+    state.bikeZ = -18;
+    const h0 = seoulGtaWorld ? seoulGtaWorld.getGroundHeight(152.8, -18) : 0;
+    state.bikeY = h0; state.groundY = h0; state.rideSpeed = 68;
+    bikeRoot.position.set(state.bikeX, state.bikeY, state.bikeZ);
+    bikeRoot.rotation.set(0, state.bikeHeading, 0);
+    if (seoulGtaWorld) seoulGtaWorld.drawMinimap($('gtaMinimap'), state.bikeX, state.bikeZ, state.bikeHeading, 0);
     applyRidePreset(0, true);
   } else if (location.hash === '#qa-gta-wheelie') {
     openShowcaseBike(BIKE_BY_ID.bt_edge, true);
