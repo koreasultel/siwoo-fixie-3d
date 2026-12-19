@@ -460,6 +460,7 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
       }
     `,
     fragmentShader: `
+      precision highp float;
       uniform float uTime, uSunSize, uHaloPower, uHaloGain, uCloudAlpha, uStarsAlpha;
       uniform vec3 uTopColor, uMidColor, uHorizonColor, uSunDir, uSunColor, uCloudLit, uCloudShade;
       varying vec3 vWorldDir;
@@ -494,9 +495,9 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
         vec3 col = mix(uHorizonColor, uMidColor, smoothstep(0.0, 0.30, up));
         col = mix(col, uTopColor, smoothstep(0.24, 0.88, up));
 
-        // Mie scattering glow + crisp glowing sun / moon disc (controlled so blue sky never blooms white!)
-        float sDot = max(dot(dir, normalize(uSunDir)), 0.0);
-        col += uSunColor * pow(sDot, uHaloPower) * uHaloGain;
+        // Mie scattering glow + crisp glowing sun / moon disc (safe pow() base >= 0.0001 prevents Exynos/Adreno NaN!)
+        float sDot = max(dot(dir, normalize(uSunDir)), 0.0001);
+        col += uSunColor * pow(sDot, max(uHaloPower, 1.0)) * uHaloGain;
         col += uSunColor * pow(sDot, 160.0) * (uHaloGain * 1.45);
         float disc = smoothstep(uSunSize - 0.0005, uSunSize + 0.0002, sDot);
         col += uSunColor * disc * 1.55;
@@ -525,7 +526,7 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
           col = mix(col, cCol, density * uCloudAlpha * horizonFade);
         }
 
-        gl_FragColor = vec4(col, 1.0);
+        gl_FragColor = vec4(clamp(col, 0.0, 4.0), 1.0);
       }
     `,
   });

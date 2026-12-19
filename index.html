@@ -198,8 +198,8 @@
     width: 100%;
     display: flex;
     gap: 4px;
-    flex-wrap: nowrap;
-    justify-content: space-between;
+    flex-wrap: wrap;
+    justify-content: flex-end;
   }
   body.ride-open .top-btns {
     order: 0;
@@ -842,6 +842,7 @@
     box-shadow: 0 0 20px rgba(249, 115, 22, 0.55) !important;
   }
   .speed-box.fever .speed-num { color: #fde047 !important; text-shadow: 0 0 14px rgba(249, 115, 22, 0.85); }
+  #todBtn { display: none; }
   body.ride-open #todBtn { display: inline-flex; }
   .skid-btn {
     border: 1px solid rgba(252, 165, 165, 0.45);
@@ -2172,13 +2173,13 @@ let state = {
 /* ================= 3. THREE.JS 3D LOS SANTOS CUSTOMS GARAGE (60FPS MOBILE-OPTIMIZED) ================= */
 const IS_MOBILE = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || window.innerWidth < 768;
 const canvas = $('glCanvas');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: !IS_MOBILE || window.devicePixelRatio < 2, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, IS_MOBILE ? 1.25 : 1.75));
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', precision: 'highp' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2.0));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.08;
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = IS_MOBILE ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color('#07090d');
@@ -2198,7 +2199,7 @@ new RGBELoader().load('assets/textures/auto_service_1k.hdr', hdrTex => {
 });
 
 // ===== CINEMA POST-PROCESSING (Mobile-Safe Half-Res Selective Bloom + Post-Output sRGB Film Look + 1-Tap 60FPS Toggle!) =====
-const TEX_ANISO = IS_MOBILE ? 4 : 8;
+const TEX_ANISO = 8;
 const GFX_KEY = 'siwoo_fixie_gfx_v1';
 let useCinemaPost = true;
 try {
@@ -2206,19 +2207,19 @@ try {
   if (savedGfx === 'turbo') useCinemaPost = false;
 } catch (e) {}
 
-const composerPR = Math.min(window.devicePixelRatio || 1, IS_MOBILE ? 1.0 : 1.75);
+const composerPR = Math.min(window.devicePixelRatio || 1, 2.0);
 const composer = new EffectComposer(renderer);
 composer.setPixelRatio(composerPR);
 composer.setSize(window.innerWidth, window.innerHeight);
 composer.addPass(new RenderPass(scene, camera));
 
-// Selective Half-Res Bloom: threshold 0.96 -> ONLY emissive neon, police lightbars, streetlamps & road studs glow (zero white-paint blur!)
-const bloomScale = IS_MOBILE ? 0.5 : 0.75;
+// Full-Spec Selective Bloom (identical across PC & Galaxy S24!)
+const bloomScale = 0.75;
 const bloomPass = new UnrealBloomPass(
   new THREE.Vector2(Math.max(1, Math.floor(window.innerWidth * bloomScale)), Math.max(1, Math.floor(window.innerHeight * bloomScale))),
-  IS_MOBILE ? 0.24 : 0.34, // tasteful cinema strength
-  0.48,                    // tight crisp glow radius
-  0.96                     // strict emissive-only threshold
+  0.34, // identical cinema strength
+  0.48, // tight crisp glow radius
+  0.96  // strict emissive-only threshold
 );
 composer.addPass(bloomPass);
 
@@ -2231,15 +2232,17 @@ const FilmLookShader = {
     tDiffuse:  { value: null },
     uTime:     { value: 0 },
     uVignette: { value: 0.24 },
-    uGrain:    { value: IS_MOBILE ? 0.012 : 0.018 },
+    uGrain:    { value: 0.018 },
   },
   vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
   fragmentShader: `
+    precision highp float;
     uniform sampler2D tDiffuse; uniform float uTime; uniform float uVignette; uniform float uGrain;
     varying vec2 vUv;
     float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
     void main(){
       vec4 c = texture2D(tDiffuse, vUv);
+      c.rgb = clamp(c.rgb, 0.0, 1.0);
       float lum = clamp(dot(c.rgb, vec3(0.299, 0.587, 0.114)), 0.0, 1.0);
       // Preserve deep pure night blacks while applying subtle cool-teal mid-shadows & warm film highlights!
       float midShadow = smoothstep(0.02, 0.24, lum) * (1.0 - smoothstep(0.28, 0.65, lum));
@@ -2259,11 +2262,8 @@ const FilmLookShader = {
 const filmPass = new ShaderPass(FilmLookShader);
 composer.addPass(filmPass);
 
-let smaaPass = null;
-if (!IS_MOBILE) {
-  smaaPass = new SMAAPass(Math.floor(window.innerWidth * composerPR), Math.floor(window.innerHeight * composerPR));
-  composer.addPass(smaaPass);
-}
+let smaaPass = new SMAAPass(Math.max(1, Math.floor(window.innerWidth * composerPR)), Math.max(1, Math.floor(window.innerHeight * composerPR)));
+composer.addPass(smaaPass);
 
 function applyGfxModeUI() {
   const btn = $('gfxBtn');
@@ -2274,7 +2274,7 @@ function applyGfxModeUI() {
   // Avoid double vignette when FilmLookShader vignette is active!
   const vig = $('vignette');
   if (vig) vig.style.display = useCinemaPost ? 'none' : 'block';
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, useCinemaPost ? (IS_MOBILE ? 1.15 : 1.75) : (IS_MOBILE ? 1.25 : 1.75)));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2.0));
 }
 applyGfxModeUI();
 $('gfxBtn').onclick = () => {
@@ -2370,7 +2370,7 @@ const keySpot = new THREE.SpotLight('#fff0dc', 11.0, 11, Math.PI / 3.6, 0.72, 1.
 keySpot.position.set(1.15, 3.65, 1.75);
 keySpot.target.position.set(0, 0.45, 0);
 keySpot.castShadow = true;
-keySpot.shadow.mapSize.set(IS_MOBILE ? 512 : 1024, IS_MOBILE ? 512 : 1024);
+keySpot.shadow.mapSize.set(1024, 1024);
 keySpot.shadow.bias = -0.0005;
 scene.add(keySpot);
 scene.add(keySpot.target);
@@ -2697,7 +2697,7 @@ function buildOutdoorRideWorld() {
   rideMoonDir = new THREE.DirectionalLight('#93c5fd', 0.62);
   rideMoonDir.position.set(28, 30, -25);
   rideMoonDir.castShadow = false;
-  rideMoonDir.shadow.mapSize.set(IS_MOBILE ? 1024 : 2048, IS_MOBILE ? 1024 : 2048);
+  rideMoonDir.shadow.mapSize.set(2048, 2048);
   rideMoonDir.shadow.camera.near = 1;
   rideMoonDir.shadow.camera.far = 115;
   rideMoonDir.shadow.camera.left = -36;
@@ -2716,7 +2716,7 @@ function buildOutdoorRideWorld() {
   rideWorld.add(rideMoonDir, rideMoonDir.target, rideWarmDir, rideHemiLight, ridePassLampA, ridePassLampB);
 
   // Single-draw-call floating sunlit atmosphere dust motes wrapping smoothly around player
-  const dustCount = IS_MOBILE ? 70 : 120;
+  const dustCount = 120;
   const dustPos = new Float32Array(dustCount * 3);
   for (let i = 0; i < dustCount; i++) {
     const sx = (Math.random() - 0.5) * 32;
@@ -2736,7 +2736,7 @@ function buildOutdoorRideWorld() {
   dX.fillStyle = dG; dX.fillRect(0, 0, 32, 32);
   const dTex = new THREE.CanvasTexture(dC); dTex.colorSpace = THREE.SRGBColorSpace;
   rideDustMat = new THREE.PointsMaterial({
-    map: dTex, color: '#93c5fd', size: IS_MOBILE ? 0.16 : 0.14,
+    map: dTex, color: '#93c5fd', size: 0.14,
     transparent: true, opacity: 0.22, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true,
   });
   rideDustPts = new THREE.Points(dGeo, rideDustMat);
@@ -2744,7 +2744,7 @@ function buildOutdoorRideWorld() {
   rideWorld.add(rideDustPts);
   // Build FULL Yangcheon-gu Sinwol-dong · Mokdong Central IPARK We've Open-World Seoul GTA Map!
   seoulGtaWorld = createSeoulGtaWorld(THREE, rideWorld, {
-    hanPanoTex, policeSirenLight, ridePassLampA, ridePassLampB, isMobile: IS_MOBILE,
+    hanPanoTex, policeSirenLight, ridePassLampA, ridePassLampB, isMobile: false,
   });
 
   // 5. Sleek Compact Aero Red LED Taillight + Real SpotLight Headlight Beam + Grounded Tire Contact Shadow!
@@ -2872,8 +2872,8 @@ function emit3DParticles(pos, colorHex, count = 16, spread = 1.6, grav = 4.2, li
   const isSmoke = kind === 'smoke';
   const isMist = kind === 'mist' || kind === 'air' || kind === 'paint' || isSmoke;
   const mat = isSmoke ? null : getCachedFxMat(colorHex, kind, isMist);
-  const maxActive = IS_MOBILE ? 36 : 64;
-  const actualCount = IS_MOBILE ? Math.max(1, Math.round(count * 0.65)) : count;
+  const maxActive = 64;
+  const actualCount = count;
   for (let i = 0; i < actualCount; i++) {
     if (fxParticles.length >= maxActive) {
       const old = fxParticles.shift();
