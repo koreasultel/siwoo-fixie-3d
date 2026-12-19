@@ -309,11 +309,14 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
 
   // ---- Shared InstancedMesh Batching Queues ----
   const tmpDummy = new THREE.Object3D();
-  function buildInstanced(geo, mat, matrices) {
+  const carShadowMeshes = [];
+  function buildInstanced(geo, mat, matrices, castShadow = false, receiveShadow = false) {
     if (!matrices.length) return null;
     const im = new THREE.InstancedMesh(geo, mat, matrices.length);
     for (let i = 0; i < matrices.length; i++) im.setMatrixAt(i, matrices[i]);
     im.instanceMatrix.needsUpdate = true;
+    im.castShadow = castShadow;
+    im.receiveShadow = receiveShadow;
     rideWorld.add(im);
     return im;
   }
@@ -424,16 +427,115 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
     pushMat(wireMats, mx, y - 0.35, mz, 0, yaw, 0, len, 0.035, 0.035);
   }
 
-  // ---- 2. HUGE DEEP SEOUL NIGHT SKY DOME & DISTANT HORIZON ----
-  const skyDome = new THREE.Mesh(
-    new THREE.SphereGeometry(380, 24, 16),
-    new THREE.MeshBasicMaterial({ color: '#050a15', side: THREE.BackSide, fog: false })
-  );
+  // ---- 2. PROCEDURAL ATMOSPHERIC SKY DOME (SUN/MOON DISC, DRIFTING CLOUDS, STARS) ----
+  const SUN_DIRS = {
+    day:    new THREE.Vector3( 0.72, 0.36, -0.59).normalize(),
+    sunset: new THREE.Vector3( 0.22, 0.11, -0.97).normalize(),
+    night:  new THREE.Vector3( 0.58, 0.62, -0.52).normalize(),
+  };
+  const skyMat = new THREE.ShaderMaterial({
+    side: THREE.BackSide,
+    fog: false,
+    depthWrite: false,
+    uniforms: {
+      uTime:         { value: 0 },
+      uTopColor:     { value: new THREE.Color('#020714') },
+      uMidColor:     { value: new THREE.Color('#0b1b38') },
+      uHorizonColor: { value: new THREE.Color('#1f2f4d') },
+      uSunDir:       { value: SUN_DIRS.night.clone() },
+      uSunColor:     { value: new THREE.Color('#dbeafe') },
+      uSunSize:      { value: 0.9991 },
+      uHaloPower:    { value: 18.0 },
+      uHaloGain:     { value: 0.28 },
+      uCloudLit:     { value: new THREE.Color('#2d4368') },
+      uCloudShade:   { value: new THREE.Color('#081022') },
+      uCloudAlpha:   { value: 0.26 },
+      uStarsAlpha:   { value: 0.85 },
+    },
+    vertexShader: `
+      varying vec3 vWorldDir;
+      void main() {
+        vWorldDir = position;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform float uTime, uSunSize, uHaloPower, uHaloGain, uCloudAlpha, uStarsAlpha;
+      uniform vec3 uTopColor, uMidColor, uHorizonColor, uSunDir, uSunColor, uCloudLit, uCloudShade;
+      varying vec3 vWorldDir;
+
+      float h21(vec2 p) {
+        p = fract(p * vec2(123.34, 456.21));
+        p += dot(p, p + 45.32);
+        return fract(p.x * p.y);
+      }
+      float vnoise(vec2 p) {
+        vec2 i = floor(p), f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        float a = h21(i), b = h21(i + vec2(1.0, 0.0));
+        float c = h21(i + vec2(0.0, 1.0)), d = h21(i + vec2(1.0, 1.0));
+        return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+      }
+      float fbm(vec2 p) {
+        float v = 0.0, a = 0.52;
+        mat2 rot = mat2(0.80, -0.60, 0.60, 0.80);
+        for (int i = 0; i < 4; i++) {
+          v += a * vnoise(p);
+          p = rot * p * 2.04;
+          a *= 0.48;
+        }
+        return v;
+      }
+
+      void main() {
+        vec3 dir = normalize(vWorldDir);
+        float up = clamp(dir.y, 0.0, 1.0);
+        // Smooth 3-band atmospheric sky gradient matching horizon fog seamlessly
+        vec3 col = mix(uHorizonColor, uMidColor, smoothstep(0.0, 0.30, up));
+        col = mix(col, uTopColor, smoothstep(0.24, 0.88, up));
+
+        // Mie scattering glow + crisp glowing sun / moon disc (controlled so blue sky never blooms white!)
+        float sDot = max(dot(dir, normalize(uSunDir)), 0.0);
+        col += uSunColor * pow(sDot, uHaloPower) * uHaloGain;
+        col += uSunColor * pow(sDot, 160.0) * (uHaloGain * 1.45);
+        float disc = smoothstep(uSunSize - 0.0005, uSunSize + 0.0002, sDot);
+        col += uSunColor * disc * 1.55;
+
+        // Faint twinkling night stars
+        if (uStarsAlpha > 0.01 && dir.y > 0.06) {
+          vec2 sp = floor((dir.xz / (dir.y + 0.25)) * 180.0);
+          float sr = h21(sp);
+          if (sr > 0.992) {
+            float tw = 0.55 + 0.45 * sin(uTime * (2.0 + sr * 4.0) + sr * 60.0);
+            col += vec3(0.82, 0.90, 1.0) * tw * uStarsAlpha * smoothstep(0.06, 0.28, dir.y);
+          }
+        }
+
+        // Layered drifting sunlit clouds (upper hemisphere only for fast mobile FPS)
+        if (uCloudAlpha > 0.01 && dir.y > 0.018) {
+          vec2 uv = (dir.xz / (dir.y + 0.16)) * 1.15;
+          vec2 drift = vec2(uTime * 0.012, uTime * 0.004);
+          float n1 = fbm(uv + drift);
+          float n2 = fbm(uv * 2.1 - drift * 1.35 + vec2(4.2, -1.7));
+          float density = smoothstep(0.47, 0.78, n1 * 0.72 + n2 * 0.34);
+          float lit = clamp(0.28 + 0.72 * pow(sDot, 3.0) + (n1 - n2) * 0.38, 0.0, 1.0);
+          vec3 cCol = mix(uCloudShade, uCloudLit, lit);
+          cCol += uSunColor * pow(sDot, 6.0) * 0.22;
+          float horizonFade = smoothstep(0.018, 0.17, dir.y);
+          col = mix(col, cCol, density * uCloudAlpha * horizonFade);
+        }
+
+        gl_FragColor = vec4(col, 1.0);
+      }
+    `,
+  });
+  const skyDome = new THREE.Mesh(new THREE.SphereGeometry(380, 32, 20), skyMat);
+  skyDome.renderOrder = -10;
   rideWorld.add(skyDome);
 
   const panoCyl = new THREE.Mesh(
     new THREE.CylinderGeometry(315, 315, 118, 48, 1, true),
-    new THREE.MeshBasicMaterial({ map: hanPanoTex, color: '#8da2be', side: THREE.BackSide, fog: false })
+    new THREE.MeshBasicMaterial({ map: hanPanoTex, color: '#8da2be', side: THREE.BackSide, fog: false, transparent: true, opacity: 0.85 })
   );
   panoCyl.rotation.y = -Math.PI * 0.42;
   panoCyl.position.set(0, 20, 0);
@@ -446,6 +548,7 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
   );
   groundBase.rotation.x = -Math.PI / 2;
   groundBase.position.y = -0.04;
+  groundBase.receiveShadow = true;
   rideWorld.add(groundBase);
 
   const roadMatEW = new THREE.MeshStandardMaterial({
@@ -473,6 +576,7 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
     const road = new THREE.Mesh(new THREE.PlaneGeometry(ROAD_TOTAL_LEN, ROAD_HALF_W * 2), roadMatEW);
     road.rotation.x = -Math.PI / 2;
     road.position.set(0, 0.002, cz);
+    road.receiveShadow = true;
     rideWorld.add(road);
 
     SEG_MIDS.forEach(midX => {
@@ -490,6 +594,7 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
     const road = new THREE.Mesh(new THREE.PlaneGeometry(ROAD_HALF_W * 2, ROAD_TOTAL_LEN), roadMatNS);
     road.rotation.x = -Math.PI / 2;
     road.position.set(cx, 0.004, 0);
+    road.receiveShadow = true;
     rideWorld.add(road);
 
     SEG_MIDS.forEach(midZ => {
@@ -507,6 +612,7 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
   const schoolZonePatch = new THREE.Mesh(new THREE.PlaneGeometry(10.6, 34), matSchoolRed);
   schoolZonePatch.rotation.x = -Math.PI / 2;
   schoolZonePatch.position.set(-72, 0.011, -36);
+  schoolZonePatch.receiveShadow = true;
   rideWorld.add(schoolZonePatch);
   const schoolMark = new THREE.Mesh(
     new THREE.PlaneGeometry(7.2, 6.2),
@@ -574,9 +680,11 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
       p.rotation.y = cfg.rotY;
       const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.13, 5.8, 8), matPole);
       pole.position.y = 2.9;
+      pole.castShadow = !isMobile;
       const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.085, 6.0, 8), matPole);
       arm.rotation.x = Math.PI / 2;
       arm.position.set(0, 5.4, 3.0);
+      arm.castShadow = !isMobile;
       const housing = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.42, 1.36), boxMat);
       housing.position.set(0, 5.4, 4.0);
       const rM = new THREE.MeshBasicMaterial({ color: '#ef4444', toneMapped: false });
@@ -615,8 +723,10 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
   function addSidewalkPad(cx, cz, w, d) {
     const sw = new THREE.Mesh(new THREE.BoxGeometry(w, 0.16, d), matSidewalk);
     sw.position.set(cx, 0.08, cz);
+    sw.receiveShadow = true;
     const curbRim = new THREE.Mesh(new THREE.BoxGeometry(w + 0.24, 0.14, d + 0.24), matCurb);
     curbRim.position.set(cx, 0.07, cz);
+    curbRim.receiveShadow = true;
     rideWorld.add(curbRim, sw);
     buildingBlocks.push({ cx, cz, w, d });
   }
@@ -625,9 +735,9 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
   [[-36, -36], [36, -36], [-36, 36], [36, 36]].forEach(([bx, bz]) => {
     [-16.9, 16.9].forEach(ox => [-16.9, 16.9].forEach(oz => addSidewalkPad(bx + ox, bz + oz, 27.2, 27.2)));
     const ewAlley = new THREE.Mesh(new THREE.PlaneGeometry(61.2, 6.8), alleyMat);
-    ewAlley.rotation.x = -Math.PI / 2; ewAlley.position.set(bx, 0.008, bz);
+    ewAlley.rotation.x = -Math.PI / 2; ewAlley.position.set(bx, 0.008, bz); ewAlley.receiveShadow = true;
     const nsAlley = new THREE.Mesh(new THREE.PlaneGeometry(6.8, 61.2), alleyMat);
-    nsAlley.rotation.x = -Math.PI / 2; nsAlley.position.set(bx, 0.009, bz);
+    nsAlley.rotation.x = -Math.PI / 2; nsAlley.position.set(bx, 0.009, bz); nsAlley.receiveShadow = true;
     rideWorld.add(ewAlley, nsAlley);
     alleyRects.push({ cx: bx, cz: bz, w: 61.2, d: 6.8 }, { cx: bx, cz: bz, w: 6.8, d: 61.2 });
 
@@ -670,6 +780,8 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
       storeMat, storeMat, matRoofDark, matRoofDark, storeMat, storeMat
     ]);
     groundMesh.position.y = storeH * 0.5;
+    groundMesh.castShadow = true;
+    groundMesh.receiveShadow = true;
     g.add(groundMesh);
 
     if (upperH > 0.5) {
@@ -677,6 +789,8 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
         upperMat, upperMat, matRoofDark, matRoofDark, upperMat, upperMat
       ]);
       upperMesh.position.y = storeH + upperH * 0.5;
+      upperMesh.castShadow = true;
+      upperMesh.receiveShadow = true;
       const parapet = new THREE.Mesh(new THREE.BoxGeometry(w + 0.24, 0.48, d + 0.24), matRoofDark);
       parapet.position.y = storeH + upperH + 0.24;
       g.add(upperMesh, parapet);
@@ -740,8 +854,11 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
     g.position.set(tx, 0.16, tz);
     const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), [matIparkSide, matIparkSide, matRoofDark, matRoofDark, matIparkTower, matIparkTower]);
     body.position.y = h * 0.5;
+    body.castShadow = true;
+    body.receiveShadow = true;
     const crown = new THREE.Mesh(new THREE.BoxGeometry(w + 0.4, 1.3, d + 0.4), matRoofDark);
     crown.position.y = h + 0.65;
+    crown.castShadow = true;
     const crownGlow = new THREE.Mesh(new THREE.BoxGeometry(w + 0.5, 0.16, d + 0.5), new THREE.MeshBasicMaterial({ color: '#60a5fa', toneMapped: false }));
     crownGlow.position.y = h + 1.24;
     const ipLogo = new THREE.Mesh(
@@ -758,7 +875,7 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
     const g = new THREE.Group();
     g.position.set(bx, 0.16, bz);
     g.rotation.y = rotY;
-    const roof = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.14, 1.7), matSteel); roof.position.y = 2.48;
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.14, 1.7), matSteel); roof.position.y = 2.48; roof.castShadow = true;
     const back = new THREE.Mesh(new THREE.BoxGeometry(4.5, 2.3, 0.08), matGlassCanopy); back.position.set(0, 1.28, -0.78);
     const pL = new THREE.Mesh(new THREE.BoxGeometry(0.12, 2.4, 0.12), matPole); pL.position.set(-2.15, 1.2, -0.75);
     const pR = pL.clone(); pR.position.x = 2.15;
@@ -932,6 +1049,7 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
   [[53, 19], [19, 53], [53, 53]].forEach(([px, pz]) => {
     const lawn = new THREE.Mesh(new THREE.BoxGeometry(25.2, 0.22, 25.2), matParkGrass);
     lawn.position.set(px, 0.11, pz);
+    lawn.receiveShadow = true;
     rideWorld.add(lawn);
     parkRects.push({ cx: px, cz: pz, w: 25.2, d: 25.2 });
     queueBench(px - 6, pz - 8, 0);
@@ -942,7 +1060,7 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
     new THREE.PlaneGeometry(14, 10),
     new THREE.MeshStandardMaterial({ color: '#1b3b52', roughness: 0.78 })
   );
-  bballCourt.rotation.x = -Math.PI / 2; bballCourt.position.set(53, 0.23, 53);
+  bballCourt.rotation.x = -Math.PI / 2; bballCourt.position.set(53, 0.23, 53); bballCourt.receiveShadow = true;
   const bballLine = new THREE.Mesh(
     new THREE.RingGeometry(1.4, 1.56, 24),
     new THREE.MeshBasicMaterial({ color: '#e2e8f0', side: THREE.DoubleSide })
@@ -983,8 +1101,9 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
   // 신월체육공원 (SW Corner)
   const sportLawn = new THREE.Mesh(new THREE.BoxGeometry(54, 0.20, 54), matParkGrass);
   sportLawn.position.set(-108, 0.10, 108);
+  sportLawn.receiveShadow = true;
   const pitch = new THREE.Mesh(new THREE.PlaneGeometry(34, 22), new THREE.MeshStandardMaterial({ color: '#14452b', roughness: 0.90 }));
-  pitch.rotation.x = -Math.PI / 2; pitch.position.set(-108, 0.22, 108);
+  pitch.rotation.x = -Math.PI / 2; pitch.position.set(-108, 0.22, 108); pitch.receiveShadow = true;
   const pitchMid = new THREE.Mesh(new THREE.RingGeometry(3.2, 3.45, 28), new THREE.MeshBasicMaterial({ color: '#e2e8f0', side: THREE.DoubleSide }));
   pitchMid.rotation.x = -Math.PI / 2; pitchMid.position.set(-108, 0.23, 108);
   rideWorld.add(sportLawn, pitch, pitchMid);
@@ -1122,18 +1241,19 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
   })();
 
   // ---- 11. EAST EDGE: 안양천 · 한강 붉은 자전거 고속도로 + 주행 가능 고가 육교 + 대교 ----
+  const archDeckTex = bikePathTex.clone(); archDeckTex.needsUpdate = true; archDeckTex.repeat.set(1, 1);
+  const archDeckMat = new THREE.MeshStandardMaterial({ map: archDeckTex, roughness: 0.78, metalness: 0.06 });
   (() => {
     // North & South flat red urethane bike highway segments (flush with overpass at ±44m)
     [-96, 96].forEach(cz => {
       const seg = new THREE.Mesh(new THREE.PlaneGeometry(BIKE_HWY_HALF_W * 2, 104), matBikeRed);
       seg.rotation.x = -Math.PI / 2; seg.position.set(BIKE_HWY_X, 0.012, cz);
+      seg.receiveShadow = true;
       rideWorld.add(seg);
     });
     // Smooth cosine-arched rideable overpass (z = -44 .. +44, gentle +2.25m crest!) with textured lane lines
     const segN = 32;
     const zStart = -OVERPASS_HALF_Z, dz = (OVERPASS_HALF_Z * 2) / segN;
-    const archDeckTex = bikePathTex.clone(); archDeckTex.needsUpdate = true; archDeckTex.repeat.set(1, 1);
-    const archDeckMat = new THREE.MeshStandardMaterial({ map: archDeckTex, roughness: 0.78 });
     const railGlowMat = new THREE.MeshBasicMaterial({ color: '#38bdf8', toneMapped: false });
     for (let i = 0; i < segN; i++) {
       const z0 = zStart + i * dz, z1 = z0 + dz;
@@ -1147,6 +1267,7 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
       ]);
       deck.position.set(BIKE_HWY_X, my - 0.12, mz);
       deck.rotation.x = -tilt;
+      deck.receiveShadow = true;
       rideWorld.add(deck);
       [-BIKE_HWY_HALF_W + 0.08, BIKE_HWY_HALF_W - 0.08].forEach(ox => {
         const rail = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.09, len), railGlowMat);
@@ -1242,31 +1363,31 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
   [[46, 12], [60, 14], [46, 26], [14, 46], [24, 60], [12, 60], [46, 44], [60, 44],
    [-126, 92], [-92, 92], [-126, 124], [-92, 124]].forEach(([tx, tz]) => queueTree(tx, tz, 0.2));
 
-  // Commit ALL InstancedMesh Batches! (Huge visual density, tiny draw-call count!)
-  buildInstanced(new THREE.CylinderGeometry(0.065, 0.125, 2.85, 7), new THREE.MeshStandardMaterial({ color: '#2b211a', roughness: 0.94 }), trunkMats);
-  buildInstanced(new THREE.CylinderGeometry(0.028, 0.055, 1.45, 5), new THREE.MeshStandardMaterial({ color: '#2b211a', roughness: 0.94 }), branchMats);
-  buildInstanced(new THREE.PlaneGeometry(1.75, 1.75), new THREE.MeshStandardMaterial({ map: treeLeafTex, color: new THREE.Color('#6b8f68'), alphaTest: 0.36, side: THREE.DoubleSide, roughness: 0.86, metalness: 0.02 }), leafMats);
-  buildInstanced(new THREE.CylinderGeometry(0.05, 0.09, 5.6, 7), matPole, lampPoleMats);
-  buildInstanced(new THREE.BoxGeometry(0.08, 0.08, 1.65), matPole, lampArmMats);
+  // Commit ALL InstancedMesh Batches! (Huge visual density, tiny draw-call count + live shadows!)
+  buildInstanced(new THREE.CylinderGeometry(0.065, 0.125, 2.85, 7), new THREE.MeshStandardMaterial({ color: '#2b211a', roughness: 0.94 }), trunkMats, true, false);
+  buildInstanced(new THREE.CylinderGeometry(0.028, 0.055, 1.45, 5), new THREE.MeshStandardMaterial({ color: '#2b211a', roughness: 0.94 }), branchMats, !isMobile, false);
+  buildInstanced(new THREE.PlaneGeometry(1.75, 1.75), new THREE.MeshStandardMaterial({ map: treeLeafTex, color: new THREE.Color('#6b8f68'), alphaTest: 0.36, side: THREE.DoubleSide, roughness: 0.86, metalness: 0.02 }), leafMats, true, false);
+  buildInstanced(new THREE.CylinderGeometry(0.05, 0.09, 5.6, 7), matPole, lampPoleMats, true, false);
+  buildInstanced(new THREE.BoxGeometry(0.08, 0.08, 1.65), matPole, lampArmMats, !isMobile, false);
   buildInstanced(new THREE.BoxGeometry(0.32, 0.08, 0.52), matLampWarm, lampHeadWarmMats);
   buildInstanced(new THREE.BoxGeometry(0.32, 0.08, 0.52), matLampCool, lampHeadCoolMats);
   buildInstanced(unitPlaneGeo, warmPoolMat, poolWarmMats);
   buildInstanced(unitPlaneGeo, coolPoolMat, poolCoolMats);
-  buildInstanced(new THREE.CylinderGeometry(0.09, 0.10, 0.72, 8), matSteel, bollardBodyMats);
+  buildInstanced(new THREE.CylinderGeometry(0.09, 0.10, 0.72, 8), matSteel, bollardBodyMats, !isMobile, false);
   buildInstanced(new THREE.CylinderGeometry(0.096, 0.096, 0.09, 8), matBollardBand, bollardBandMats);
-  buildInstanced(new THREE.BoxGeometry(1, 1, 1), matWood, benchSeatMats);
+  buildInstanced(new THREE.BoxGeometry(1, 1, 1), matWood, benchSeatMats, !isMobile, false);
   buildInstanced(new THREE.BoxGeometry(1, 1, 1), matPole, benchLegMats);
-  buildInstanced(new THREE.BoxGeometry(1.5, 0.52, 0.85), matConcrete, planterBoxMats);
+  buildInstanced(new THREE.BoxGeometry(1.5, 0.52, 0.85), matConcrete, planterBoxMats, !isMobile, true);
   buildInstanced(new THREE.PlaneGeometry(1.3, 1.1), new THREE.MeshStandardMaterial({ map: treeLeafTex, color: new THREE.Color('#5a8055'), alphaTest: 0.38, side: THREE.DoubleSide, roughness: 0.88 }), bushLeafMats);
-  buildInstanced(new THREE.CylinderGeometry(0.11, 0.16, 8.2, 7), matConcrete, utilPoleMats);
+  buildInstanced(new THREE.CylinderGeometry(0.11, 0.16, 8.2, 7), matConcrete, utilPoleMats, true, false);
   buildInstanced(new THREE.BoxGeometry(1, 1, 1), matWire, wireMats);
   buildInstanced(new THREE.BoxGeometry(1.8, 1.1, 1.0), matAcMetal, acUnitMats);
   buildInstanced(new THREE.CylinderGeometry(1.05, 1.05, 2.1, 10), matTankBlue, waterTankMats);
-  buildInstanced(new THREE.CircleGeometry(0.46, 12), matManhole, manholeMats);
-  buildInstanced(new THREE.BoxGeometry(1, 1, 1), matSpeedBump, speedBumpMats);
-  buildInstanced(new THREE.BoxGeometry(1, 1, 1), awningRedMat, awningRedMats);
-  buildInstanced(new THREE.BoxGeometry(1, 1, 1), awningBlueMat, awningBlueMats);
-  buildInstanced(new THREE.BoxGeometry(1, 1, 1), awningGreenMat, awningGreenMats);
+  buildInstanced(new THREE.CircleGeometry(0.46, 12), matManhole, manholeMats, false, true);
+  buildInstanced(new THREE.BoxGeometry(1, 1, 1), matSpeedBump, speedBumpMats, false, true);
+  buildInstanced(new THREE.BoxGeometry(1, 1, 1), awningRedMat, awningRedMats, !isMobile, false);
+  buildInstanced(new THREE.BoxGeometry(1, 1, 1), awningBlueMat, awningBlueMats, !isMobile, false);
+  buildInstanced(new THREE.BoxGeometry(1, 1, 1), awningGreenMat, awningGreenMats, !isMobile, false);
   buildInstanced(new THREE.SphereGeometry(0.095, 6, 6), matLampWarm, bulbWarmMats);
   buildInstanced(new THREE.BoxGeometry(1, 1, 1), matSteel, rackMats);
 
@@ -1430,6 +1551,8 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
 
     model.traverse(n => {
       if (!n.isMesh || !n.material) return;
+      n.castShadow = true;
+      n.receiveShadow = false;
       const mats = Array.isArray(n.material) ? n.material : [n.material];
       const newMats = mats.map(m => {
         const nm = (m.name || '').toLowerCase();
@@ -1483,6 +1606,7 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
     const sh = new THREE.Mesh(new THREE.PlaneGeometry(sz.x + 0.45, sz.z + 0.35), carShadowMat);
     sh.rotation.x = -Math.PI / 2; sh.position.set(mid.x, 0.020, 0);
     g.add(sh);
+    carShadowMeshes.push(sh);
     g.userData = { redMat, blueMat };
     return g;
   }
@@ -1741,6 +1865,8 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
   }
 
   function step(dt, t, player, helpers) {
+    skyMat.uniforms.uTime.value = t;
+    skyDome.position.set(player.x, 0, player.z);
     if (lakeWaterTex) { lakeWaterTex.offset.x = (t * 0.018) % 1; lakeWaterTex.offset.y = Math.sin(t * 0.4) * 0.02; }
 
     trafficPhaseTimer = (trafficPhaseTimer + dt) % 16.0;
@@ -1988,21 +2114,78 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
     trafficCars.forEach(c => { c.mesh.position.set(c.x, 0, c.z); c.mesh.rotation.y = c.heading; });
   }
 
+  function setLiveShadows(enabled) {
+    carShadowMeshes.forEach(sh => { sh.visible = !enabled; });
+  }
+
+  function getSunDir(mode = 'night') {
+    return (SUN_DIRS[mode] || SUN_DIRS.night).clone();
+  }
+
   function setTimeOfDay(mode = 'night') {
     const isDay = mode === 'day', isSun = mode === 'sunset';
-    skyDome.material.color.set(isDay ? '#8abde8' : (isSun ? '#df8a54' : '#050a15'));
-    panoCyl.visible = !isDay;
-    panoCyl.material.color.set(isDay ? '#cbe2f6' : (isSun ? '#f5b58a' : '#8da2be'));
-    panoCyl.material.opacity = isSun ? 0.58 : 1.0;
-    panoCyl.material.transparent = isSun;
-    roadMatEW.color.set(isDay ? '#6d7582' : (isSun ? '#6e646a' : '#474d57'));
-    roadMatNS.color.set(isDay ? '#6d7582' : (isSun ? '#6e646a' : '#474d57'));
-    matSidewalk.color.set(isDay ? '#d8e0e9' : (isSun ? '#f7d8c2' : '#ffffff'));
-    matParkGrass.color.set(isDay ? '#2e6a40' : (isSun ? '#274d33' : '#0d2216'));
-    groundBase.material.color.set(isDay ? '#7f93a8' : (isSun ? '#3e2d29' : '#0c1017'));
+    const sunD = SUN_DIRS[mode] || SUN_DIRS.night;
+    skyMat.uniforms.uSunDir.value.copy(sunD);
+    if (isDay) {
+      skyMat.uniforms.uTopColor.value.set('#0e499c');
+      skyMat.uniforms.uMidColor.value.set('#2c7fd6');
+      skyMat.uniforms.uHorizonColor.value.set('#8abce8');
+      skyMat.uniforms.uSunColor.value.set('#ffe8ad');
+      skyMat.uniforms.uSunSize.value = 0.9987;
+      skyMat.uniforms.uHaloPower.value = 44.0;
+      skyMat.uniforms.uHaloGain.value = 0.20;
+      skyMat.uniforms.uCloudLit.value.set('#d5e3f2');
+      skyMat.uniforms.uCloudShade.value.set('#6f96c0');
+      skyMat.uniforms.uCloudAlpha.value = 0.68;
+      skyMat.uniforms.uStarsAlpha.value = 0.0;
+    } else if (isSun) {
+      skyMat.uniforms.uTopColor.value.set('#181f52');
+      skyMat.uniforms.uMidColor.value.set('#a8423f');
+      skyMat.uniforms.uHorizonColor.value.set('#e89448');
+      skyMat.uniforms.uSunColor.value.set('#ffc56e');
+      skyMat.uniforms.uSunSize.value = 0.9974;
+      skyMat.uniforms.uHaloPower.value = 18.0;
+      skyMat.uniforms.uHaloGain.value = 0.34;
+      skyMat.uniforms.uCloudLit.value.set('#f7b573');
+      skyMat.uniforms.uCloudShade.value.set('#4c2b48');
+      skyMat.uniforms.uCloudAlpha.value = 0.72;
+      skyMat.uniforms.uStarsAlpha.value = 0.0;
+    } else {
+      skyMat.uniforms.uTopColor.value.set('#020714');
+      skyMat.uniforms.uMidColor.value.set('#091933');
+      skyMat.uniforms.uHorizonColor.value.set('#1e2d4a');
+      skyMat.uniforms.uSunColor.value.set('#dbeafe');
+      skyMat.uniforms.uSunSize.value = 0.9991;
+      skyMat.uniforms.uHaloPower.value = 26.0;
+      skyMat.uniforms.uHaloGain.value = 0.24;
+      skyMat.uniforms.uCloudLit.value.set('#2d4368');
+      skyMat.uniforms.uCloudShade.value.set('#070f20');
+      skyMat.uniforms.uCloudAlpha.value = 0.26;
+      skyMat.uniforms.uStarsAlpha.value = 0.90;
+    }
+    panoCyl.visible = !isDay && !isSun;
+    panoCyl.material.color.set('#8da2be');
+    panoCyl.material.opacity = 0.72;
+    panoCyl.material.transparent = true;
+
+    roadMatEW.color.set(isDay ? '#8892a0' : (isSun ? '#7e6668' : '#474d57'));
+    roadMatNS.color.set(isDay ? '#8892a0' : (isSun ? '#7e6668' : '#474d57'));
+    const rRough = isDay ? 0.56 : (isSun ? 0.38 : 0.34);
+    const rMetal = isDay ? 0.16 : (isSun ? 0.28 : 0.30);
+    const rEnv   = isDay ? 0.85 : (isSun ? 1.35 : 1.15);
+    [roadMatEW, roadMatNS].forEach(m => { m.roughness = rRough; m.metalness = rMetal; m.envMapIntensity = rEnv; m.needsUpdate = true; });
+    [matBikeRed, archDeckMat].forEach(m => {
+      m.roughness = isDay ? 0.68 : (isSun ? 0.50 : 0.46);
+      m.metalness = isDay ? 0.08 : (isSun ? 0.18 : 0.18);
+      m.envMapIntensity = isDay ? 0.95 : 1.28;
+      m.needsUpdate = true;
+    });
+    matSidewalk.color.set(isDay ? '#e2e9f0' : (isSun ? '#f8dac4' : '#ffffff'));
+    matParkGrass.color.set(isDay ? '#367d48' : (isSun ? '#2c5438' : '#0d2216'));
+    groundBase.material.color.set(isDay ? '#8ea0b2' : (isSun ? '#4c342e' : '#0c1017'));
     const emMul = isDay ? 0.08 : (isSun ? 0.42 : 1.0);
     buildingEmMats.forEach(entry => { entry.m.emissiveIntensity = entry.night * emMul; });
-    warmPoolMeshMats.forEach(m => { m.visible = !isDay; m.opacity = isSun ? 0.45 : 1.0; });
+    warmPoolMeshMats.forEach(m => { m.visible = !isDay; m.opacity = isSun ? 0.40 : 1.0; });
   }
 
   return {
@@ -2012,6 +2195,8 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
     getZoneName,
     getGroundHeight,
     setTimeOfDay,
+    setLiveShadows,
+    getSunDir,
     setQaShowcaseScene,
     SPAWN_POINTS: {
       ipark:   { x: -46,   z:   2.65, heading: 0,           label: '목동센트럴아이파크위브 정문' },

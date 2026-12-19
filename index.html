@@ -2281,7 +2281,8 @@ $('gfxBtn').onclick = () => {
   useCinemaPost = !useCinemaPost;
   try { localStorage.setItem(GFX_KEY, useCinemaPost ? 'cinema' : 'turbo'); } catch (e) {}
   applyGfxModeUI();
-  showToast(useCinemaPost ? '✨ 실사 필름 모드 (네온·경광등 빛 번짐 + 색보정)' : '⚡ 60FPS 초고속 모드 (최저 지연·최고 프레임)');
+  syncOutdoorShadows();
+  showToast(useCinemaPost ? '✨ 실사 모드 (실시간 그림자·빛 번짐·주행 먼지)' : '⚡ 60FPS 초고속 모드 (그림자 끔·최고 프레임)');
 };
 
 // OrbitControls (360° Free Rotation around turntable!)
@@ -2649,7 +2650,10 @@ let rideRoadTex = null;
 let rideWaterTex = null;
 let ridePassLampA = null, ridePassLampB = null;
 let bikeRoadShadow = null, bikeHeadBeamMesh = null, feverFlameMesh = null;
-let rideMoonDir = null, rideWarmDir = null, rideHemiLight = null;
+let rideMoonDir = null, rideWarmDir = null, rideHemiLight = null, bikeTailGlow = null;
+let rideDustPts = null, rideDustMat = null;
+const rideDustSeeds = [];
+const rideSunVec = new THREE.Vector3(0.58, 0.62, -0.52).normalize();
 const rideRoadSegs = [];
 const rideWindLines = [];
 const rideHighwayCars = [];
@@ -2689,17 +2693,55 @@ function buildOutdoorRideWorld() {
     rideWindLines.push({ mesh: wl, mat: wm, spdMul: 1.2 + Math.random() * 0.9, offZ: (w % 2 === 0 ? 1 : -1) * (0.85 + Math.random() * 2.8), offY: 0.30 + Math.random() * 2.1, phase: Math.random() * 20 });
   }
 
-  // 4. Balanced Seoul Street Lighting (dynamically shifts for 낮 / 노을 / 밤!)
+  // 4. Balanced Seoul Street Lighting + Real-Time Sun/Moon Directional Shadows + Floating Sunlit Dust Motes!
   rideMoonDir = new THREE.DirectionalLight('#93c5fd', 0.62);
-  rideMoonDir.position.set(-4.5, 6.8, -3.5);
+  rideMoonDir.position.set(28, 30, -25);
+  rideMoonDir.castShadow = false;
+  rideMoonDir.shadow.mapSize.set(IS_MOBILE ? 1024 : 2048, IS_MOBILE ? 1024 : 2048);
+  rideMoonDir.shadow.camera.near = 1;
+  rideMoonDir.shadow.camera.far = 115;
+  rideMoonDir.shadow.camera.left = -36;
+  rideMoonDir.shadow.camera.right = 36;
+  rideMoonDir.shadow.camera.top = 36;
+  rideMoonDir.shadow.camera.bottom = -36;
+  rideMoonDir.shadow.bias = -0.0005;
+  rideMoonDir.shadow.normalBias = 0.035;
   rideWarmDir = new THREE.DirectionalLight('#fde68a', 0.48);
-  rideWarmDir.position.set(5.0, 5.4, 4.5);
+  rideWarmDir.position.set(-18, 16, 20);
   rideHemiLight = new THREE.HemisphereLight('#1e3a78', '#060910', 0.34);
   ridePassLampA = new THREE.PointLight('#ffd480', 6.4, 15.0, 1.6);
   ridePassLampA.position.set(4.5, 4.8, 1.1);
   ridePassLampB = new THREE.PointLight('#93c5fd', 5.8, 15.0, 1.6);
   ridePassLampB.position.set(-4.5, 4.8, -1.1);
-  rideWorld.add(rideMoonDir, rideWarmDir, rideHemiLight, ridePassLampA, ridePassLampB);
+  rideWorld.add(rideMoonDir, rideMoonDir.target, rideWarmDir, rideHemiLight, ridePassLampA, ridePassLampB);
+
+  // Single-draw-call floating sunlit atmosphere dust motes wrapping smoothly around player
+  const dustCount = IS_MOBILE ? 70 : 120;
+  const dustPos = new Float32Array(dustCount * 3);
+  for (let i = 0; i < dustCount; i++) {
+    const sx = (Math.random() - 0.5) * 32;
+    const sy = 0.4 + Math.random() * 5.2;
+    const sz = (Math.random() - 0.5) * 32;
+    dustPos[i * 3] = sx; dustPos[i * 3 + 1] = sy; dustPos[i * 3 + 2] = sz;
+    rideDustSeeds.push({ ox: sx, oy: sy, oz: sz, ph: Math.random() * Math.PI * 2 });
+  }
+  const dGeo = new THREE.BufferGeometry();
+  dGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
+  const dC = document.createElement('canvas'); dC.width = 32; dC.height = 32;
+  const dX = dC.getContext('2d');
+  const dG = dX.createRadialGradient(16, 16, 1, 16, 16, 15);
+  dG.addColorStop(0.0, 'rgba(255,255,255,0.95)');
+  dG.addColorStop(0.45, 'rgba(255,244,214,0.45)');
+  dG.addColorStop(1.0, 'rgba(255,244,214,0.0)');
+  dX.fillStyle = dG; dX.fillRect(0, 0, 32, 32);
+  const dTex = new THREE.CanvasTexture(dC); dTex.colorSpace = THREE.SRGBColorSpace;
+  rideDustMat = new THREE.PointsMaterial({
+    map: dTex, color: '#93c5fd', size: IS_MOBILE ? 0.16 : 0.14,
+    transparent: true, opacity: 0.22, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true,
+  });
+  rideDustPts = new THREE.Points(dGeo, rideDustMat);
+  rideDustPts.frustumCulled = false;
+  rideWorld.add(rideDustPts);
   // Build FULL Yangcheon-gu Sinwol-dong · Mokdong Central IPARK We've Open-World Seoul GTA Map!
   seoulGtaWorld = createSeoulGtaWorld(THREE, rideWorld, {
     hanPanoTex, policeSirenLight, ridePassLampA, ridePassLampB, isMobile: IS_MOBILE,
@@ -2713,6 +2755,7 @@ function buildOutdoorRideWorld() {
   tailLed.position.set(-0.278, 0.81, 0);
   const tailGlow = new THREE.PointLight('#ff2222', 1.45, 2.4, 1.7);
   tailGlow.position.set(-0.38, 0.56, 0);
+  bikeTailGlow = tailGlow;
 
   const headLed = new THREE.Mesh(
     new THREE.CylinderGeometry(0.016, 0.016, 0.042, 10),
@@ -2848,11 +2891,14 @@ function emit3DParticles(pos, colorHex, count = 16, spread = 1.6, grav = 4.2, li
     m.position.copy(pos);
     let vel;
     if (kind === 'smoke') {
-      // Billowing white tire skid smoke trailing fast backward along -X & rising!
+      // Billowing tire skid/road dust trailing opposite the bike's actual heading & rising gently!
+      const bAng = (state.camMode === 'ride') ? (state.bikeHeading || 0) : 0;
+      const bSpd = 2.4 + Math.random() * 2.6;
+      const side = (Math.random() - 0.5) * spread;
       vel = new THREE.Vector3(
-        -2.4 - Math.random() * 2.6,
+        -Math.cos(bAng) * bSpd + Math.sin(bAng) * side,
         0.34 + Math.random() * 0.58,
-        (Math.random() - 0.5) * spread
+        Math.sin(bAng) * bSpd + Math.cos(bAng) * side
       );
     } else if (kind === 'mist' || kind === 'paint') {
       vel = new THREE.Vector3(
@@ -3298,6 +3344,16 @@ let joyVec = { x: 0, y: 0 };
 let walkYaw = -0.45, walkPitch = -0.10;
 let lookDragId = null, lookPrevX = 0, lookPrevY = 0;
 
+function syncOutdoorShadows() {
+  const inRide = (state.camMode === 'ride');
+  const live = inRide && useCinemaPost;
+  keySpot.castShadow = !inRide;
+  if (rideMoonDir) rideMoonDir.castShadow = live;
+  renderer.shadowMap.autoUpdate = inRide ? live : true;
+  if (seoulGtaWorld && seoulGtaWorld.setLiveShadows) seoulGtaWorld.setLiveShadows(live);
+  if (inRide && !live) renderer.shadowMap.needsUpdate = true;
+}
+
 function setGarageVisible(show) {
   if (ASSETS.roomBaked) ASSETS.roomBaked.visible = show;
   if (ASSETS.propsReal) ASSETS.propsReal.visible = show;
@@ -3312,16 +3368,15 @@ function setGarageVisible(show) {
   posWarmLight.visible = show;
   posScreenGlow.visible = show;
   keySpot.intensity = show ? 11.0 : 0.0;
-  keySpot.castShadow = show;
-  renderer.shadowMap.autoUpdate = show;
   backSpot.intensity = show ? 6.5 : 0.0;
   streetRim.intensity = show ? 1.45 : 0.0;
-  scene.environmentIntensity = show ? 0.72 : 0.22;
+  scene.environmentIntensity = show ? 0.72 : 0.30;
   rideWorld.visible = !show;
   bikeRideLights.visible = !show;
   document.body.classList.toggle('ride-open', !show);
   if ($('gtaMapWrap')) $('gtaMapWrap').classList.toggle('active', !show);
   if ($('gtaWantedBox')) $('gtaWantedBox').classList.toggle('active', !show);
+  syncOutdoorShadows();
   if (show) {
     scene.background.set('#07090d');
     scene.fog.color.set('#07090d');
@@ -3338,27 +3393,36 @@ function applyTimeOfDay(mode = 'night', silent = false) {
   state.timeOfDay = mode;
   const isDay = mode === 'day', isSun = mode === 'sunset';
   if (seoulGtaWorld && seoulGtaWorld.setTimeOfDay) seoulGtaWorld.setTimeOfDay(mode);
+  if (seoulGtaWorld && seoulGtaWorld.getSunDir) rideSunVec.copy(seoulGtaWorld.getSunDir(mode));
   if (state.camMode === 'ride') {
-    scene.background.set(isDay ? '#89bbe8' : (isSun ? '#cf7e4e' : '#040916'));
-    scene.fog.color.set(isDay ? '#c9dff2' : (isSun ? '#df9d73' : '#050b18'));
-    scene.fog.density = isDay ? 0.0044 : (isSun ? 0.0052 : 0.0060);
-    scene.environmentIntensity = isDay ? 0.56 : (isSun ? 0.40 : 0.22);
+    scene.background.set(isDay ? '#2c7fd6' : (isSun ? '#a8423f' : '#091933'));
+    scene.fog.color.set(isDay ? '#9dc5e6' : (isSun ? '#de9250' : '#182640'));
+    scene.fog.density = isDay ? 0.0028 : (isSun ? 0.0034 : 0.0050);
+    scene.environmentIntensity = isDay ? 0.44 : (isSun ? 0.38 : 0.30);
   }
   if (rideMoonDir) {
-    rideMoonDir.color.set(isDay ? '#fff8eb' : (isSun ? '#ffb36b' : '#93c5fd'));
-    rideMoonDir.intensity = isDay ? 1.85 : (isSun ? 1.35 : 0.62);
+    rideMoonDir.color.set(isDay ? '#fff2d1' : (isSun ? '#ff9f4d' : '#a8cbff'));
+    rideMoonDir.intensity = isDay ? 3.25 : (isSun ? 3.35 : 0.88);
+    const sx = Math.round((state.bikeX || 0) * 2) * 0.5, sz = Math.round((state.bikeZ || 0) * 2) * 0.5;
+    rideMoonDir.target.position.set(sx, state.groundY || 0, sz);
+    rideMoonDir.position.set(sx + rideSunVec.x * 48, (state.groundY || 0) + rideSunVec.y * 48, sz + rideSunVec.z * 48);
   }
   if (rideWarmDir) {
-    rideWarmDir.color.set(isDay ? '#e0f2fe' : (isSun ? '#93c5fd' : '#fde68a'));
-    rideWarmDir.intensity = isDay ? 0.85 : (isSun ? 0.58 : 0.48);
+    rideWarmDir.color.set(isDay ? '#c7e3ff' : (isSun ? '#7db6f5' : '#fde68a'));
+    rideWarmDir.intensity = isDay ? 0.38 : (isSun ? 0.32 : 0.36);
   }
   if (rideHemiLight) {
-    rideHemiLight.color.set(isDay ? '#d9ecff' : (isSun ? '#f5b384' : '#1e3a78'));
-    rideHemiLight.groundColor.set(isDay ? '#6d7785' : (isSun ? '#382a2c' : '#060910'));
-    rideHemiLight.intensity = isDay ? 1.05 : (isSun ? 0.68 : 0.34);
+    rideHemiLight.color.set(isDay ? '#a9d2ff' : (isSun ? '#e39660' : '#24458a'));
+    rideHemiLight.groundColor.set(isDay ? '#566270' : (isSun ? '#362328' : '#0b101b'));
+    rideHemiLight.intensity = isDay ? 0.58 : (isSun ? 0.44 : 0.40);
   }
-  if (ridePassLampA) ridePassLampA.intensity = isDay ? 0.0 : (isSun ? 2.4 : 6.4);
-  if (ridePassLampB) ridePassLampB.intensity = isDay ? 0.0 : (isSun ? 2.0 : 5.8);
+  if (bikeTailGlow) bikeTailGlow.intensity = isDay ? 0.16 : (isSun ? 0.55 : 1.45);
+  if (rideDustMat) {
+    rideDustMat.color.set(isDay ? '#fff2cf' : (isSun ? '#ffcb8e' : '#93c5fd'));
+    rideDustMat.opacity = isDay ? 0.52 : (isSun ? 0.68 : 0.20);
+  }
+  if (ridePassLampA) ridePassLampA.intensity = isDay ? 0.0 : (isSun ? 1.8 : 6.4);
+  if (ridePassLampB) ridePassLampB.intensity = isDay ? 0.0 : (isSun ? 1.5 : 5.8);
   if ($('todBtn')) $('todBtn').textContent = isDay ? '☀️낮' : (isSun ? '🌅노을' : '🌙밤');
   if (!silent) showToast(isDay ? '☀️ 밝은 서울 낮 주행!' : (isSun ? '🌅 골든아워 노을 주행!' : '🌙 양천구 야경 주행!'), 1200);
 }
@@ -5503,14 +5567,46 @@ function animate() {
 
     if (bikeRoadShadow) {
       const altAbove = Math.max(0, state.bikeY - state.groundY);
+      const baseOp = useCinemaPost ? 0.40 : 1.0;
       bikeRoadShadow.position.set(state.bikeX, state.groundY + 0.015, state.bikeZ);
       bikeRoadShadow.rotation.z = totalYaw;
       bikeRoadShadow.scale.setScalar(Math.max(0.45, 1.0 - altAbove * 0.26));
-      bikeRoadShadow.material.opacity = Math.max(0.22, 1.0 - altAbove * 0.45);
+      bikeRoadShadow.material.opacity = Math.max(0.18, baseOp - altAbove * 0.45);
+    }
+
+    // Keep real-time sun/moon shadow camera locked to player with 0.5m texel snapping (zero shimmer!)
+    if (rideMoonDir && rideMoonDir.castShadow) {
+      const sx = Math.round(state.bikeX * 2) * 0.5;
+      const sz = Math.round(state.bikeZ * 2) * 0.5;
+      rideMoonDir.target.position.set(sx, state.groundY, sz);
+      rideMoonDir.position.set(sx + rideSunVec.x * 48, state.groundY + rideSunVec.y * 48, sz + rideSunVec.z * 48);
+    }
+
+    // Drift sunlit atmosphere dust motes seamlessly around player (1 draw call)
+    if (rideDustPts) {
+      const posAttr = rideDustPts.geometry.attributes.position;
+      const arr = posAttr.array;
+      for (let i = 0; i < rideDustSeeds.length; i++) {
+        const sd = rideDustSeeds[i];
+        const wx = state.bikeX + (((sd.ox - state.bikeX + t * 0.7) % 32) + 48) % 32 - 16;
+        const wz = state.bikeZ + (((sd.oz - state.bikeZ + Math.sin(t * 0.4 + sd.ph) * 0.8) % 32) + 48) % 32 - 16;
+        arr[i * 3] = wx;
+        arr[i * 3 + 1] = state.groundY + sd.oy + Math.sin(t * 1.1 + sd.ph) * 0.28;
+        arr[i * 3 + 2] = wz;
+      }
+      posAttr.needsUpdate = true;
     }
 
     const windAlpha = state.feverActive ? 0.78 : Math.max(0, Math.min(0.46, (state.rideSpeed - 30) / 56));
     const cH = Math.cos(state.bikeHeading), sH = Math.sin(state.bikeHeading);
+    // Kinetic rear-tire road dust puffs on fast rides / deep cornering / FEVER boost
+    if (!isAirborne && useCinemaPost && (state.rideSpeed > 22 || state.feverActive)) {
+      const dustRate = state.feverActive ? 0.58 : (Math.abs(state.rideLean) > 0.26 ? 0.36 : 0.16);
+      if (Math.random() < dustRate) {
+        const dustCol = state.timeOfDay === 'sunset' ? '#f5c799' : (state.timeOfDay === 'day' ? '#e3dcca' : '#6c798f');
+        emit3DParticles(new THREE.Vector3(state.bikeX - 0.56 * cH, state.groundY + 0.09, state.bikeZ + 0.56 * sH), dustCol, 1, 0.55, 0.4, 0.42, 'smoke');
+      }
+    }
     for (let w = 0; w < rideWindLines.length; w++) {
       const wl = rideWindLines[w];
       wl.mat.opacity = windAlpha;
