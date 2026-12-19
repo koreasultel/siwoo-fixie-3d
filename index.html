@@ -1685,6 +1685,7 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { createSeoulGtaWorld } from './seoul_gta_world.js';
+import { createRiderController } from './rider_ik.js';
 
 const BIKES = window.FIXIE_BIKES;
 const BIKE_BY_ID = Object.fromEntries(BIKES.map(b => [b.id, b]));
@@ -2474,6 +2475,7 @@ const loadQueue = [
   { type: 'single', k: 'handSpray',  url: 'assets/models/hand_spray.glb' },
   { type: 'single', k: 'handsPump',  url: 'assets/models/hands_pump.glb' },
   { type: 'single', k: 'handPaint',  url: 'assets/models/hand_paintgun.glb' },
+  { type: 'single', k: 'riderHoodie', url: 'assets/models/rider_hoodie.glb' },
 ];
 
 // Active 3D Bike Root on Turntable / Road
@@ -2718,7 +2720,7 @@ const handAnim = {
 };
 
 let activeFrameObj = null, activeFWObj = null, activeRWObj = null, activeBarObj = null, activeSaddleObj = null;
-let crankObj = null, chainObj = null, chainMatRefs = [];
+let crankObj = null, chainObj = null, chainMatRefs = [], riderCtrl = null;
 
 function enhanceMaterials(root) {
   root.traverse(n => {
@@ -2941,6 +2943,12 @@ async function boot3D() {
     }
   });
   bikeRoot.add(chainObj);
+
+  if (ASSETS.riderHoodie) {
+    riderCtrl = createRiderController(THREE, ASSETS.riderHoodie);
+    riderCtrl.root.visible = false;
+    bikeRoot.add(riderCtrl.root);
+  }
 
   rebuild3DBike();
   rebuildWallShowcase();
@@ -3231,11 +3239,11 @@ if ($('installAppBtn')) {
 
 // Preset camera offsets around the riding bike in bike-local coords (x = forward, y = up, z = right)
 const RIDE_ANGLES = [
-  { name: '리얼 추격',     off: [-3.35, 1.38,  0.22], tgt: [ 1.15, 0.68, 0] },
+  { name: '리얼 추격',     off: [-4.15, 1.72,  0.26], tgt: [ 1.15, 0.78, 0] },
   { name: '1인칭 핸들',    pov: true },
-  { name: '뒷바퀴 로우캠', off: [-1.88, 0.48,  1.12], tgt: [ 0.45, 0.42, 0] },
-  { name: '정면 역주행',   off: [ 2.55, 0.96,  1.28], tgt: [ 0.00, 0.54, 0] },
-  { name: '드론 탑뷰',     off: [-3.80, 4.40,  1.65], tgt: [ 0.60, 0.30, 0] },
+  { name: '뒷바퀴 로우캠', off: [-2.15, 0.56,  1.25], tgt: [ 0.45, 0.46, 0] },
+  { name: '정면 역주행',   off: [ 2.85, 1.16,  1.42], tgt: [ 0.00, 0.72, 0] },
+  { name: '드론 탑뷰',     off: [-4.20, 4.70,  1.75], tgt: [ 0.60, 0.35, 0] },
 ];
 function bikeLocalToWorld(lx, ly, lz, heading = state.bikeHeading) {
   const c = Math.cos(heading), s = Math.sin(heading);
@@ -3327,6 +3335,7 @@ function setCamMode(mode) {
   }
 
   if (mode === 'orbit') {
+    if (riderCtrl) riderCtrl.root.visible = false;
     setGarageVisible(true);
     RideAudio.stop();
     camera.up.set(0, 1, 0);
@@ -3343,6 +3352,7 @@ function setCamMode(mode) {
     $('sprintBtn').classList.remove('sprinting');
     flyCam(1.48, 0.96, 2.86, 0.0, 0.52, 0.0);
   } else if (mode === 'walk') {
+    if (riderCtrl) riderCtrl.root.visible = false;
     setGarageVisible(true);
     RideAudio.stop();
     camera.up.set(0, 1, 0);
@@ -5153,6 +5163,27 @@ function animate() {
 
     const isPovNow = !!RIDE_ANGLES[state.rideAngleIdx]?.pov;
     if (bikeHeadBeamMesh) bikeHeadBeamMesh.visible = !isPovNow;
+    if (riderCtrl) {
+      riderCtrl.root.visible = !isPovNow;
+      if (!isPovNow) {
+        const bSpecNow = BIKE_BY_ID[state.bike.modelId] || BIKES[0];
+        const smNow = SADDLE_MOUNTS[bSpecNow.shape] || SADDLE_MOUNTS.classic;
+        const bpNow = activeBarObj ? [activeBarObj.position.x, activeBarObj.position.y, activeBarObj.position.z] : [0.312, 0.848, 0];
+        riderCtrl.update({
+          saddlePos: smNow,
+          barPos: bpNow,
+          barType: state.bike.bar || 'riser',
+          steerAng: state.steerAng,
+          crankAngle: crankObj ? crankObj.rotation.z : 0,
+          crankOrigin: [-0.085, 0.285, 0],
+          sprinting: state.sprinting,
+          skidding: skidActive,
+          skidMode: state.skidMode,
+          bikeYawSlip: state.bikeYawSlip,
+          speedNorm: spdNorm,
+        });
+      }
+    }
     // LOCKED CONSTANT FOV: ZERO auto zoom-in/zoom-out during skidding, braking, or acceleration!
     const targetFov = isPovNow ? 64 : 46;
     if (Math.abs(camera.fov - targetFov) > 0.08) {

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'siwoo-fixie-gta-v3';
+const CACHE_NAME = 'siwoo-fixie-gta-v4';
 
 self.addEventListener('install', () => {
   self.skipWaiting();
