@@ -125,36 +125,47 @@
   }
   .gta-top-row {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
+    gap: 6px 8px;
   }
   .gta-brand-box {
+    flex: 1 1 auto;
+    min-width: 0;
     background: rgba(10, 14, 22, 0.84);
     border: 1px solid rgba(255, 255, 255, 0.12);
     border-left: 2.5px solid #ef4444;
-    padding: 6px 11px;
+    padding: 5px 10px;
     border-radius: 10px;
     box-shadow: 0 6px 18px rgba(0, 0, 0, 0.36);
   }
   .gta-brand-title {
     font-size: 11.5px;
     font-weight: 900;
-    letter-spacing: 0.9px;
+    letter-spacing: 0.7px;
     color: #f8fafc;
     line-height: 1.15;
+    white-space: nowrap;
   }
   .gta-brand-sub {
-    font-size: 9.5px;
+    font-size: 9px;
     font-weight: 600;
     color: #94a3b8;
-    margin-top: 2px;
+    margin-top: 1px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .gta-right-hud {
+    display: contents;
+  }
+  body.ride-open .gta-right-hud {
     display: flex;
     flex-direction: column;
     align-items: flex-end;
     gap: 5px;
+    margin-left: auto;
   }
   .gta-money-line {
     display: flex;
@@ -183,9 +194,16 @@
     border-radius: 999px;
   }
   .top-btns {
+    order: 3;
+    width: 100%;
     display: flex;
-    gap: 5px;
-    flex-wrap: wrap;
+    gap: 4px;
+    flex-wrap: nowrap;
+    justify-content: space-between;
+  }
+  body.ride-open .top-btns {
+    order: 0;
+    width: auto;
     justify-content: flex-end;
   }
   .hud-btn {
@@ -193,8 +211,8 @@
     background: rgba(12, 17, 27, 0.84);
     color: #e2e8f0;
     border-radius: 10px;
-    padding: 5px 9px;
-    font-size: 10.5px;
+    padding: 5px 7px;
+    font-size: 10px;
     font-weight: 700;
     cursor: pointer;
     white-space: nowrap;
@@ -757,9 +775,9 @@
   }
   #gtaMapWrap.active { display: flex; }
   .gta-map-frame {
-    width: 104px;
-    height: 104px;
-    border-radius: 12px;
+    width: 92px;
+    height: 92px;
+    border-radius: 11px;
     overflow: hidden;
     background: rgba(8, 12, 20, 0.90);
     border: 1.5px solid rgba(148, 163, 184, 0.36);
@@ -768,33 +786,48 @@
   }
   #gtaMinimap { width: 100%; height: 100%; display: block; }
   .gta-zone-pill {
-    max-width: 175px;
-    padding: 3px 7px;
-    border-radius: 7px;
-    background: rgba(8, 12, 20, 0.84);
+    max-width: 118px;
+    padding: 2.5px 6px;
+    border-radius: 6px;
+    background: rgba(8, 12, 20, 0.86);
     border: 1px solid rgba(255, 255, 255, 0.14);
-    font-size: 9.5px;
+    font-size: 8.5px;
     font-weight: 800;
     color: #e2e8f0;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
+  .gta-mission-pill {
+    max-width: 118px;
+    padding: 2.5px 6px;
+    border-radius: 6px;
+    background: rgba(20, 26, 38, 0.88);
+    border: 1px solid rgba(250, 204, 21, 0.52);
+    font-size: 8.5px;
+    font-weight: 800;
+    color: #fde047;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
   .gta-warp-row {
-    display: flex;
+    display: grid;
+    grid-template-columns: repeat(2, auto);
     gap: 3px;
-    flex-wrap: nowrap;
+    width: max-content;
   }
   .gta-warp-btn {
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    background: rgba(10, 15, 25, 0.78);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(10, 15, 25, 0.80);
     color: #cbd5e1;
     border-radius: 6px;
-    padding: 2.5px 5px;
+    padding: 2.5px 5.5px;
     font-size: 8.5px;
     font-weight: 800;
     cursor: pointer;
     white-space: nowrap;
+    text-align: center;
   }
   .gta-warp-btn:active { transform: scale(0.94); background: rgba(56, 189, 248, 0.3); color: #fff; }
   #gtaWantedBox {
@@ -822,7 +855,14 @@
   .w-star { color: rgba(148, 163, 184, 0.32); }
   .w-star.on { color: #facc15; text-shadow: 0 0 8px rgba(250, 204, 21, 0.8); }
   .w-txt { font-size: 9.5px; font-weight: 800; color: #fca5a5; margin-left: 3px; letter-spacing: 0; }
-  body.ride-open .gta-brand-box { visibility: hidden; pointer-events: none; }
+  #gtaWantedBox.escaping {
+    border-color: rgba(74, 222, 128, 0.72);
+    background: rgba(8, 30, 18, 0.88);
+    animation: none;
+  }
+  #gtaWantedBox.escaping .w-txt { color: #86efac; }
+  body.ride-open .gta-brand-box { display: none; }
+  body.ride-open .joy-hint { display: none; }
   body.ride-open #showroomBtn,
   body.ride-open #reportBtn,
   body.ride-open #installAppBtn { display: none; }
@@ -1366,7 +1406,8 @@
   <div class="gta-map-frame">
     <canvas id="gtaMinimap" width="128" height="128"></canvas>
   </div>
-  <div class="gta-zone-pill" id="gtaZoneTxt">📍 신월로 · 목동센트럴아이파크</div>
+  <div class="gta-zone-pill" id="gtaZoneTxt">📍 목동센트럴아이파크</div>
+  <div class="gta-mission-pill" id="gtaMissionTxt">🎯 목표: 신정네거리역</div>
   <div class="gta-warp-row">
     <button class="gta-warp-btn" data-warp="ipark">아이파크</button>
     <button class="gta-warp-btn" data-warp="station">신정네거리</button>
@@ -2125,8 +2166,6 @@ const turnNrm      = loadTex('assets/textures/turntable_normal.webp', 1, 1, fals
 const pegCol       = loadTex('assets/textures/pegboard_albedo.webp', 1, 1, true);
 const pegNrm       = loadTex('assets/textures/pegboard_normal.webp', 1, 1, false);
 const streetTex    = loadTex('assets/textures/night_street.jpg', 1, 1, true);
-const hanRoadCol   = loadTex('assets/textures/han_road_albedo.webp', 42, 1, true);
-const hanRoadNrm   = loadTex('assets/textures/han_road_normal.webp', 42, 1, false);
 const hanPanoTex   = texLoader.load('assets/textures/han_river_360.webp');
 hanPanoTex.colorSpace = THREE.SRGBColorSpace;
 hanPanoTex.wrapS = THREE.RepeatWrapping;
@@ -2510,7 +2549,7 @@ function buildOutdoorRideWorld() {
   rideWorld.add(moonDir, cityWarmDir, rideHemi, ridePassLampA, ridePassLampB);
   // Build FULL Yangcheon-gu Sinwol-dong · Mokdong Central IPARK We've Open-World Seoul GTA Map!
   seoulGtaWorld = createSeoulGtaWorld(THREE, rideWorld, {
-    hanRoadCol, hanRoadNrm, hanPanoTex, policeSirenLight, ridePassLampA, ridePassLampB, isMobile: IS_MOBILE,
+    hanPanoTex, policeSirenLight, ridePassLampA, ridePassLampB, isMobile: IS_MOBILE,
   });
 
   // 5. Sleek Compact Aero Red LED Taillight + Real SpotLight Headlight Beam + Grounded Tire Contact Shadow!
@@ -2580,219 +2619,6 @@ function buildOutdoorRideWorld() {
   bikeRideLights.add(tailLed, tailGlow, headLed, bikeHeadBeamMesh);
 }
 buildOutdoorRideWorld();
-
-// =========================================================================
-// 5B. REALISTIC 3D HAN RIVER NIGHT HAZARDS: KOREAN POLICE CAR, CONES/BARRIER & JUMP RAMP!
-// =========================================================================
-const rideHazards = [];
-const POLICE_DOOR_TEX = (() => {
-  const c = document.createElement('canvas');
-  c.width = 512; c.height = 192;
-  const x = c.getContext('2d');
-  x.fillStyle = '#0f2752'; x.fillRect(0, 0, 512, 192);
-  x.fillStyle = '#facc15'; x.fillRect(0, 128, 512, 24);
-  x.fillStyle = '#f8fafc'; x.fillRect(0, 152, 512, 40);
-  x.fillStyle = '#ffffff'; x.font = '900 54px "Malgun Gothic", sans-serif';
-  x.textAlign = 'center'; x.textBaseline = 'middle';
-  x.fillText('경찰  POLICE', 256, 66);
-  x.fillStyle = '#0f172a'; x.font = '900 28px "Arial Black", sans-serif';
-  x.fillText('112  SEOUL PATROL', 256, 172);
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
-})();
-// (policeSirenLight initialized above in buildOutdoorRideWorld)
-
-const POLICE_REAR_TEX = (() => {
-  const c = document.createElement('canvas');
-  c.width = 256; c.height = 128;
-  const x = c.getContext('2d');
-  x.fillStyle = '#eef2f7'; x.fillRect(0, 0, 256, 128);
-  x.fillStyle = '#0f2752'; x.fillRect(0, 0, 256, 46);
-  x.fillStyle = '#facc15'; x.fillRect(0, 46, 256, 12);
-  x.fillStyle = '#ffffff'; x.font = '900 24px "Malgun Gothic", sans-serif';
-  x.textAlign = 'center'; x.textBaseline = 'middle';
-  x.fillText('경찰 112 POLICE', 128, 24);
-  // Crisp Korean white license plate
-  x.fillStyle = '#ffffff'; x.fillRect(76, 74, 104, 32);
-  x.strokeStyle = '#1e293b'; x.lineWidth = 3; x.strokeRect(76, 74, 104, 32);
-  x.fillStyle = '#0f172a'; x.font = '900 17px "Malgun Gothic", sans-serif';
-  x.fillText('112가 0112', 128, 91);
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
-})();
-
-const RAMP_DECK_TEX = (() => {
-  const c = document.createElement('canvas');
-  c.width = 512; c.height = 256;
-  const x = c.getContext('2d');
-  x.fillStyle = '#141c2b'; x.fillRect(0, 0, 512, 256);
-  // Side yellow safety strips along edges (z-edges = top & bottom of 512x256 top face!)
-  x.fillStyle = '#facc15'; x.fillRect(0, 0, 512, 16); x.fillRect(0, 240, 512, 16);
-  x.strokeStyle = 'rgba(255,255,255,0.08)'; x.lineWidth = 3;
-  for (let gx = 0; gx < 512; gx += 32) { x.beginPath(); x.moveTo(gx, 16); x.lineTo(gx, 240); x.stroke(); }
-  // Glowing Cyan & Amber Launch Chevrons pointing FORWARD (+X -> right of canvas = straight UP the ramp!)
-  for (let k = 0; k < 4; k++) {
-    const cx = 86 + k * 116;
-    x.strokeStyle = (k % 2 === 0) ? '#38bdf8' : '#facc15';
-    x.lineWidth = 18; x.lineCap = 'round'; x.lineJoin = 'round';
-    x.beginPath(); x.moveTo(cx - 34, 48); x.lineTo(cx + 22, 128); x.lineTo(cx - 34, 208); x.stroke();
-  }
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
-})();
-const BARRIER_STRIPE_TEX = (() => {
-  const c = document.createElement('canvas');
-  c.width = 256; c.height = 64;
-  const x = c.getContext('2d');
-  x.fillStyle = '#f59e0b'; x.fillRect(0, 0, 256, 64);
-  x.fillStyle = '#111827';
-  for (let i = -64; i < 320; i += 48) {
-    x.beginPath(); x.moveTo(i, 64); x.lineTo(i + 24, 64); x.lineTo(i + 50, 0); x.lineTo(i + 26, 0); x.closePath(); x.fill();
-  }
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
-})();
-
-// Shared zero-allocation hazard materials (created ONCE at startup!)
-const HAZ_MATS = {
-  white:  new THREE.MeshStandardMaterial({ color: '#eef2f7', metalness: 0.25, roughness: 0.26 }),
-  navy:   new THREE.MeshStandardMaterial({ color: '#0f2752', metalness: 0.32, roughness: 0.28 }),
-  glass:  new THREE.MeshStandardMaterial({ color: '#091220', metalness: 0.72, roughness: 0.12 }),
-  dark:   new THREE.MeshStandardMaterial({ color: '#11161f', roughness: 0.82, metalness: 0.15 }),
-  rim:    new THREE.MeshStandardMaterial({ color: '#cbd5e1', metalness: 0.90, roughness: 0.20 }),
-  door:   new THREE.MeshStandardMaterial({ map: POLICE_DOOR_TEX, roughness: 0.30, metalness: 0.20 }),
-  rear:   new THREE.MeshStandardMaterial({ map: POLICE_REAR_TEX, roughness: 0.30, metalness: 0.15 }),
-  head:   new THREE.MeshBasicMaterial({ color: '#fef9c3', toneMapped: false }),
-  tail:   new THREE.MeshBasicMaterial({ color: '#ff2222', toneMapped: false }),
-  cone:   new THREE.MeshStandardMaterial({ color: '#f97316', roughness: 0.45, metalness: 0.06 }),
-  strip:  new THREE.MeshBasicMaterial({ color: '#f8fafc', toneMapped: false }),
-  board:  new THREE.MeshStandardMaterial({ map: BARRIER_STRIPE_TEX, roughness: 0.42 }),
-  steel:  new THREE.MeshStandardMaterial({ color: '#1e293b', metalness: 0.72, roughness: 0.35 }),
-  deck:   new THREE.MeshStandardMaterial({ map: RAMP_DECK_TEX, roughness: 0.48, metalness: 0.15 }),
-  neon:   new THREE.MeshBasicMaterial({ color: '#38bdf8', toneMapped: false }),
-};
-
-function createPoliceCar3D() {
-  const g = new THREE.Group();
-  // Sleek tapered Korean sedan patrol body (lower chassis + sloped aerodynamic windshield & rear glass!)
-  const lower = new THREE.Mesh(new THREE.BoxGeometry(4.32, 0.50, 1.72), HAZ_MATS.white);
-  lower.position.set(0, 0.48, 0);
-  // Crisp '경찰 POLICE 112' side door graphics + rear trunk Korean Police badge & license plate!
-  const doorL = new THREE.Mesh(new THREE.PlaneGeometry(2.38, 0.42), HAZ_MATS.door);
-  doorL.position.set(-0.08, 0.50, 0.868);
-  const doorR = doorL.clone(); doorR.rotation.y = Math.PI; doorR.position.z = -0.868;
-  const trunk = new THREE.Mesh(new THREE.PlaneGeometry(1.42, 0.46), HAZ_MATS.rear);
-  trunk.rotation.y = -Math.PI / 2; trunk.position.set(-2.168, 0.52, 0);
-  // Tapered aerodynamic roof & sloped front/rear windshields!
-  const roof = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.42, 1.44), HAZ_MATS.white);
-  roof.position.set(-0.24, 0.94, 0);
-  const sideWin = new THREE.Mesh(new THREE.BoxGeometry(1.58, 0.30, 1.46), HAZ_MATS.glass);
-  sideWin.position.set(-0.24, 0.93, 0);
-  const windF = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.08, 1.40), HAZ_MATS.glass);
-  windF.rotation.z = -0.62; windF.position.set(0.76, 0.91, 0);
-  const windR = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.08, 1.40), HAZ_MATS.glass);
-  windR.rotation.z = 0.58; windR.position.set(-1.22, 0.91, 0);
-  const hoodStripe = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.04, 1.18), HAZ_MATS.navy);
-  hoodStripe.position.set(1.42, 0.74, 0);
-  const bumpF = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.24, 1.76), HAZ_MATS.dark); bumpF.position.set(2.14, 0.34, 0);
-  const bumpR = bumpF.clone(); bumpR.position.x = -2.14;
-  [-0.60, 0.60].forEach(z => {
-    const hl = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.13, 0.34), HAZ_MATS.head); hl.position.set(2.17, 0.54, z);
-    const tl = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.13, 0.34), HAZ_MATS.tail); tl.position.set(-2.17, 0.55, z);
-    g.add(hl, tl);
-  });
-  const wGeo = new THREE.CylinderGeometry(0.31, 0.31, 0.22, 14); wGeo.rotateX(Math.PI / 2);
-  const rimGeo = new THREE.CylinderGeometry(0.18, 0.18, 0.23, 10); rimGeo.rotateX(Math.PI / 2);
-  [[-1.32, -0.80], [-1.32, 0.80], [1.32, -0.80], [1.32, 0.80]].forEach(([wx, wz]) => {
-    const wh = new THREE.Mesh(wGeo, HAZ_MATS.dark); wh.position.set(wx, 0.31, wz);
-    const rm = new THREE.Mesh(rimGeo, HAZ_MATS.rim); rm.position.set(wx, 0.31, wz);
-    g.add(wh, rm);
-  });
-  // ICONIC KOREAN POLICE FLASHING RED & BLUE ROOF LIGHTBAR (uses shared policeSirenLight -> ZERO shader recompile!)
-  const barBase = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.07, 1.12), HAZ_MATS.dark); barBase.position.set(-0.22, 1.19, 0);
-  const redMat  = new THREE.MeshBasicMaterial({ color: '#ff1e1e', toneMapped: false });
-  const blueMat = new THREE.MeshBasicMaterial({ color: '#1d8cff', toneMapped: false });
-  const barRed  = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.12, 0.46), redMat);  barRed.position.set(-0.22, 1.25, -0.27);
-  const barBlue = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.12, 0.46), blueMat); barBlue.position.set(-0.22, 1.25,  0.27);
-
-  g.add(lower, doorL, doorR, trunk, roof, sideWin, windF, windR, hoodStripe, bumpF, bumpR, barBase, barRed, barBlue);
-  g.userData = { barRed, barBlue, redMat, blueMat };
-  return g;
-}
-
-function createBarrier3D() {
-  const g = new THREE.Group();
-  const amberMat = new THREE.MeshBasicMaterial({ color: '#f59e0b', toneMapped: false });
-  const board = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.34, 1.68), HAZ_MATS.board);
-  board.position.set(0, 0.72, 0);
-  const legL = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.88, 0.08), HAZ_MATS.dark); legL.position.set(0, 0.44, -0.72);
-  const legR = legL.clone(); legR.position.z = 0.72;
-  const beaconL = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 6), amberMat); beaconL.position.set(0, 0.96, -0.68);
-  const beaconR = beaconL.clone(); beaconR.position.z = 0.68;
-  g.add(board, legL, legR, beaconL, beaconR);
-
-  const cones = [];
-  [[-0.65, -0.65], [-0.55, 0.0], [-0.65, 0.65]].forEach(([cx, cz]) => {
-    const cg = new THREE.Group();
-    const base = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.04, 0.32), HAZ_MATS.dark); base.position.y = 0.02;
-    const cone = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.64, 10), HAZ_MATS.cone); cone.position.y = 0.35;
-    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.095, 0.14, 10), HAZ_MATS.strip); band.position.y = 0.42;
-    cg.add(base, cone, band);
-    cg.position.set(cx, 0, cz);
-    g.add(cg);
-    cones.push(cg);
-  });
-  g.userData = { beaconL, beaconR, amberMat, cones };
-  return g;
-}
-
-function createJumpRamp3D() {
-  const g = new THREE.Group();
-  const rampLen = 3.4, rampW = 1.88, rampH = 0.78;
-  const slopeLen = Math.hypot(rampLen, rampH);
-  const slopeAng = Math.atan2(rampH, rampLen);
-  const deck = new THREE.Mesh(new THREE.BoxGeometry(slopeLen, 0.07, rampW), HAZ_MATS.deck);
-  deck.rotation.z = slopeAng;
-  deck.position.set(0, rampH * 0.5, 0);
-  [-rampW * 0.5, rampW * 0.5].forEach(sz => {
-    const rail = new THREE.Mesh(new THREE.BoxGeometry(slopeLen, 0.06, 0.06), HAZ_MATS.neon);
-    rail.rotation.z = slopeAng;
-    rail.position.set(0, rampH * 0.5 + 0.04, sz);
-    const prop = new THREE.Mesh(new THREE.BoxGeometry(0.12, rampH, 0.08), HAZ_MATS.steel);
-    prop.position.set(rampLen * 0.46, rampH * 0.5, sz);
-    g.add(rail, prop);
-  });
-  const backPanel = new THREE.Mesh(new THREE.BoxGeometry(0.10, rampH, rampW), HAZ_MATS.steel);
-  backPanel.position.set(rampLen * 0.48, rampH * 0.5, 0);
-  g.add(deck, backPanel);
-  return g;
-}
-
-function clearRideHazards() {
-  rideHazards.forEach(h => rideWorld.remove(h.mesh));
-  rideHazards.length = 0;
-}
-
-function spawnRideHazard(type, xPos, laneZ) {
-  let mesh, halfX, halfZ, speedRel = 0;
-  if (type === 'police') {
-    mesh = createPoliceCar3D();
-    halfX = 2.25; halfZ = 0.96; speedRel = 4.2; // cruising slowly forward at ~15 km/h!
-  } else if (type === 'ramp') {
-    mesh = createJumpRamp3D();
-    halfX = 1.75; halfZ = 1.04;
-  } else {
-    mesh = createBarrier3D();
-    halfX = 0.65; halfZ = 0.96;
-  }
-  mesh.position.set(xPos, 0, laneZ);
-  rideWorld.add(mesh);
-  rideHazards.push({ type, mesh, laneZ, halfX, halfZ, speedRel, passed: false, hit: false, sirenPlayed: false, launched: false });
-}
 
 // 3D Particle Effects Pool (Tiny Hot Sparks + Aerosol/Paint Mist + Air Burst + Soft Billowing Smoke Sprites!)
 const fxParticles = [];
@@ -3323,7 +3149,6 @@ function setGarageVisible(show) {
     scene.fog.density = 0.036;
     skidMarks.forEach(s => rideWorld.remove(s.mesh));
     skidMarks.length = 0;
-    clearRideHazards();
     policeSirenLight.intensity = 0;
   } else {
     scene.background.set('#040916');
@@ -3332,16 +3157,21 @@ function setGarageVisible(show) {
   }
 }
 
-function renderWantedUI() {
+function renderWantedUI(isEscaping = false, escapeRemSec = 0) {
   const box = $('gtaWantedBox');
   if (!box) return;
   const w = state.wanted || 0;
-  box.classList.toggle('hot', w > 0);
+  box.classList.toggle('hot', w > 0 && !isEscaping);
+  box.classList.toggle('escaping', w > 0 && isEscaping);
   for (let i = 1; i <= 3; i++) {
     const el = $('ws' + i);
     if (el) el.classList.toggle('on', i <= w);
   }
-  if ($('wantedTxt')) $('wantedTxt').textContent = w > 0 ? '경찰 추격!' : '';
+  if ($('wantedTxt')) {
+    if (w <= 0) $('wantedTxt').textContent = '';
+    else if (isEscaping) $('wantedTxt').textContent = `도주 ${escapeRemSec}초`;
+    else $('wantedTxt').textContent = '경찰 추격!';
+  }
 }
 
 function warpToSeoulSpot(spotKey, silent = false) {
@@ -3540,7 +3370,6 @@ function setCamMode(mode) {
     state.steerAng = 0;
     state.rideSpeed = 28;
     state.rideDistM = 0;
-    clearRideHazards();
     renderWantedUI();
     state.skidding = false; state.skidMode = 'none'; state.skidHeld = false; state.skidAutoTimer = 0; state.sprinting = false;
     state.skidPhase = 0; state.skidElapsed = 0; state.prevRearWorld = null;
@@ -4048,6 +3877,7 @@ function generateOrder() {
   const targetFW = pickOther(WHEELS, state.bike.frontWheel);
   const targetRW = pickOther(WHEELS, state.bike.rearWheel);
   const targetBar = pickOther(BARS, state.bike.bar);
+  const targetSaddle = pickOther(SADDLES, state.bike.saddle);
 
   // Smart Siwoo Weak-Spot Mode: 3자리 - 2자리 받아내림 (e.g., 500-70, 300-80, 200-60) on quick repair orders!
   const wantQuick3Minus2 = (lvl === 1 && Math.random() < (hasRecentMiss ? 0.45 : 0.30));
@@ -4102,15 +3932,21 @@ function generateOrder() {
       htmlText = `"<span class="kw">${targetBike.koName}</span> 차대에 앞바퀴 <span class="kw">${targetFW.name}</span>, 핸들은 <span class="kw">${targetBar.name}</span>! <span class="kw">뒷바퀴 펑크</span>도 펌프로 채워주세요!"`;
       plainText = `${targetBike.koName} 차대에 앞바퀴 ${targetFW.name}, 핸들은 ${targetBar.name}! 뒷바퀴 펑크도 펌프로 채워주세요!`;
     } else {
+      req.saddle = targetSaddle.id;
       needChain = true;
+      items.push({ label: `안장 ${targetSaddle.name}`, price: pPrice(targetSaddle) });
       items.push({ label: '녹슨 체인 정비', price: 80 });
-      htmlText = `"<span class="kw">${targetBike.koName}</span>에 앞바퀴 <span class="kw">${targetFW.name}</span>, 핸들은 <span class="kw">${targetBar.name}</span> 부탁해요! <span class="kw">녹슨 체인 기름칠</span>도 꼭 해주세요."`;
-      plainText = `${targetBike.koName}에 앞바퀴 ${targetFW.name}, 핸들은 ${targetBar.name} 부탁해요! 녹슨 체인 기름칠도 꼭 해주세요.`;
+      htmlText = `"<span class="kw">${targetBike.koName}</span>에 앞바퀴 <span class="kw">${targetFW.name}</span>, 핸들 <span class="kw">${targetBar.name}</span>, 안장은 <span class="kw">${targetSaddle.name}</span>! <span class="kw">체인 기름칠</span>도 해주세요."`;
+      plainText = `${targetBike.koName}에 앞바퀴 ${targetFW.name}, 핸들 ${targetBar.name}, 안장은 ${targetSaddle.name}! 체인 기름칠도 해주세요.`;
     }
   } else {
-    // Stage 3: Tricky negation reading + discount coupon + borrowing practice!
+    // Stage 3: Tricky negation reading + discount coupon + ALL flagship bikes (Bolide HR / L96 / BT / T4) + saddles!
     const wrongBar = pickOther(BARS, targetBar.id);
-    const fameBikes = [BIKE_BY_ID.cervelo_t4, BIKE_BY_ID.bt_edge, BIKE_BY_ID.bt_stealth, BIKE_BY_ID.look_r96, BIKE_BY_ID.look_875_madison, BIKE_BY_ID.dosnoventa_detroit];
+    const fameBikes = [
+      BIKE_BY_ID.bolide_hr, BIKE_BY_ID.look_l96, BIKE_BY_ID.pinarello_maat,
+      BIKE_BY_ID.cervelo_t4, BIKE_BY_ID.bt_edge, BIKE_BY_ID.bt_stealth,
+      BIKE_BY_ID.look_r96, BIKE_BY_ID.look_875_madison, BIKE_BY_ID.dosnoventa_detroit
+    ].filter(Boolean);
     const proBike = pick(fameBikes);
     req.modelId = proBike.id;
     req.bar = targetBar.id;
@@ -4126,10 +3962,12 @@ function generateOrder() {
       htmlText = `"<span class="kw">${proBike.koName}</span>에 핸들은 <span class="kw-not">${wrongBar.name} 말고</span> <span class="kw">${targetBar.name}</span>! 뒷바퀴 <span class="kw">${targetRW.name}</span>, <span class="kw">체인 기름칠</span>, <span class="kw">100원 할인 쿠폰</span> 쓸게요!"`;
       plainText = `${proBike.koName}에 핸들은 ${wrongBar.name} 말고 ${targetBar.name}! 뒷바퀴 ${targetRW.name}, 체인 기름칠, 100원 할인 쿠폰 쓸게요!`;
     } else {
+      req.saddle = targetSaddle.id;
       pumpTarget = 'front';
+      items.push({ label: `안장 ${targetSaddle.name}`, price: pPrice(targetSaddle) });
       items.push({ label: '앞바퀴 펌프 수리', price: 60 });
-      htmlText = `"<span class="kw">${proBike.koName}</span> 맞춰주세요! 핸들은 <span class="kw-not">${wrongBar.name} 말고</span> <span class="kw">${targetBar.name}</span>, 뒷바퀴는 <span class="kw">${targetRW.name}</span>, <span class="kw">앞바퀴 펑크</span>도 수리 부탁해요!"`;
-      plainText = `${proBike.koName} 맞춰주세요! 핸들은 ${wrongBar.name} 말고 ${targetBar.name}, 뒷바퀴는 ${targetRW.name}, 앞바퀴 펑크도 수리 부탁해요!`;
+      htmlText = `"<span class="kw">${proBike.koName}</span> 맞춰주세요! 핸들은 <span class="kw-not">${wrongBar.name} 말고</span> <span class="kw">${targetBar.name}</span>, 뒷바퀴 <span class="kw">${targetRW.name}</span>, 안장 <span class="kw">${targetSaddle.name}</span>, <span class="kw">앞바퀴 펑크</span>도 수리!"`;
+      plainText = `${proBike.koName} 맞춰주세요! 핸들은 ${wrongBar.name} 말고 ${targetBar.name}, 뒷바퀴 ${targetRW.name}, 안장 ${targetSaddle.name}, 앞바퀴 펑크도 수리!`;
     }
   }
 
@@ -4446,6 +4284,7 @@ function submitChange() {
 }
 
 function startNextOrder() {
+  if (typeof closeWrenchSpin === 'function') closeWrenchSpin(false);
   state.appMode = 'work';
   $('orderCard').style.display = 'flex';
   $('showcaseCard').classList.remove('active');
@@ -4544,6 +4383,7 @@ function renderShowroom() {
 }
 
 function openShowcaseBike(b, isOwned) {
+  if (typeof closeWrenchSpin === 'function') closeWrenchSpin(false);
   state.appMode = 'showcase';
   state.phase = 'build';
   state.bolts = { front: 0, rear: 0, stem: 0 };
@@ -4909,10 +4749,9 @@ $('bgmResetBtn').onclick = () => {
   showToast('🔄 기본 플레이리스트로 복원됨');
 };
 
-// Preload YouTube API & show compact top-right mini-video dock immediately!
-ensureYtApi();
+// Lazy-load YouTube API only when BGM is actually opened/played (faster initial mobile boot!)
 updateBgmUI();
-$('showroomBtn').onclick = () => { renderShowroom(); $('showroomModal').classList.add('open'); };
+$('showroomBtn').onclick = () => { if (typeof closeWrenchSpin === 'function') closeWrenchSpin(false); renderShowroom(); $('showroomModal').classList.add('open'); };
 document.querySelectorAll('#srFilter .seg-btn').forEach(b => b.onclick = () => {
   srFilterMode = b.dataset.f;
   document.querySelectorAll('#srFilter .seg-btn').forEach(x => x.classList.toggle('active', x === b));
@@ -4937,7 +4776,20 @@ $('reportBtn').onclick = () => {
   $('reportModal').classList.add('open');
 };
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => $(b.dataset.close).classList.remove('open'));
-$('resetSaveBtn').onclick = () => { localStorage.removeItem(SAVE_KEY); location.reload(); };
+let resetArmTimer = null;
+$('resetSaveBtn').onclick = () => {
+  const btn = $('resetSaveBtn');
+  if (!btn.dataset.armed) {
+    btn.dataset.armed = '1';
+    const prevTxt = btn.textContent;
+    btn.textContent = '⚠️ 한 번 더 누르면 삭제';
+    if (resetArmTimer) clearTimeout(resetArmTimer);
+    resetArmTimer = setTimeout(() => { delete btn.dataset.armed; btn.textContent = prevTxt; }, 3500);
+    return;
+  }
+  localStorage.removeItem(SAVE_KEY);
+  location.reload();
+};
 
 /* ================= 12. MAIN 60FPS ANIMATION LOOP ================= */
 const clock = new THREE.Clock();
@@ -5101,6 +4953,7 @@ function animate() {
       get hitCooldown() { return state.hitCooldown; }, set hitCooldown(v) { state.hitCooldown = v; },
       get wanted() { return state.wanted; }, set wanted(v) { state.wanted = v; },
       get escapeTimer() { return state.escapeTimer; }, set escapeTimer(v) { state.escapeTimer = v; },
+      heading: state.bikeHeading,
       skidding: skidActive,
     };
 
@@ -5120,10 +4973,15 @@ function animate() {
           SFX.policeSiren();
           showToast(reason === 'skid' ? '🚔 경찰 앞 스키딩! 양천경찰 추격!' : `🚔 경찰 추격 ★${state.wanted}!`);
         },
+        onMissionArrive(doneName, reward, nextName) {
+          save.cash += reward; persist(); renderHud();
+          SFX.gtaPass();
+          showToast(`🎯 ${doneName} 도착! +₩${reward} · 다음: ${nextName}`);
+        },
         onWantedEscaped() {
           const reward = 350 + state.wanted * 150;
           state.wanted = 0; state.escapeTimer = 0;
-          renderWantedUI();
+          renderWantedUI(false, 0);
           save.cash += reward; persist(); renderHud();
           showToast(`✨ 경찰 따돌림 성공! +₩${reward}`);
         },
@@ -5142,6 +5000,12 @@ function animate() {
       });
       if ($('gtaZoneTxt') && worldInfo && worldInfo.zoneName) {
         $('gtaZoneTxt').textContent = '📍 ' + worldInfo.zoneName;
+      }
+      if ($('gtaMissionTxt') && worldInfo && worldInfo.missionName) {
+        $('gtaMissionTxt').textContent = `🎯 ${worldInfo.missionName} · ${worldInfo.missionDistM}m`;
+      }
+      if (state.wanted > 0 && worldInfo) {
+        renderWantedUI(worldInfo.isEscaping, worldInfo.escapeRemSec);
       }
       seoulGtaWorld.drawMinimap($('gtaMinimap'), state.bikeX, state.bikeZ, state.bikeHeading, state.wanted);
     }
@@ -5725,10 +5589,7 @@ function applyQAHook() {
     const yawNow = 0.38;
     bikeRoot.rotation.set(-0.18, yawNow, -0.036);
     bikeRoot.position.set(0.50 * (1 - Math.cos(yawNow)), 0, state.laneZ + 0.50 * Math.sin(yawNow));
-    clearRideHazards();
-    spawnRideHazard('police', 8.8, 1.55);
-    spawnRideHazard('barrier', 17.5, -1.65);
-    spawnRideHazard('ramp', 25.0, 0.0);
+    if (seoulGtaWorld) seoulGtaWorld.setQaShowcaseScene('intersection');
     // Realistic thin 700x25c black rubber skid ribbon behind rear wheel!
     let prevX = bikeRoot.position.x - 0.485 * Math.cos(yawNow);
     let prevZ = bikeRoot.position.z + 0.485 * Math.sin(yawNow);
@@ -5757,10 +5618,7 @@ function applyQAHook() {
     state.bikeY = 1.15; state.bikeVy = 2.6;
     bikeRoot.position.set(0, 1.15, 0);
     bikeRoot.rotation.set(0.06, 0.0, 0.24);
-    clearRideHazards();
-    spawnRideHazard('ramp', -2.4, 0.0);
-    spawnRideHazard('barrier', 3.6, 0.0);
-    spawnRideHazard('police', 12.2, -1.75);
+    if (seoulGtaWorld) seoulGtaWorld.setQaShowcaseScene('ipark');
     camera.position.set(-3.85, 1.72, 3.35);
     controls.target.set(1.6, 0.88, -0.20);
     controls.update();
