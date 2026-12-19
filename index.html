@@ -1030,20 +1030,24 @@
     gap: 7px;
   }
   .cat-tabs {
-    display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    display: flex;
+    align-items: center;
     gap: 3px;
+    overflow-x: auto;
+    scrollbar-width: none;
     background: rgba(255, 255, 255, 0.045);
     padding: 3px;
     border-radius: 11px;
     border: 1px solid rgba(255, 255, 255, 0.07);
   }
+  .cat-tabs::-webkit-scrollbar { display: none; }
   .cat-tab {
+    flex: 1 0 auto;
     border: none;
     background: transparent;
     color: #94a3b8;
     border-radius: 8px;
-    padding: 6px 1px;
+    padding: 6px 4px;
     font-size: 10px;
     font-weight: 700;
     cursor: pointer;
@@ -1679,6 +1683,7 @@
         <button class="cat-tab" data-cat="rearWheel">뒷휠</button>
         <button class="cat-tab" data-cat="bar">핸들</button>
         <button class="cat-tab" data-cat="saddle">안장(10)</button>
+        <button class="cat-tab" data-cat="pedal">페달(10)</button>
       </div>
       <div class="part-scroll" id="partScroll"></div>
       <div class="action-row">
@@ -1864,6 +1869,18 @@ const SADDLES = [
   { id: 'fizik_antares_red', name: '피직 안타레스',   p1: 160, p2: 180 },
   { id: 'fabric_scoop_mint', name: '패브릭 체레스트', p1: 150, p2: 160 },
   { id: 'prologo_gold',      name: '프롤로고 24K골드', p1: 260, p2: 280 },
+];
+const PEDALS = [
+  { id: 'strap_black',  name: '블랙 스트랩',     p1: 40,  p2: 50 },
+  { id: 'strap_red',    name: '레드 스트랩',     p1: 60,  p2: 70 },
+  { id: 'strap_gold',   name: '골드 스트랩',     p1: 80,  p2: 90 },
+  { id: 'strap_mint',   name: '체레스트 스트랩', p1: 70,  p2: 80 },
+  { id: 'strap_purple', name: '네온 퍼플',       p1: 70,  p2: 80 },
+  { id: 'mks_silver',   name: 'MKS 실버 클립',   p1: 110, p2: 120 },
+  { id: 'mks_black',    name: 'MKS 블랙 트랙',   p1: 90,  p2: 100 },
+  { id: 'mtb_gold',     name: 'CNC 골드 평페달', p1: 100, p2: 110 },
+  { id: 'spd_red',      name: 'SPD 레드 클릿',   p1: 130, p2: 140 },
+  { id: 'look_carbon',  name: '룩 카본 클릿',    p1: 160, p2: 180 },
 ];
 const SADDLE_MOUNTS = {
   classic:     [-0.264, 0.930, 0],
@@ -2150,7 +2167,7 @@ let state = {
   order: null,
   readFailed: false,
   mathFailed: false,
-  bike: { modelId: 'unknown_lv1', colorId: 'stock', frontWheel: 'chrome', rearWheel: 'chrome', bar: 'riser', saddle: 'selle_flite' },
+  bike: { modelId: 'unknown_lv1', colorId: 'stock', frontWheel: 'chrome', rearWheel: 'chrome', bar: 'riser', saddle: 'selle_flite', pedal: 'strap_black' },
   bolts: { front: 0, rear: 0, stem: 0 },
   pumpTarget: null, pumpPsi: 100,
   needChain: false, chainProg: 100,
@@ -2604,7 +2621,7 @@ function getBrandDecalTex(bike) {
 /* ================= 5. LOAD ALL BLENDER 5.3 + CYCLES BAKED + POLY HAVEN CC0 + 3D HANDS ================= */
 const loader = new GLTFLoader();
 const ASSETS = {
-  frames: {}, wheels: {}, bars: {}, saddles: {}, vehicles: {},
+  frames: {}, wheels: {}, bars: {}, saddles: {}, pedals: {}, vehicles: {},
   crankset: null, chain: null, turntable: null, roomBaked: null, propsReal: null,
   handWrench: null, handSpray: null, handsPump: null, handPaint: null,
 };
@@ -2614,8 +2631,9 @@ const loadQueue = [
   ...['trispoke', 'deeprim', 'disc', 'corima', 'princeton', 'chrome'].map(k => ({ type: 'wheels', k, url: `assets/models/wheel_${k}.glb` })),
   ...['drop', 'bullhorn', 'riser', 'tt'].map(k => ({ type: 'bars', k, url: `assets/models/bar_${k}.glb` })),
   ...SADDLES.map(s => ({ type: 'saddles', k: s.id, url: `assets/models/saddle_${s.id}.glb` })),
+  ...PEDALS.map(p => ({ type: 'pedals', k: p.id, url: `assets/models/pedal_${p.id}.glb` })),
   ...['sedan', 'taxi', 'suv', 'bus'].map(k => ({ type: 'vehicles', k, url: `assets/models/car_${k}.glb` })),
-  { type: 'single', k: 'crankset',   url: 'assets/models/fixie_crankset.glb' },
+  { type: 'single', k: 'crankset',   url: 'assets/models/fixie_crankset_bare.glb' },
   { type: 'single', k: 'chain',      url: 'assets/models/fixie_chain.glb' },
   { type: 'single', k: 'turntable',  url: 'assets/models/turntable_stand.glb' },
   { type: 'single', k: 'roomBaked',  url: 'assets/models/garage_room_baked.glb' },
@@ -2935,6 +2953,7 @@ const handAnim = {
 };
 
 let activeFrameObj = null, activeFWObj = null, activeRWObj = null, activeBarObj = null, activeSaddleObj = null;
+let activePedalRObj = null, activePedalLObj = null;
 let crankObj = null, chainObj = null, chainMatRefs = [], riderCtrl = null;
 
 function enhanceMaterials(root) {
@@ -3254,6 +3273,25 @@ function rebuild3DBike() {
     const sm = SADDLE_MOUNTS[bSpec.shape] || SADDLE_MOUNTS.classic;
     activeSaddleObj.position.set(sm[0], sm[1], sm[2]);
     bikeRoot.add(activeSaddleObj);
+  }
+
+  // 5. Swappable 3D Pedals (10 Blender-sculpted models mounted on exact CNC crank-arm spindle tips)
+  if (activePedalRObj && activePedalRObj.parent) activePedalRObj.parent.remove(activePedalRObj);
+  if (activePedalLObj && activePedalLObj.parent) activePedalLObj.parent.remove(activePedalLObj);
+  activePedalRObj = null;
+  activePedalLObj = null;
+  const pedKey = (state.bike.pedal && ASSETS.pedals[state.bike.pedal]) ? state.bike.pedal : 'strap_black';
+  if (crankObj && ASSETS.pedals[pedKey]) {
+    activePedalRObj = ASSETS.pedals[pedKey].clone(true);
+    activePedalRObj.position.set(0.1566, -0.0509, 0.0825);
+    activePedalRObj.rotation.z = -crankObj.rotation.z;
+    crankObj.add(activePedalRObj);
+
+    activePedalLObj = ASSETS.pedals[pedKey].clone(true);
+    activePedalLObj.position.set(-0.1566, 0.0509, -0.0825);
+    activePedalLObj.scale.z = -1; // Mirror across Z so toe clips stay pointing forward (+X) & straps stay UP (+Y)
+    activePedalLObj.rotation.z = -crankObj.rotation.z;
+    crankObj.add(activePedalLObj);
   }
 
   updateChainAndTireVisuals();
@@ -4302,6 +4340,7 @@ function generateOrder() {
     rearWheel: pick(WHEELS).id,
     bar: pick(BARS).id,
     saddle: pick(SADDLES).id,
+    pedal: pick(PEDALS).id,
   };
 
   const req = {};
@@ -4515,6 +4554,14 @@ function renderPartCards() {
       card.onclick = () => selectPart('saddle', s.id);
       sc.appendChild(card);
     });
+  } else if (state.activeCat === 'pedal') {
+    PEDALS.forEach(p => {
+      const card = document.createElement('button');
+      card.className = 'part-card frame-card' + (state.bike.pedal === p.id ? ' selected' : '');
+      card.innerHTML = `<img class="bar-thumb" src="assets/thumbs/pedal_${p.id}.webp" alt="${p.name}" loading="lazy"><div class="p-name">${p.name}</div><div class="p-price">${pPrice(p)}원</div>`;
+      card.onclick = () => selectPart('pedal', p.id);
+      sc.appendChild(card);
+    });
   }
 }
 
@@ -4554,6 +4601,8 @@ function selectPart(key, val) {
     flyCam(0.95, 1.18, 1.15, 0.34, 0.84, 0);
   } else if (key === 'saddle') {
     flyCam(-0.88, 1.24, 1.06, -0.26, 0.94, 0);
+  } else if (key === 'pedal') {
+    flyCam(0.32, 0.44, 0.86, 0.02, 0.27, 0.06);
   } else if (key === 'modelId') {
     const nb = BIKE_BY_ID[val];
     state.bike.colorId = 'stock';
@@ -4828,7 +4877,7 @@ function openShowcaseBike(b, isOwned) {
   state.bolts = { front: 0, rear: 0, stem: 0 };
   state.pumpTarget = null; state.pumpPsi = 100;
   state.needChain = false; state.chainProg = 100;
-  state.bike = { modelId: b.id, colorId: 'stock', frontWheel: b.defaultFW, rearWheel: b.defaultRW, bar: b.defaultBar, saddle: b.defaultSaddle || 'fizik_arione' };
+  state.bike = { modelId: b.id, colorId: 'stock', frontWheel: b.defaultFW, rearWheel: b.defaultRW, bar: b.defaultBar, saddle: b.defaultSaddle || 'fizik_arione', pedal: state.bike.pedal || 'strap_black' };
   $('orderCard').style.display = 'none';
   $('showcaseCard').classList.add('active');
   $('scTitle').textContent = `${b.koName} ${isOwned ? '★ 보유' : '· 미리보기'}`;
@@ -5822,6 +5871,11 @@ function animate() {
       rearRps: rRps, frontRps: fRps, rustFrac,
       isRiding: false, isSkidding: false, isAirborne: false, isAeroWheel: isAeroW,
     });
+  }
+  // Keep swappable 3D pedals level horizontally in BOTH garage spin and open-world riding!
+  if (crankObj) {
+    if (activePedalRObj) activePedalRObj.rotation.z = -crankObj.rotation.z;
+    if (activePedalLObj) activePedalLObj.rotation.z = -crankObj.rotation.z;
   }
 
   // --- ANIMATE 1ST-PERSON 3D GLOVED MECHANIC HANDS + CC0 TOOLS ---
