@@ -32,6 +32,7 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
 
   const colliders = [];
   const jumpRamps = [];
+  let carSpeedCd = 0;
   const trafficLights = [];
   const fountainJets = [];
   const trafficCars = [];
@@ -1426,7 +1427,7 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
     g.position.set(rx, 0.01, rz);
     g.rotation.y = headingRad;
     rideWorld.add(g);
-    jumpRamps.push({ x: rx, z: rz, heading: headingRad, len, halfW: w * 0.58, height: h, cooldown: 0 });
+    jumpRamps.push({ x: rx, z: rz, heading: headingRad, len, halfW: w * 0.58, height: h, cooldown: 0, mesh: g });
   }
   addOpenWorldRamp(34,    2.7, 0);
   addOpenWorldRamp(108,   2.7, 0);
@@ -1617,6 +1618,8 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
     { kind: 'police', x:   2.70, z: -26,    heading: -Math.PI / 2, speed: 9.2 },
     { kind: 'police', x: -38,    z: -74.7,  heading: Math.PI,      speed: 9.8 },
     { kind: 'police', x:  74.7,  z:  52,    heading: Math.PI / 2,  speed: 9.5 },
+    { kind: 'police', x: -74.7,  z: -36,    heading: Math.PI / 2,  speed: 10.2 },
+    { kind: 'police', x:  66,    z:   2.70, heading: 0,            speed: 10.4 },
     { kind: 'taxi',   x: -10,    z:  -2.70, heading: Math.PI,      speed: 10.5 },
     { kind: 'taxi',   x:  18,    z:   2.70, heading: 0,            speed: 10.2 },
     { kind: 'taxi',   x: -96,    z:   2.70, heading: 0,            speed: 10.4 },
@@ -1675,6 +1678,98 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
     rideWorld.add(h);
     return { cfg, h };
   });
+
+  function attachGtaProps(props) {
+    if (!props) return;
+    // 1. Replace ALL police patrol cars with Blender 5.3 Korean Police Cruiser (dual red/blue lightbar strobe!)
+    if (props.police_car) {
+      trafficCars.forEach(car => {
+        if (car.kind !== 'police') return;
+        while (car.mesh.children.length) car.mesh.remove(car.mesh.children[0]);
+        const model = props.police_car.clone(true);
+        let redMat = null, blueMat = null;
+        model.traverse(n => {
+          if (!n.isMesh) return;
+          n.castShadow = true;
+          n.receiveShadow = false;
+          if (n.material) {
+            const nm = (n.name || '').toLowerCase();
+            if (nm.includes('policered')) {
+              n.material = n.material.clone();
+              n.material.toneMapped = false;
+              redMat = n.material;
+            } else if (nm.includes('policeblue')) {
+              n.material = n.material.clone();
+              n.material.toneMapped = false;
+              blueMat = n.material;
+            }
+          }
+        });
+        const sh = new THREE.Mesh(new THREE.PlaneGeometry(5.1, 2.2), carShadowMat);
+        sh.rotation.x = -Math.PI / 2; sh.position.set(0, 0.022, 0);
+        carShadowMeshes.push(sh);
+        const beam = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 2.8), carBeamMat);
+        beam.rotation.x = -Math.PI / 2; beam.position.set(4.8, 0.024, 0);
+        car.mesh.add(model, sh, beam);
+        car.mesh.userData = { redMat, blueMat };
+      });
+    }
+    // 2. Replace ALL smashable cones & barricades with Blender 5.3 beveled models
+    smashProps.forEach(sp => {
+      const src = sp.kind === 'barricade' ? props.barricade : props.cone;
+      if (!src) return;
+      while (sp.mesh.children.length) sp.mesh.remove(sp.mesh.children[0]);
+      const m = src.clone(true);
+      if (sp.kind === 'barricade') {
+        m.rotation.y = Math.PI / 2;
+        m.scale.set(1.25, 1.05, 1.15);
+      } else {
+        m.scale.setScalar(1.18);
+      }
+      m.traverse(n => { if (n.isMesh) { n.castShadow = true; } });
+      sp.mesh.add(m);
+    });
+    // 3. Upgrade ALL 8 jump ramps visually to Blender 5.3 steel + neon chevron wedge ramps
+    if (props.jump_ramp) {
+      jumpRamps.forEach(rp => {
+        if (!rp.mesh) return;
+        while (rp.mesh.children.length) rp.mesh.remove(rp.mesh.children[0]);
+        const m = props.jump_ramp.clone(true);
+        m.scale.set(rp.len / 4.2, rp.height / 1.05, (rp.halfW / 0.58) / 2.6);
+        m.traverse(n => { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; } });
+        rp.mesh.add(m);
+      });
+    }
+    // 4. Add 4 lit Seoul Bus Stop Shelters on main avenue sidewalks
+    if (props.bus_stop) {
+      [[18, 9.2, 0], [-22, -9.2, Math.PI], [86, 9.2, 0], [-86, -9.2, Math.PI]].forEach(([bx, bz, ry]) => {
+        const bs = props.bus_stop.clone(true);
+        bs.position.set(bx, 0.16, bz);
+        bs.rotation.y = ry;
+        bs.traverse(n => {
+          if (!n.isMesh) return;
+          n.castShadow = true;
+          if (n.name && n.name.toLowerCase().includes('adbox') && n.material) {
+            n.material = n.material.clone();
+            if (n.material.emissive) n.material.emissive.set('#60a5fa');
+            n.material.emissiveIntensity = 0.55;
+            n.material.color.set('#cbd5e1');
+          }
+        });
+        rideWorld.add(bs);
+      });
+    }
+    // 5. Add 4 Korean Overhead 3-Signal Traffic Light Gantries at Sinjeong-negeori intersection
+    if (props.traffic_light) {
+      [[-8.2, 8.2, Math.PI / 2], [8.2, -8.2, -Math.PI / 2], [62, 8.2, Math.PI / 2], [-62, -8.2, -Math.PI / 2]].forEach(([tx, tz, ry]) => {
+        const tl = props.traffic_light.clone(true);
+        tl.position.set(tx, 0.16, tz);
+        tl.rotation.y = ry;
+        tl.traverse(n => { if (n.isMesh) n.castShadow = true; });
+        rideWorld.add(tl);
+      });
+    }
+  }
 
   function attachRealVehicles(vehicles) {
     if (!vehicles) return;
@@ -1944,21 +2039,33 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
       if (car.kind === 'police' && dToPlayer < closestPoliceD) { closestPoliceD = dToPlayer; closestPolice = car; }
 
       if (car.kind === 'police' && car.mesh.userData.redMat) {
-        const active = (player.wanted > 0 || dToPlayer < 26);
-        car.mesh.userData.redMat.color.set(active ? (flashRed ? '#ff1e1e' : '#2a0808') : '#991b1b');
-        car.mesh.userData.blueMat.color.set(active ? (!flashRed ? '#1d8cff' : '#081b38') : '#1e40af');
+        const active = (player.wanted > 0 || dToPlayer < 30);
+        const rm = car.mesh.userData.redMat, bm = car.mesh.userData.blueMat;
+        if (rm.emissive) {
+          rm.color.set(active ? (flashRed ? '#ff2424' : '#3a0a0a') : '#b91c1c');
+          rm.emissive.set(active ? (flashRed ? '#ff1e1e' : '#000000') : '#450a0a');
+          rm.emissiveIntensity = active && flashRed ? 6.5 : 0.4;
+          bm.color.set(active ? (!flashRed ? '#268cff' : '#0a1f44') : '#1d4ed8');
+          bm.emissive.set(active ? (!flashRed ? '#1d8cff' : '#000000') : '#0c2461');
+          bm.emissiveIntensity = active && !flashRed ? 6.5 : 0.4;
+        } else {
+          rm.color.set(active ? (flashRed ? '#ff1e1e' : '#2a0808') : '#991b1b');
+          bm.color.set(active ? (!flashRed ? '#1d8cff' : '#081b38') : '#1e40af');
+        }
       }
 
       if (!helpers.isQA) {
-        car.chasing = (car.kind === 'police' && player.wanted > 0 && dToPlayer < 88);
+        const chaseRange = 88 + Math.max(0, player.wanted - 1) * 9;
+        car.chasing = (car.kind === 'police' && player.wanted > 0 && dToPlayer < chaseRange);
         if (car.chasing) {
-          if (car.sirenTimer <= 0 && dToPlayer < 54) { car.sirenTimer = 2.6; helpers.onPoliceSiren(); }
+          if (car.sirenTimer <= 0 && dToPlayer < 58) { car.sirenTimer = 2.4; helpers.onPoliceSiren(); }
           car.sirenTimer = Math.max(0, car.sirenTimer - dt);
           const aimHeading = Math.atan2(-(player.z - car.z), player.x - car.x);
           const diff = normAngle(aimHeading - car.heading);
-          car.heading += Math.max(-1.8 * dt, Math.min(1.8 * dt, diff));
+          const turnRate = 1.85 + player.wanted * 0.16;
+          car.heading += Math.max(-turnRate * dt, Math.min(turnRate * dt, diff));
           car.targetHeading = car.heading;
-          const chaseSpd = 10.5 + player.wanted * 1.6;
+          const chaseSpd = 10.8 + player.wanted * 1.75;
           car.curSpeed = THREE.MathUtils.lerp(car.curSpeed, dToPlayer < 4.5 ? 2.0 : chaseSpd, 1 - Math.exp(-4.5 * dt));
           const nx = car.x + Math.cos(car.heading) * car.curSpeed * dt;
           const nz = car.z - Math.sin(car.heading) * car.curSpeed * dt;
@@ -2052,9 +2159,15 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
       policeSirenLight.intensity = 0.0;
     }
 
-    if (!helpers.isQA && closestPolice && closestPoliceD < 12.0 && player.skidding && player.speed > 24 && player.wanted === 0) {
-      helpers.onWantedTrigger('skid');
+    if (!helpers.isQA && closestPolice && player.wanted < 5) {
+      if (closestPoliceD < 14.0 && player.skidding && player.speed > 24 && player.wanted === 0) {
+        helpers.onWantedTrigger('skid');
+      } else if (closestPoliceD < 36.0 && player.speed > 115 && (carSpeedCd <= 0)) {
+        carSpeedCd = 7.0;
+        helpers.onWantedTrigger('speed');
+      }
     }
+    if (carSpeedCd > 0) carSpeedCd = Math.max(0, carSpeedCd - dt);
 
     let isEscaping = false, escapeRemSec = 0;
     if (!helpers.isQA && player.wanted > 0) {
@@ -2105,12 +2218,12 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
   function setQaShowcaseScene(mode) {
     if (mode === 'intersection') {
       trafficCars[0].x =  2.8; trafficCars[0].z = -2.2; trafficCars[0].heading = Math.PI * 0.88; trafficCars[0].targetHeading = trafficCars[0].heading;
-      trafficCars[3].x = -3.8; trafficCars[3].z = -2.7; trafficCars[3].heading = 0.08;           trafficCars[3].targetHeading = trafficCars[3].heading;
-      trafficCars[7].x = 16.5; trafficCars[7].z = -2.7; trafficCars[7].heading = Math.PI;        trafficCars[7].targetHeading = trafficCars[7].heading;
+      trafficCars[5].x = -3.8; trafficCars[5].z = -2.7; trafficCars[5].heading = 0.08;           trafficCars[5].targetHeading = trafficCars[5].heading;
+      trafficCars[9].x = 16.5; trafficCars[9].z = -2.7; trafficCars[9].heading = Math.PI;        trafficCars[9].targetHeading = trafficCars[9].heading;
     } else if (mode === 'ipark') {
-      trafficCars[3].x = -24; trafficCars[3].z = -2.7; trafficCars[3].heading = Math.PI; trafficCars[3].targetHeading = Math.PI;
+      trafficCars[5].x = -24; trafficCars[5].z = -2.7; trafficCars[5].heading = Math.PI; trafficCars[5].targetHeading = Math.PI;
       trafficCars[0].x = -12; trafficCars[0].z =  2.7; trafficCars[0].heading = 0;       trafficCars[0].targetHeading = 0;
-      trafficCars[7].x =   6; trafficCars[7].z = -2.7; trafficCars[7].heading = Math.PI; trafficCars[7].targetHeading = Math.PI;
+      trafficCars[9].x =   6; trafficCars[9].z = -2.7; trafficCars[9].heading = Math.PI; trafficCars[9].targetHeading = Math.PI;
     }
     trafficCars.forEach(c => { c.mesh.position.set(c.x, 0, c.z); c.mesh.rotation.y = c.heading; });
   }
@@ -2191,6 +2304,7 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
 
   return {
     attachRealVehicles,
+    attachGtaProps,
     step,
     drawMinimap,
     getZoneName,

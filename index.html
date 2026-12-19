@@ -987,6 +987,22 @@
     animation: none;
   }
   #gtaWantedBox.escaping .w-txt { color: #86efac; }
+  #chaseVignette {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 4;
+    opacity: 0;
+    transition: opacity 0.25s ease;
+  }
+  body.ride-open #chaseVignette.active {
+    opacity: 1;
+    animation: policeEdgePulse 0.9s ease-in-out infinite alternate;
+  }
+  @keyframes policeEdgePulse {
+    0%   { box-shadow: inset 0 0 68px 10px rgba(239, 68, 68, 0.34); }
+    100% { box-shadow: inset 0 0 68px 10px rgba(37, 99, 235, 0.34); }
+  }
   body.ride-open .gta-brand-box { display: none; }
   body.ride-open .joy-hint { display: none; }
   body.ride-open #showroomBtn,
@@ -1503,6 +1519,7 @@
 
 <canvas id="glCanvas"></canvas>
 <div id="vignette"></div>
+<div id="chaseVignette"></div>
 
 <div id="loader">
   <div class="load-logo">SIWOO FIXIE 3D</div>
@@ -1626,7 +1643,7 @@
           <span class="gta-cash" id="cashTxt">₩ 0</span>
         </div>
         <div id="gtaWantedBox">
-          <span class="w-star" id="ws1">★</span><span class="w-star" id="ws2">★</span><span class="w-star" id="ws3">★</span>
+          <span class="w-star" id="ws1">★</span><span class="w-star" id="ws2">★</span><span class="w-star" id="ws3">★</span><span class="w-star" id="ws4">★</span><span class="w-star" id="ws5">★</span>
           <span class="w-txt" id="wantedTxt"></span>
         </div>
         <div class="top-btns">
@@ -2621,7 +2638,7 @@ function getBrandDecalTex(bike) {
 /* ================= 5. LOAD ALL BLENDER 5.3 + CYCLES BAKED + POLY HAVEN CC0 + 3D HANDS ================= */
 const loader = new GLTFLoader();
 const ASSETS = {
-  frames: {}, wheels: {}, bars: {}, saddles: {}, pedals: {}, vehicles: {},
+  frames: {}, wheels: {}, bars: {}, saddles: {}, pedals: {}, vehicles: {}, gtaProps: {},
   crankset: null, chain: null, turntable: null, roomBaked: null, propsReal: null,
   handWrench: null, handSpray: null, handsPump: null, handPaint: null,
 };
@@ -2633,6 +2650,7 @@ const loadQueue = [
   ...SADDLES.map(s => ({ type: 'saddles', k: s.id, url: `assets/models/saddle_${s.id}.glb` })),
   ...PEDALS.map(p => ({ type: 'pedals', k: p.id, url: `assets/models/pedal_${p.id}.glb` })),
   ...['sedan', 'taxi', 'suv', 'bus'].map(k => ({ type: 'vehicles', k, url: `assets/models/car_${k}.glb` })),
+  ...['police_car', 'bus_stop', 'traffic_light', 'jump_ramp', 'cone', 'barricade'].map(k => ({ type: 'gtaProps', k, url: `assets/models/prop_${k}.glb` })),
   { type: 'single', k: 'crankset',   url: 'assets/models/fixie_crankset_bare.glb' },
   { type: 'single', k: 'chain',      url: 'assets/models/fixie_chain.glb' },
   { type: 'single', k: 'turntable',  url: 'assets/models/turntable_stand.glb' },
@@ -3046,7 +3064,10 @@ async function boot3D() {
     }, undefined, rej);
   })));
 
-  if (seoulGtaWorld) seoulGtaWorld.attachRealVehicles(ASSETS.vehicles);
+  if (seoulGtaWorld) {
+    seoulGtaWorld.attachRealVehicles(ASSETS.vehicles);
+    if (seoulGtaWorld.attachGtaProps) seoulGtaWorld.attachGtaProps(ASSETS.gtaProps);
+  }
 
   // 1. Cycles Ray-Traced Baked Architectural Garage Room (Real Global Illumination & AO!)
   ASSETS.roomBaked.traverse(n => {
@@ -3479,14 +3500,16 @@ function renderWantedUI(isEscaping = false, escapeRemSec = 0) {
   const w = state.wanted || 0;
   box.classList.toggle('hot', w > 0 && !isEscaping);
   box.classList.toggle('escaping', w > 0 && isEscaping);
-  for (let i = 1; i <= 3; i++) {
+  const vig = $('chaseVignette');
+  if (vig) vig.classList.toggle('active', w > 0 && !isEscaping);
+  for (let i = 1; i <= 5; i++) {
     const el = $('ws' + i);
     if (el) el.classList.toggle('on', i <= w);
   }
   if ($('wantedTxt')) {
     if (w <= 0) $('wantedTxt').textContent = '';
     else if (isEscaping) $('wantedTxt').textContent = `도주 ${escapeRemSec}초`;
-    else $('wantedTxt').textContent = '경찰 추격!';
+    else $('wantedTxt').textContent = w >= 4 ? '특급 수배!' : '경찰 추격!';
   }
 }
 
@@ -5537,11 +5560,14 @@ function animate() {
           showToast('🚀 점프대 이륙!');
         },
         onWantedTrigger(reason) {
-          state.wanted = Math.min(3, (state.wanted || 0) + 1);
+          state.wanted = Math.min(5, (state.wanted || 0) + 1);
           state.escapeTimer = 0;
           renderWantedUI();
           SFX.policeSiren();
-          showToast(reason === 'skid' ? '🚔 경찰 앞 스키딩! 양천경찰 추격!' : `🚔 경찰 추격 ★${state.wanted}!`);
+          const msg = reason === 'skid' ? `🚔 경찰 앞 스키딩! 추격 ★${state.wanted}`
+            : (reason === 'speed' ? `🚔 과속 단속! 추격 ★${state.wanted}`
+            : (reason === 'barricade' ? `🚔 차단막 돌파! 추격 ★${state.wanted}` : `🚔 경찰 추격 ★${state.wanted}!`));
+          showToast(msg);
         },
         onMissionArrive(doneName, reward, nextName) {
           if (save.records) save.records.totalDeliveries = (save.records.totalDeliveries || 0) + 1;
@@ -5551,7 +5577,7 @@ function animate() {
           showToast(`🎯 ${doneName} 도착! +₩${reward} · 다음: ${nextName}`);
         },
         onWantedEscaped() {
-          const reward = 350 + state.wanted * 150;
+          const reward = 350 + state.wanted * 200;
           state.wanted = 0; state.escapeTimer = 0;
           renderWantedUI(false, 0);
           save.cash += reward; persist(); renderHud();
@@ -5562,8 +5588,14 @@ function animate() {
           SFX.crash();
           emit3DParticles(new THREE.Vector3(ox, oy, oz), '#f97316', 18, 3.0, 5.2, 0.55, 'spark');
           emit3DParticles(new THREE.Vector3(ox, oy, oz), '#fde047', 12, 2.4, 4.4, 0.45, 'spark');
-          save.cash += 50; persist(); renderHud();
+          save.cash += kind === 'barricade' ? 90 : 50; persist(); renderHud();
           addTrickPoints('smash', kind === 'barricade' ? '💥 차단막 돌파!' : '💥 콘 파괴!', kind === 'barricade' ? 140 : 90, true);
+          if (kind === 'barricade' || (state.wanted < 5 && Math.random() < 0.35)) {
+            state.wanted = Math.min(5, (state.wanted || 0) + 1);
+            state.escapeTimer = 0;
+            renderWantedUI();
+            SFX.policeSiren();
+          }
         },
         onBumpCone(ox, oy, oz) {
           state.camShake = 0.10;
@@ -5579,7 +5611,7 @@ function animate() {
           SFX.crash();
           emit3DParticles(new THREE.Vector3(state.bikeX, 0.52, state.bikeZ), '#fde047', 16, 2.2, 4.5, 0.45, 'spark');
           if (type === 'police' || type === 'car') {
-            state.wanted = Math.min(3, (state.wanted || 0) + (type === 'police' ? 2 : 1));
+            state.wanted = Math.min(5, (state.wanted || 0) + (type === 'police' ? 2 : 1));
             state.escapeTimer = 0;
             renderWantedUI();
             SFX.policeSiren();
