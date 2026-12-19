@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no,viewport-fit=cover" />
+<title>SEOUL OVERDRIVE — Siwoo Fixie Rush</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+<style>
+  :root {
+    --glass: rgba(12, 16, 28, 0.42);
+    --line: rgba(255, 255, 255, 0.18);
+    --gold: #fcd34d;
+    --orange: #fb923c;
+    --cyan: #22d3ee;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #14172a; font-family: 'Space Grotesk', system-ui, -apple-system, sans-serif; color: #f8fafc; touch-action: none; }
+  #c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+
+  /* Subtle radial speed lines overlay (active during OVERDRIVE boost only!) */
+  #speedLines {
+    position: fixed; inset: 0; pointer-events: none; z-index: 4; opacity: 0;
+    transition: opacity 0.22s ease;
+    background:
+      radial-gradient(ellipse at 50% 52%, transparent 46%, rgba(251, 146, 60, 0.22) 86%, rgba(250, 204, 21, 0.45) 100%),
+      repeating-conic-gradient(from 0deg at 50% 52%, rgba(254, 240, 138, 0.0) 0deg 6deg, rgba(254, 240, 138, 0.26) 6.3deg 7.2deg, rgba(254, 240, 138, 0.0) 7.5deg 14deg);
+    -webkit-mask-image: radial-gradient(circle at 50% 52%, transparent 36%, black 76%);
+    mask-image: radial-gradient(circle at 50% 52%, transparent 36%, black 76%);
+  }
+  #speedLines.on { opacity: 1; }
+
+  /* Minimal Top Bar — leaves >92% of viewport pure 3D! */
+  #hud { position: fixed; inset: 0; pointer-events: none; z-index: 10; transition: opacity 0.35s ease; }
+  #hud.dim { opacity: 0; pointer-events: none; }
+
+  .top-left {
+    position: absolute; top: max(14px, env(safe-area-inset-top)); left: 16px;
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 14px; border-radius: 999px;
+    background: var(--glass); border: 1px solid var(--line);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  }
+  .score-val { font-family: 'Bebas Neue', sans-serif; font-size: 26px; letter-spacing: 1px; line-height: 1; color: #fff; font-variant-numeric: tabular-nums; }
+  .dist-val { font-size: 11px; font-weight: 700; color: rgba(248, 250, 252, 0.72); letter-spacing: 0.6px; border-left: 1px solid var(--line); padding-left: 10px; font-variant-numeric: tabular-nums; }
+  .combo-pill {
+    font-family: 'Bebas Neue', sans-serif; font-size: 18px; letter-spacing: 0.6px;
+    color: #0f172a; background: linear-gradient(135deg, #fde047, #fb923c);
+    padding: 1px 8px; border-radius: 999px; line-height: 1.15;
+    transform: scale(1); transition: transform 0.14s ease;
+    display: none;
+  }
+  .combo-pill.on { display: inline-block; }
+
+  .top-right {
+    position: absolute; top: max(14px, env(safe-area-inset-top)); right: 16px;
+    display: flex; gap: 8px; pointer-events: auto;
+  }
+  .icon-btn {
+    width: 38px; height: 38px; border-radius: 999px;
+    background: var(--glass); border: 1px solid var(--line);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    color: #fff; font-size: 16px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: transform 0.12s ease, background 0.15s ease;
+  }
+  .icon-btn:active { transform: scale(0.90); background: rgba(255,255,255,0.2); }
+
+  /* Floating Event Flash */
+  #flashMsg {
+    position: absolute; top: 18%; left: 50%; transform: translateX(-50%) scale(0.92);
+    font-family: 'Bebas Neue', sans-serif; font-size: 30px; letter-spacing: 2px;
+    color: #fef08a; text-shadow: 0 4px 18px rgba(0, 0, 0, 0.55);
+    opacity: 0; transition: opacity 0.18s ease, transform 0.18s ease;
+    white-space: nowrap;
+  }
+  #flashMsg.on { opacity: 1; transform: translateX(-50%) scale(1.0); }
+
+  /* Sleek Circular Arcade Speedometer + Radial Boost Ring */
+  .speed-wrap {
+    position: absolute; right: 18px; bottom: max(18px, env(safe-area-inset-bottom));
+    width: 112px; height: 112px; display: flex; align-items: center; justify-content: center;
+  }
+  .speed-wrap svg { position: absolute; inset: 0; transform: rotate(135deg); }
+  .speed-bg { fill: var(--glass); stroke: rgba(255,255,255,0.16); stroke-width: 7; }
+  .speed-arc { fill: none; stroke: url(#boostGrad); stroke-width: 7; stroke-linecap: round; transition: stroke-dashoffset 0.08s linear; }
+  .speed-inner { position: relative; text-align: center; }
+  .speed-num {
+    font-family: 'Bebas Neue', sans-serif; font-size: 42px; line-height: 0.92; letter-spacing: 0.5px;
+    color: #fff; font-variant-numeric: tabular-nums;
+    text-shadow: 0 2px 12px rgba(0,0,0,0.45);
+  }
+  .speed-num.boost { color: #fde047; }
+  .speed-unit { font-size: 9px; font-weight: 700; letter-spacing: 1.5px; color: rgba(255,255,255,0.72); }
+
+  /* Ultra-clean minimal controls */
+  .touch-left {
+    position: absolute; left: 16px; bottom: max(18px, env(safe-area-inset-bottom));
+    display: flex; gap: 10px; pointer-events: auto;
+  }
+  .steer-btn {
+    width: 58px; height: 58px; border-radius: 50%;
+    background: var(--glass); border: 1px solid var(--line);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    color: rgba(255,255,255,0.92); font-size: 26px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; transition: transform 0.1s ease, background 0.1s ease;
+  }
+  .steer-btn:active, .steer-btn.held { transform: scale(0.92); background: rgba(255,255,255,0.24); }
+
+  .action-bar {
+    position: absolute; right: 140px; bottom: max(22px, env(safe-area-inset-bottom));
+    display: flex; gap: 8px; pointer-events: auto;
+  }
+  .act-btn {
+    height: 46px; padding: 0 16px; border-radius: 999px;
+    background: var(--glass); border: 1px solid var(--line);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    color: #fff; font-family: 'Bebas Neue', sans-serif; font-size: 18px; letter-spacing: 1.2px;
+    cursor: pointer; transition: transform 0.1s ease, box-shadow 0.15s ease;
+  }
+  .act-btn.boost {
+    background: linear-gradient(135deg, rgba(250, 204, 21, 0.85), rgba(249, 115, 22, 0.92));
+    color: #0f172a; border-color: #fef08a;
+    box-shadow: 0 0 18px rgba(251, 146, 60, 0.45);
+  }
+  .act-btn.boost.empty { opacity: 0.45; box-shadow: none; background: var(--glass); color: #fff; border-color: var(--line); }
+  .act-btn:active { transform: scale(0.93); }
+
+  #hintBar {
+    position: absolute; bottom: max(12px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
+    font-size: 10.5px; letter-spacing: 1px; color: rgba(255,255,255,0.68);
+    text-shadow: 0 1px 6px rgba(0,0,0,0.6); transition: opacity 0.6s ease;
+    white-space: nowrap;
+  }
+  #hintBar.fade { opacity: 0; }
+  @media (max-width: 600px) {
+    #hintBar { display: none; }
+    .speed-wrap { width: 92px; height: 92px; right: 14px; bottom: max(16px, env(safe-area-inset-bottom)); }
+    .speed-num { font-size: 34px; }
+    .action-bar { right: 116px; bottom: max(18px, env(safe-area-inset-bottom)); gap: 6px; }
+    .act-btn { height: 42px; padding: 0 12px; font-size: 16px; }
+    .steer-btn { width: 52px; height: 52px; font-size: 24px; }
+  }
+
+  /* Live-Canvas Title Overlay (NO black wall!) */
+  #titleOverlay {
+    position: fixed; inset: 0; z-index: 20;
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+    padding-top: min(16vh, 130px);
+    background: linear-gradient(180deg, rgba(16, 18, 38, 0.35) 0%, rgba(16, 18, 38, 0.0) 48%, rgba(16, 18, 38, 0.32) 100%);
+    transition: opacity 0.45s ease;
+  }
+  #titleOverlay.hide { opacity: 0; pointer-events: none; }
+  .hero-kicker {
+    font-size: 11px; font-weight: 700; letter-spacing: 3.6px; color: #fde68a;
+    text-shadow: 0 2px 12px rgba(0,0,0,0.55); margin-bottom: 6px;
+  }
+  .hero-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(54px, 12vw, 108px);
+    line-height: 0.88; letter-spacing: 4px;
+    background: linear-gradient(180deg, #ffffff 10%, #fde68a 92%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 8px 28px rgba(0,0,0,0.52));
+    text-align: center;
+  }
+  .play-btn {
+    margin-top: auto; margin-bottom: max(12vh, 72px);
+    padding: 14px 48px; border-radius: 999px; border: 1.5px solid #fef08a;
+    background: linear-gradient(135deg, #fde047, #f97316);
+    color: #0f172a; font-family: 'Bebas Neue', sans-serif; font-size: 28px; letter-spacing: 3px;
+    cursor: pointer; box-shadow: 0 10px 36px rgba(249, 115, 22, 0.58);
+    transition: transform 0.14s ease, box-shadow 0.14s ease;
+  }
+  .play-btn:hover { transform: translateY(-2px) scale(1.03); box-shadow: 0 14px 44px rgba(251, 146, 60, 0.72); }
+  .play-btn:active { transform: scale(0.96); }
+
+  /* Crash Card */
+  #crashOverlay {
+    position: fixed; inset: 0; z-index: 25;
+    display: none; align-items: center; justify-content: center;
+    background: rgba(10, 12, 24, 0.45); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  }
+  #crashOverlay.on { display: flex; }
+  .crash-card {
+    width: min(320px, 86vw); padding: 26px 24px; border-radius: 22px; text-align: center;
+    background: rgba(14, 18, 32, 0.84); border: 1px solid rgba(255,255,255,0.22);
+    box-shadow: 0 20px 60px rgba(0,0,0,0.65);
+  }
+  .crash-title { font-family: 'Bebas Neue', sans-serif; font-size: 42px; letter-spacing: 2px; color: #fb923c; }
+  .crash-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 16px 0 20px; }
+  .stat-box { background: rgba(255,255,255,0.06); border-radius: 12px; padding: 10px 8px; }
+  .stat-lbl { font-size: 10px; letter-spacing: 1.4px; color: rgba(255,255,255,0.58); }
+  .stat-num { font-family: 'Bebas Neue', sans-serif; font-size: 28px; color: #fff; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="speedLines"></div>
+
+<div id="hud" class="dim">
+  <div class="top-left">
+    <span class="score-val" id="scoreVal">0</span>
+    <span class="combo-pill" id="comboPill">×2</span>
+    <span class="dist-val" id="distVal">0M</span>
+  </div>
+  <div class="top-right">
+    <button class="icon-btn" id="moodBtn" title="시간대 전환">🌅</button>
+    <button class="icon-btn" id="liveryBtn" title="바이크 컬러">🎨</button>
+    <button class="icon-btn" id="soundBtn" title="사운드">🔊</button>
+    <button class="icon-btn" id="restartBtn" title="다시 시작">↻</button>
+  </div>
+  <div id="flashMsg">CLOSE CALL!</div>
+
+  <div class="touch-left">
+    <button class="steer-btn" id="btnLeft" aria-label="Left">‹</button>
+    <button class="steer-btn" id="btnRight" aria-label="Right">›</button>
+  </div>
+  <div class="action-bar">
+    <button class="act-btn" id="btnJump">HOP</button>
+    <button class="act-btn boost" id="btnBoost">BOOST</button>
+  </div>
+  <div class="speed-wrap">
+    <svg viewBox="0 0 112 112">
+      <defs>
+        <linearGradient id="boostGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#22d3ee" />
+          <stop offset="60%" stop-color="#fde047" />
+          <stop offset="100%" stop-color="#fb923c" />
+        </linearGradient>
+      </defs>
+      <circle class="speed-bg" cx="56" cy="56" r="46" />
+      <circle class="speed-arc" id="boostArc" cx="56" cy="56" r="46" stroke-dasharray="216.8 289" stroke-dashoffset="0" />
+    </svg>
+    <div class="speed-inner">
+      <div class="speed-num" id="speedNum">52</div>
+      <div class="speed-unit">KM / H</div>
+    </div>
+  </div>
+  <div id="hintBar">A / D 조향 · SPACE 부스트 · J 점프 · S 스키딩 · M 시간대 · 1-3 컬러</div>
+</div>
+
+<div id="titleOverlay">
+  <div class="hero-kicker">SIWOO'S GOLDEN-HOUR FIXIE RUSH</div>
+  <div class="hero-title">SEOUL<br>OVERDRIVE</div>
+  <button class="play-btn" id="playBtn">PLAY</button>
+</div>
+
+<div id="crashOverlay">
+  <div class="crash-card">
+    <div class="crash-title">WIPEOUT!</div>
+    <div class="crash-stats">
+      <div class="stat-box"><div class="stat-lbl">SCORE</div><div class="stat-num" id="endScore">0</div></div>
+      <div class="stat-box"><div class="stat-lbl">BEST</div><div class="stat-num" id="endBest">0</div></div>
+      <div class="stat-box"><div class="stat-lbl">DIST</div><div class="stat-num" id="endDist">0M</div></div>
+      <div class="stat-box"><div class="stat-lbl">NEAR MISS</div><div class="stat-num" id="endNear">0</div></div>
+    </div>
+    <button class="play-btn" id="retryBtn" style="margin:0;width:100%;padding:12px 0;font-size:24px;">RIDE AGAIN</button>
+  </div>
+</div>
+
+<script type="module" src="./main.js"></script>
+</body>
+</html>
