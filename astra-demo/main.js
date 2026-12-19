@@ -4,6 +4,7 @@
 // =========================================================================
 
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
@@ -101,11 +102,15 @@ scene.add(hemiLight, rimLight);
 const sunVec = new THREE.Vector3(...MOODS.sunset.sunDir).normalize();
 let currentEnvRT = null;
 
-// ---- 3. WORLD, HERO FIXIE + RIDER, AUDIO & FX ----
-const world = createInfiniteWorld(THREE, scene, IS_MOBILE);
-const hero = createHeroBikeAndRider(THREE);
+// ---- 3. WORLD (BLENDER 5.3 GLBS + REAL CARS), REAL FIXIE GLB, AUDIO & FX ----
+const gltfLoader = new GLTFLoader();
+const texLoader = new THREE.TextureLoader();
+const world = createInfiniteWorld(THREE, scene, gltfLoader, texLoader, IS_MOBILE);
+const hero = createHeroBikeAndRider(THREE, gltfLoader);
 scene.add(hero.root);
 const audio = createAudioEngine();
+window.__astraReady = false;
+world.readyPromise.then(() => { window.__astraReady = true; });
 
 // 3D Wind Speed Streaks racing past the camera!
 const windLines = [];
@@ -197,7 +202,7 @@ const state = {
   padBoostTimer: 0,
   muted: false,
   flashTimer: 0,
-  qaFixedCam: false,
+  pov: false,
 };
 try { state.best = Number(localStorage.getItem(BEST_KEY) || 0); } catch (e) {}
 
@@ -217,6 +222,7 @@ window.addEventListener('keydown', e => {
   if (k === 'KeyJ') keys.jump = true;
   if (k === 'Enter' && (state.mode === 'title' || state.mode === 'crash')) startGame();
   if (k === 'KeyM') applyMood(moodOrder[(moodIdx + 1) % moodOrder.length]);
+  if (k === 'KeyC') { state.pov = !state.pov; flash(state.pov ? 'POV COCKPIT' : 'CHASE CAM', 0.8); }
   if (k === 'KeyR' && state.mode !== 'title') startGame();
   if (k === 'Digit1') { liveryIdx = 0; hero.setLivery(0); }
   if (k === 'Digit2') { liveryIdx = 1; hero.setLivery(1); }
@@ -248,9 +254,10 @@ $('playBtn').addEventListener('click', () => startGame());
 $('retryBtn').addEventListener('click', () => startGame());
 $('restartBtn').addEventListener('click', () => startGame());
 $('moodBtn').addEventListener('click', () => applyMood(moodOrder[(moodIdx + 1) % moodOrder.length]));
-$('liveryBtn').addEventListener('click', () => {
+$('povBtn')?.addEventListener('click', () => { state.pov = !state.pov; flash(state.pov ? 'POV COCKPIT' : 'CHASE CAM', 0.8); });
+$('liveryBtn').addEventListener('click', async () => {
   liveryIdx = (liveryIdx + 1) % LIVERIES.length;
-  const L = hero.setLivery(liveryIdx);
+  const L = await hero.setLivery(liveryIdx);
   flash(L.name, 0.9);
 });
 $('soundBtn').addEventListener('click', () => {
@@ -321,7 +328,7 @@ hero.setLivery(0);
 world.reset(18);
 
 const hash = location.hash;
-if (['#qa-sunset', '#qa-bridge', '#qa-boost', '#qa-day', '#qa-night', '#qa-play'].includes(hash)) {
+if (['#qa-sunset', '#qa-bridge', '#qa-boost', '#qa-day', '#qa-night', '#qa-pov', '#qa-play'].includes(hash)) {
   state.mode = 'play';
   $('titleOverlay').classList.add('hide');
   $('hud').classList.remove('dim');
@@ -330,8 +337,7 @@ if (['#qa-sunset', '#qa-bridge', '#qa-boost', '#qa-day', '#qa-night', '#qa-play'
   else applyMood('sunset');
 
   if (hash === '#qa-bridge') {
-    state.s = 148; // Right entering the grand red cable-stayed suspension bridge!
-    state.u = 2.6; state.speedKmh = 96;
+    state.s = 148; state.u = 2.6; state.speedKmh = 96;
     world.reset(state.s - 10);
   } else if (hash === '#qa-boost') {
     state.s = 172; state.u = 1.6; state.speedKmh = 152;
@@ -339,6 +345,9 @@ if (['#qa-sunset', '#qa-bridge', '#qa-boost', '#qa-day', '#qa-night', '#qa-play'
     world.reset(state.s - 10);
     flash('OVERDRIVE! ×4', 99);
     state.combo = 4; state.score = 1840;
+  } else if (hash === '#qa-pov') {
+    state.s = 152; state.u = 2.6; state.speedKmh = 114; state.pov = true;
+    world.reset(state.s - 10);
   } else if (hash === '#qa-sunset') {
     state.s = 40; state.u = 2.8; state.speedKmh = 88;
     world.reset(state.s - 10);
@@ -510,6 +519,7 @@ function tick(now) {
     skidding,
     airborne: state.alt > 0.1,
     altAbove: state.alt,
+    pov: state.pov,
   });
 
   // ---- Update World, Sky, Water, Player-Following Shadows ----
@@ -549,36 +559,52 @@ function tick(now) {
     else { p.m.rotation.x += p.rot.x * dt; p.m.rotation.y += p.rot.y * dt; p.m.material.opacity = 1 - p.life / p.maxLife; }
   }
 
-  // ---- Sweeping Dynamic Arcade Chase Camera ----
-  const fAhead = getTrackFrame(state.s + 18);
+  // ---- Sweeping Dynamic Arcade Chase Camera OR True ALPINE RUSH Handlebar POV! ----
+  const fAhead = getTrackFrame(state.s + (state.pov ? 22 : 18));
   const isTitle = state.mode === 'title';
-  const backDist = isTitle ? 4.4 : (state.boosting ? 4.2 : 4.65);
-  const sideOff = isTitle ? 1.45 : (-0.36 - steer * 0.50); // Closer hero framing + clear view of curves & valley!
-  const camH = isTitle ? 1.92 : (1.96 + state.alt * 0.45);
-  tmpTarget.set(
-    f.pos.x + f.right.x * (state.u + sideOff) - f.tangent.x * backDist,
-    f.pos.y + camH + bankY,
-    f.pos.z + f.right.z * (state.u + sideOff) - f.tangent.z * backDist
-  );
-  if (hash.startsWith('#qa-')) camPos.copy(tmpTarget);
-  else camPos.lerp(tmpTarget, Math.min(1, dt * (isTitle ? 3.5 : 8.5)));
+  if (state.pov && !isTitle) {
+    tmpTarget.set(
+      f.pos.x + f.right.x * state.u + f.tangent.x * 0.08,
+      f.pos.y + 1.12 + bankY + state.alt,
+      f.pos.z + f.right.z * state.u + f.tangent.z * 0.08
+    );
+    camPos.copy(tmpTarget);
+    const lookTarget = new THREE.Vector3(
+      fAhead.pos.x + fAhead.right.x * (state.u * 0.85),
+      fAhead.pos.y + 0.52 + state.alt * 0.35,
+      fAhead.pos.z + fAhead.right.z * (state.u * 0.85)
+    );
+    camera.position.copy(camPos);
+    camera.lookAt(lookTarget);
+  } else {
+    const backDist = isTitle ? 4.4 : (state.boosting ? 4.2 : 4.65);
+    const sideOff = isTitle ? 1.45 : (-0.36 - steer * 0.50);
+    const camH = isTitle ? 1.92 : (1.96 + state.alt * 0.45);
+    tmpTarget.set(
+      f.pos.x + f.right.x * (state.u + sideOff) - f.tangent.x * backDist,
+      f.pos.y + camH + bankY,
+      f.pos.z + f.right.z * (state.u + sideOff) - f.tangent.z * backDist
+    );
+    if (hash.startsWith('#qa-')) camPos.copy(tmpTarget);
+    else camPos.lerp(tmpTarget, Math.min(1, dt * (isTitle ? 3.5 : 8.5)));
 
-  if (state.shake > 0) {
-    state.shake = Math.max(0, state.shake - dt * 1.9);
-    camPos.x += (Math.random() - 0.5) * state.shake * 0.35;
-    camPos.y += (Math.random() - 0.5) * state.shake * 0.25;
+    if (state.shake > 0) {
+      state.shake = Math.max(0, state.shake - dt * 1.9);
+      camPos.x += (Math.random() - 0.5) * state.shake * 0.35;
+      camPos.y += (Math.random() - 0.5) * state.shake * 0.25;
+    }
+
+    const lookTarget = new THREE.Vector3(
+      fAhead.pos.x + fAhead.right.x * (state.u * 0.45),
+      fAhead.pos.y + 1.15 + state.alt * 0.25,
+      fAhead.pos.z + fAhead.right.z * (state.u * 0.45)
+    );
+    if (hash.startsWith('#qa-')) camLook.copy(lookTarget);
+    else camLook.lerp(lookTarget, Math.min(1, dt * 9.5));
+
+    camera.position.copy(camPos);
+    camera.lookAt(camLook);
   }
-
-  const lookTarget = new THREE.Vector3(
-    fAhead.pos.x + fAhead.right.x * (state.u * 0.45),
-    fAhead.pos.y + 1.15 + state.alt * 0.25,
-    fAhead.pos.z + fAhead.right.z * (state.u * 0.45)
-  );
-  if (hash.startsWith('#qa-')) camLook.copy(lookTarget);
-  else camLook.lerp(lookTarget, Math.min(1, dt * 9.5));
-
-  camera.position.copy(camPos);
-  camera.lookAt(camLook);
 
   // Subtle corner horizon roll + explosive FOV punch during OVERDRIVE!
   const tgtRoll = -steer * (state.boosting ? 0.085 : 0.045) + f.bank * 0.55;
