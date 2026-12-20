@@ -1003,6 +1003,59 @@
     0%   { box-shadow: inset 0 0 68px 10px rgba(239, 68, 68, 0.34); }
     100% { box-shadow: inset 0 0 68px 10px rgba(37, 99, 235, 0.34); }
   }
+  #remountBtn {
+    position: fixed;
+    left: 50%;
+    bottom: 132px;
+    transform: translateX(-50%);
+    z-index: 42;
+    display: none;
+    padding: 12px 24px;
+    border-radius: 999px;
+    border: 2px solid #2dffc6;
+    background: rgba(8, 28, 26, 0.88);
+    backdrop-filter: blur(10px);
+    color: #a7f3d0;
+    font-size: 16px;
+    font-weight: 900;
+    letter-spacing: -0.02em;
+    box-shadow: 0 0 24px rgba(45, 255, 198, 0.45);
+    cursor: pointer;
+    animation: remountPulse 0.85s ease-in-out infinite alternate;
+  }
+  #remountBtn.show { display: inline-flex; align-items: center; gap: 6px; }
+  @keyframes remountPulse {
+    0%   { transform: translateX(-50%) scale(1.0); }
+    100% { transform: translateX(-50%) scale(1.06); }
+  }
+  #bustedOverlay {
+    position: fixed;
+    left: 50%;
+    top: 8%;
+    transform: translateX(-50%);
+    z-index: 45;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    padding: 10px 24px;
+    border-radius: 14px;
+    border: 2px solid rgba(239, 68, 68, 0.85);
+    background: rgba(15, 10, 18, 0.86);
+    backdrop-filter: blur(12px);
+    box-shadow: 0 10px 34px rgba(239, 68, 68, 0.35);
+    pointer-events: none;
+    text-align: center;
+    max-width: 90vw;
+    white-space: nowrap;
+  }
+  #bustedOverlay.show { display: flex; }
+  #bustedOverlay .bst-title { font-size: 26px; font-weight: 900; letter-spacing: 0.14em; color: #f87171; text-shadow: 0 0 18px rgba(239,68,68,0.7); }
+  #bustedOverlay .bst-sub   { font-size: 13px; font-weight: 700; color: #e2e8f0; margin-top: 2px; white-space: nowrap; }
+  @media (max-width: 540px) {
+    #bustedOverlay { top: auto; bottom: 190px; left: 12px; transform: none; padding: 7px 14px; align-items: flex-start; }
+    #bustedOverlay .bst-title { font-size: 20px; letter-spacing: 0.1em; }
+    #bustedOverlay .bst-sub { font-size: 11px; }
+  }
   body.ride-open .gta-brand-box { display: none; }
   body.ride-open .joy-hint { display: none; }
   body.ride-open #showroomBtn,
@@ -1595,6 +1648,11 @@
     <button class="drift-btn" id="skidRightBtn">➡️ 우 스키딩</button>
   </div>
   <button class="skid-btn" id="skidBtn">🐟 물고기 스키딩!</button>
+  <button id="remountBtn">🚲 자전거 다시 타기</button>
+  <div id="bustedOverlay">
+    <div class="bst-title">BUSTED</div>
+    <div class="bst-sub" id="bustedSubTxt">양천경찰 체포! 수갑 채우는 중...</div>
+  </div>
 </div>
 
 <!-- Interactive Circular Finger-Spin Wrench Overlay -->
@@ -1847,6 +1905,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { createSeoulGtaWorld } from './seoul_gta_world.js';
 import { createRiderController } from './rider_ik.js';
+import { createCrashAndBustController } from './gta_crash_bust.js';
 
 const BIKES = window.FIXIE_BIKES;
 const BIKE_BY_ID = Object.fromEntries(BIKES.map(b => [b.id, b]));
@@ -2650,7 +2709,7 @@ const loadQueue = [
   ...SADDLES.map(s => ({ type: 'saddles', k: s.id, url: `assets/models/saddle_${s.id}.glb` })),
   ...PEDALS.map(p => ({ type: 'pedals', k: p.id, url: `assets/models/pedal_${p.id}.glb` })),
   ...['sedan', 'taxi', 'suv', 'bus'].map(k => ({ type: 'vehicles', k, url: `assets/models/car_${k}.glb` })),
-  ...['police_car', 'bus_stop', 'traffic_light', 'jump_ramp', 'cone', 'barricade'].map(k => ({ type: 'gtaProps', k, url: `assets/models/prop_${k}.glb` })),
+  ...['police_car', 'police_officer', 'bus_stop', 'traffic_light', 'jump_ramp', 'cone', 'barricade'].map(k => ({ type: 'gtaProps', k, url: `assets/models/prop_${k}.glb` })),
   { type: 'single', k: 'crankset',   url: 'assets/models/fixie_crankset_bare.glb' },
   { type: 'single', k: 'chain',      url: 'assets/models/fixie_chain.glb' },
   { type: 'single', k: 'turntable',  url: 'assets/models/turntable_stand.glb' },
@@ -2711,6 +2770,7 @@ const skidMarkTex = (() => {
 const skidMarkMat = new THREE.MeshBasicMaterial({ map: skidMarkTex, transparent: true, opacity: 0.74, depthWrite: false });
 
 let seoulGtaWorld = null;
+let crashBustCtrl = null;
 const policeSirenLight = new THREE.PointLight('#ff2020', 0.0, 15.0, 1.5);
 policeSirenLight.position.set(0, 2.0, 0);
 rideWorld.add(policeSirenLight);
@@ -2781,6 +2841,15 @@ function buildOutdoorRideWorld() {
   // Build FULL Yangcheon-gu Sinwol-dong · Mokdong Central IPARK We've Open-World Seoul GTA Map!
   seoulGtaWorld = createSeoulGtaWorld(THREE, rideWorld, {
     hanPanoTex, policeSirenLight, ridePassLampA, ridePassLampB, isMobile: false,
+  });
+  crashBustCtrl = createCrashAndBustController(THREE, rideWorld, {
+    onRemountSfx() { SFX.snap(); showToast('🚲 자전거 재탑승!'); },
+    onCuffSfx()    { SFX.snap(); },
+    onBustedFine(amt) {
+      save.cash = Math.max(0, (save.cash || 0) - amt);
+      persist(); renderHud();
+    },
+    onToast(msg) { showToast(msg); },
   });
 
   // 5. Sleek Compact Aero Red LED Taillight + Real SpotLight Headlight Beam + Grounded Tire Contact Shadow!
@@ -3067,6 +3136,9 @@ async function boot3D() {
   if (seoulGtaWorld) {
     seoulGtaWorld.attachRealVehicles(ASSETS.vehicles);
     if (seoulGtaWorld.attachGtaProps) seoulGtaWorld.attachGtaProps(ASSETS.gtaProps);
+  }
+  if (crashBustCtrl && ASSETS.gtaProps.police_officer) {
+    crashBustCtrl.setOfficerTemplate(ASSETS.gtaProps.police_officer);
   }
 
   // 1. Cycles Ray-Traced Baked Architectural Garage Room (Real Global Illumination & AO!)
@@ -3664,6 +3736,9 @@ function setCamMode(mode) {
   }
 
   if (mode === 'orbit') {
+    if (crashBustCtrl) crashBustCtrl.forceReset(bikeRoot);
+    if ($('remountBtn')) $('remountBtn').classList.remove('show');
+    if ($('bustedOverlay')) $('bustedOverlay').classList.remove('show');
     if (riderCtrl) riderCtrl.root.visible = false;
     setGarageVisible(true);
     RideAudio.stop();
@@ -3681,6 +3756,9 @@ function setCamMode(mode) {
     $('sprintBtn').classList.remove('sprinting');
     flyCam(1.48, 0.96, 2.86, 0.0, 0.52, 0.0);
   } else if (mode === 'walk') {
+    if (crashBustCtrl) crashBustCtrl.forceReset(bikeRoot);
+    if ($('remountBtn')) $('remountBtn').classList.remove('show');
+    if ($('bustedOverlay')) $('bustedOverlay').classList.remove('show');
     if (riderCtrl) riderCtrl.root.visible = false;
     setGarageVisible(true);
     RideAudio.stop();
@@ -3823,6 +3901,12 @@ const endSkid = () => {
 };
 $('skidBtn').addEventListener('pointerdown', e => { e.stopPropagation(); startSkid('fish'); });
 $('skidBtn').addEventListener('pointerup', e => { e.stopPropagation(); endSkid(); });
+if ($('remountBtn')) {
+  $('remountBtn').addEventListener('pointerdown', e => {
+    e.stopPropagation();
+    if (crashBustCtrl && crashBustCtrl.canRemountNow()) crashBustCtrl.remount(bikeRoot, state);
+  });
+}
 $('skidBtn').addEventListener('pointercancel', endSkid);
 $('skidBtn').addEventListener('pointerleave', endSkid);
 
@@ -4011,9 +4095,17 @@ window.addEventListener('keydown', e => {
   if (document.activeElement && ['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
   keyHeld[e.code] = true;
   if (state.camMode === 'ride') {
-    if (e.code === 'Space') { e.preventDefault(); startSkid('fish'); }
+    if (e.code === 'Space') {
+      e.preventDefault();
+      if (crashBustCtrl && crashBustCtrl.canRemountNow()) { crashBustCtrl.remount(bikeRoot, state); return; }
+      startSkid('fish');
+    }
     else if (e.code === 'KeyQ') { e.preventDefault(); startSkid('left'); }
-    else if (e.code === 'KeyE') { e.preventDefault(); startSkid('right'); }
+    else if (e.code === 'KeyE') {
+      e.preventDefault();
+      if (crashBustCtrl && crashBustCtrl.canRemountNow()) { crashBustCtrl.remount(bikeRoot, state); return; }
+      startSkid('right');
+    }
     else if (e.code === 'KeyR') { e.preventDefault(); startWheelie(); }
     else if (e.code === 'KeyJ') { e.preventDefault(); doBunnyHop(); }
     else if (e.code === 'KeyB') { e.preventDefault(); doBarspin(); }
@@ -5359,7 +5451,7 @@ function animate() {
     const joyDown = Math.min(1, Math.max(0, applyJoyCurve(joyVec.y), keyBrake));
     const steer = Math.max(-1, Math.min(1, applyJoyCurve(joyVec.x) + keySteer));
 
-    const isRideQA = ['#qa-ride', '#qa-ride-360', '#qa-ride-bolide', '#qa-ride-pov', '#qa-ride-action', '#qa-ride-jump', '#qa-gta-ipark', '#qa-gta-cross', '#qa-gta-lake', '#qa-gta-hangang', '#qa-gta-market', '#qa-gta-wheelie', '#qa-gta-fever', '#qa-gta-sunset'].includes(location.hash);
+    const isRideQA = ['#qa-ride', '#qa-ride-360', '#qa-ride-bolide', '#qa-ride-pov', '#qa-ride-action', '#qa-ride-jump', '#qa-gta-ipark', '#qa-gta-cross', '#qa-gta-lake', '#qa-gta-hangang', '#qa-gta-market', '#qa-gta-wheelie', '#qa-gta-fever', '#qa-gta-sunset', '#qa-gta-eject', '#qa-gta-busted'].includes(location.hash);
     const isSkidQA = ['#qa-ride', '#qa-ride-360', '#qa-ride-bolide', '#qa-ride-action', '#qa-gta-cross'].includes(location.hash);
     if (state.skidAutoTimer > 0 && !state.skidHeld && !isSkidQA) {
       state.skidAutoTimer = Math.max(0, state.skidAutoTimer - dt);
@@ -5548,6 +5640,7 @@ function animate() {
       heading: state.bikeHeading,
       skidding: skidActive,
       fever: state.feverActive,
+      isOnFoot: !!(crashBustCtrl && crashBustCtrl.getState() === 'onfoot'),
     };
 
     if (seoulGtaWorld) {
@@ -5606,7 +5699,7 @@ function animate() {
           state.bounceVx = nx * power * 5.2;
           state.bounceVz = nz * power * 5.2;
         },
-        onBump(type) {
+        onBump(type, kind, info) {
           state.camShake = type === 'wall' ? 0.22 : 0.36;
           SFX.crash();
           emit3DParticles(new THREE.Vector3(state.bikeX, 0.52, state.bikeZ), '#fde047', 16, 2.2, 4.5, 0.45, 'spark');
@@ -5615,7 +5708,17 @@ function animate() {
             state.escapeTimer = 0;
             renderWantedUI();
             SFX.policeSiren();
-            showToast(type === 'police' ? '🚔 경찰차 접촉! 추격 시작!' : '💥 차량 접촉! 주의 주행');
+            if (crashBustCtrl && info && info.impactSpd >= 28 && crashBustCtrl.getState() === 'riding') {
+              crashBustCtrl.triggerEjection(bikeRoot, riderCtrl?.root, state, info.nx || 0, info.nz || 0);
+            } else {
+              showToast(type === 'police' ? '🚔 경찰차 접촉! 추격 시작!' : '💥 차량 접촉! 주의 주행');
+            }
+          }
+        },
+        onPoliceCatch(carX, carZ) {
+          if (crashBustCtrl && crashBustCtrl.getState() !== 'busted') {
+            SFX.policeSiren();
+            crashBustCtrl.triggerBusted(bikeRoot, riderCtrl?.root, state, carX, carZ);
           }
         },
       });
@@ -5632,6 +5735,37 @@ function animate() {
         renderWantedUI(worldInfo.isEscaping, worldInfo.escapeRemSec);
       }
       seoulGtaWorld.drawMinimap($('gtaMinimap'), state.bikeX, state.bikeZ, state.bikeHeading, state.wanted);
+    }
+
+    // Crash Ejection / On-Foot Walk Back / Police Handcuff BUSTED Cutscene override!
+    if (crashBustCtrl && crashBustCtrl.getState() !== 'riding') {
+      const walkX = Math.max(-1, Math.min(1, applyJoyCurve(joyVec.x) + keySteer));
+      const walkY = Math.max(-1, Math.min(1, applyJoyCurve(-joyVec.y) + keyAccel - keyBrake));
+      const cbRes = crashBustCtrl.step(dt, t, bikeRoot, riderCtrl?.root, state, { x: walkX, y: walkY }, camera);
+      const rmBtn = $('remountBtn');
+      const bsOv = $('bustedOverlay');
+      if (rmBtn) rmBtn.classList.toggle('show', !!cbRes.canRemount);
+      if (bsOv) {
+        bsOv.classList.toggle('show', cbRes.state === 'busted');
+        if ($('bustedSubTxt') && cbRes.statusText) $('bustedSubTxt').textContent = cbRes.statusText;
+      }
+      if (cbRes.state === 'busted_done') {
+        state.wanted = 0; state.escapeTimer = 0; renderWantedUI(false, 0);
+        crashBustCtrl.forceReset(bikeRoot, 2.2);
+        if (bsOv) bsOv.classList.remove('show');
+        state.bikeX = -42; state.bikeZ = 2.7; state.bikeHeading = 0; state.rideSpeed = 0;
+        bikeRoot.position.set(state.bikeX, state.groundY || 0, state.bikeZ);
+        bikeRoot.rotation.set(0, 0, 0);
+        applyRidePreset(0, true);
+        showToast('양천경찰서에서 풀려났어요. 안전 라이딩!');
+      } else if (cbRes.active) {
+        if (cbRes.riderX !== undefined && seoulGtaWorld) seoulGtaWorld.drawMinimap($('gtaMinimap'), cbRes.riderX, cbRes.riderZ, state.bikeHeading, state.wanted);
+        if (useCinemaPost) { filmPass.uniforms.uTime.value = t; composer.render(); } else { renderer.render(scene, camera); }
+        return;
+      }
+    } else {
+      if ($('remountBtn')) $('remountBtn').classList.remove('show');
+      if ($('bustedOverlay')) $('bustedOverlay').classList.remove('show');
     }
 
     const totalYaw = state.bikeHeading + state.bikeYawSlip;
@@ -6394,6 +6528,24 @@ function applyQAHook() {
     bikeRoot.rotation.set(0, state.bikeHeading, 0);
     if (seoulGtaWorld) seoulGtaWorld.drawMinimap($('gtaMinimap'), state.bikeX, state.bikeZ, state.bikeHeading, 0);
     applyRidePreset(0, true);
+  } else if (location.hash === '#qa-gta-busted') {
+    openShowcaseBike(BIKE_BY_ID.bt_edge, true);
+    setCamMode('ride');
+    state.bikeX = -12; state.bikeZ = 2.5; state.bikeHeading = 0; state.rideSpeed = 0; state.wanted = 2;
+    renderWantedUI();
+    bikeRoot.position.set(state.bikeX, 0, state.bikeZ);
+    bikeRoot.rotation.set(0, 0, 0);
+    if (crashBustCtrl) {
+      crashBustCtrl.triggerBusted(bikeRoot, riderCtrl?.root, state, state.bikeX - 3.6, state.bikeZ + 0.5);
+    }
+  } else if (location.hash === '#qa-gta-eject') {
+    openShowcaseBike(BIKE_BY_ID.bt_edge, true);
+    setCamMode('ride');
+    state.bikeX = -12; state.bikeZ = 2.5; state.bikeHeading = 0; state.rideSpeed = 48; state.wanted = 1;
+    renderWantedUI();
+    if (crashBustCtrl) {
+      crashBustCtrl.triggerEjection(bikeRoot, riderCtrl?.root, state, 0, 1);
+    }
   } else if (location.hash === '#qa-gta-wheelie') {
     openShowcaseBike(BIKE_BY_ID.bt_edge, true);
     setCamMode('ride');

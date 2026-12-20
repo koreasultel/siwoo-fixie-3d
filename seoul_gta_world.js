@@ -2144,10 +2144,17 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
           if (typeof helpers.onSoftBounce === 'function') helpers.onSoftBounce(nx, nz, 1.35);
           if (player.hitCooldown <= 0) {
             player.hitCooldown = 0.95;
+            const impactSpd = player.speed;
             player.speed = Math.max(8, player.speed * 0.52);
-            helpers.onBump(car.kind === 'police' ? 'police' : 'car', car.kind);
+            helpers.onBump(car.kind === 'police' ? 'police' : 'car', car.kind, {
+              nx, nz, impactSpd, carX: car.x, carZ: car.z,
+            });
           }
         }
+      }
+      // Close-range police arrest trigger while wanted!
+      if (!helpers.isQA && car.kind === 'police' && player.wanted > 0 && dToPlayer < 4.4 && (player.speed < 24 || player.isOnFoot)) {
+        if (typeof helpers.onPoliceCatch === 'function') helpers.onPoliceCatch(car.x, car.z);
       }
     }
 
