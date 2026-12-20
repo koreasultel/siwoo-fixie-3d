@@ -44,6 +44,8 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
   let trafficPhaseTimer = 0;
   let ewGreenState = 'green';
   let nsGreenState = 'red';
+  let lastEwState = '';
+  let lastNsState = '';
 
   // ---- Smooth Terrain Elevation (Rideable Anyangcheon/Han-River Bike Overpass!) ----
   function getGroundHeight(x, z, curY = null) {
@@ -1668,7 +1670,7 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
       baseSpeed: cfg.speed, curSpeed: cfg.speed,
       halfL: cfg.kind === 'bus' ? 5.15 : 2.38,
       halfW: cfg.kind === 'bus' ? 1.38 : 1.02,
-      chasing: false, sirenTimer: 0, lastTurnKey: '',
+      chasing: false, sirenTimer: 0, lastTurnKey: '', nearMissCd: 0,
     });
   });
 
@@ -1740,8 +1742,9 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
         rp.mesh.add(m);
       });
     }
-    // 4. Add 4 lit Seoul Bus Stop Shelters on main avenue sidewalks
+    // 4. Add 4 lit Seoul Bus Stop Shelters on main avenue sidewalks (with real 6715 route-map ad panel!)
     if (props.bus_stop) {
+      const busAdMat = makeSignMat('6715 신월·목동', '양천구 간선버스 노선', '#0f2752', '#fef08a', '#38bdf8', 256, 384, false, false);
       [[18, 9.2, 0], [-22, -9.2, Math.PI], [86, 9.2, 0], [-86, -9.2, Math.PI]].forEach(([bx, bz, ry]) => {
         const bs = props.bus_stop.clone(true);
         bs.position.set(bx, 0.16, bz);
@@ -1749,11 +1752,8 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
         bs.traverse(n => {
           if (!n.isMesh) return;
           n.castShadow = true;
-          if (n.name && n.name.toLowerCase().includes('adbox') && n.material) {
-            n.material = n.material.clone();
-            if (n.material.emissive) n.material.emissive.set('#60a5fa');
-            n.material.emissiveIntensity = 0.55;
-            n.material.color.set('#cbd5e1');
+          if (n.name && n.name.toLowerCase().includes('adbox')) {
+            n.material = busAdMat;
           }
         });
         rideWorld.add(bs);
@@ -1811,7 +1811,7 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
   }
 
   let minimapFrame = 0;
-  function drawMinimap(canvasEl, px, pz, heading, wantedLevel) {
+  function drawMinimap(canvasEl, px, pz, heading, wantedLevel, fallenBikePos = null) {
     if (!canvasEl) return;
     minimapFrame++;
     if (minimapFrame % 2 !== 0) return;
@@ -1860,15 +1860,36 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
     ctx.fillStyle = '#86efac'; ctx.fillText('계남공원', toX(36),  toY(42));
     ctx.fillStyle = '#fca5a5'; ctx.fillText('한강길',   toX(152), toY(0));
 
-    // Active Mission Ping (Clamped to minimap border!)
+    // Active Mission Ping (Clamped to minimap border + directional arrow!)
     const m = MISSIONS[missionIdx];
     if (m) {
-      const mx = Math.max(-cx + 7, Math.min(cx - 7, toX(m.x)));
-      const my = Math.max(-cy + 7, Math.min(cy - 7, toY(m.z)));
+      const rx = toX(m.x), ry = toY(m.z);
+      const pad = 8;
+      const mx = Math.max(-cx + pad, Math.min(cx - pad, rx));
+      const my = Math.max(-cy + pad, Math.min(cy - pad, ry));
+      const offMap = Math.abs(rx) > cx - pad || Math.abs(ry) > cy - pad;
       const pulse = 4.2 + Math.sin(performance.now() * 0.008) * 1.4;
       ctx.strokeStyle = '#facc15'; ctx.lineWidth = 1.6;
       ctx.beginPath(); ctx.arc(mx, my, pulse, 0, Math.PI * 2); ctx.stroke();
-      ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(mx, my, 2.4, 0, Math.PI * 2); ctx.fill();
+      if (offMap) {
+        const ang = Math.atan2(ry, rx);
+        ctx.save(); ctx.translate(mx, my); ctx.rotate(ang);
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath(); ctx.moveTo(5.5, 0); ctx.lineTo(-3.5, -3.5); ctx.lineTo(-3.5, 3.5); ctx.closePath(); ctx.fill();
+        ctx.restore();
+      } else {
+        ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(mx, my, 2.4, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    // Dropped Bike Beacon while on foot!
+    if (fallenBikePos) {
+      const bx = Math.max(-cx + 7, Math.min(cx - 7, toX(fallenBikePos.x)));
+      const by = Math.max(-cy + 7, Math.min(cy - 7, toY(fallenBikePos.z)));
+      const bp = 4.5 + Math.sin(performance.now() * 0.011) * 1.6;
+      ctx.strokeStyle = '#2dffc6'; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.arc(bx, by, bp, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = '#2dffc6'; ctx.beginPath(); ctx.arc(bx, by, 2.8, 0, Math.PI * 2); ctx.fill();
     }
 
     const flash = Math.floor(performance.now() / 160) % 2 === 0;
@@ -1889,6 +1910,15 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
     ctx.beginPath(); ctx.moveTo(7.5, 0); ctx.lineTo(-5.5, -4.8); ctx.lineTo(-2.8, 0); ctx.lineTo(-5.5, 4.8);
     ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.restore();
+
+    // Crisp North badge
+    ctx.fillStyle = 'rgba(15,23,42,0.82)';
+    ctx.fillRect(cx - 7, 2, 14, 10);
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = '900 8px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('N', cx, 7.5);
   }
 
   // ---- 17. SOFT BOUNCE COLLISIONS, TRAFFIC AI, POLICE CHASE & MISSIONS ----
@@ -1968,14 +1998,18 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
     trafficPhaseTimer = (trafficPhaseTimer + dt) % 16.0;
     ewGreenState = trafficPhaseTimer < 6.4 ? 'green' : (trafficPhaseTimer < 8.0 ? 'yellow' : 'red');
     nsGreenState = trafficPhaseTimer < 8.0 ? 'red' : (trafficPhaseTimer < 14.4 ? 'green' : 'yellow');
-    for (let i = 0; i < trafficLights.length; i++) {
-      const tl = trafficLights[i];
-      tl.ewR.forEach(m => m.color.set(ewGreenState === 'red' ? '#ff2424' : '#3a0e0e'));
-      tl.ewY.forEach(m => m.color.set(ewGreenState === 'yellow' ? '#facc15' : '#382e08'));
-      tl.ewG.forEach(m => m.color.set(ewGreenState === 'green' ? '#22c55e' : '#0a3319'));
-      tl.nsR.forEach(m => m.color.set(nsGreenState === 'red' ? '#ff2424' : '#3a0e0e'));
-      tl.nsY.forEach(m => m.color.set(nsGreenState === 'yellow' ? '#facc15' : '#382e08'));
-      tl.nsG.forEach(m => m.color.set(nsGreenState === 'green' ? '#22c55e' : '#0a3319'));
+    if (ewGreenState !== lastEwState || nsGreenState !== lastNsState) {
+      lastEwState = ewGreenState;
+      lastNsState = nsGreenState;
+      for (let i = 0; i < trafficLights.length; i++) {
+        const tl = trafficLights[i];
+        tl.ewR.forEach(m => m.color.set(ewGreenState === 'red' ? '#ff2424' : '#3a0e0e'));
+        tl.ewY.forEach(m => m.color.set(ewGreenState === 'yellow' ? '#facc15' : '#382e08'));
+        tl.ewG.forEach(m => m.color.set(ewGreenState === 'green' ? '#22c55e' : '#0a3319'));
+        tl.nsR.forEach(m => m.color.set(nsGreenState === 'red' ? '#ff2424' : '#3a0e0e'));
+        tl.nsY.forEach(m => m.color.set(nsGreenState === 'yellow' ? '#facc15' : '#382e08'));
+        tl.nsG.forEach(m => m.color.set(nsGreenState === 'green' ? '#22c55e' : '#0a3319'));
+      }
     }
 
     for (let i = 0; i < fountainJets.length; i++) {
@@ -2069,12 +2103,23 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
           car.curSpeed = THREE.MathUtils.lerp(car.curSpeed, dToPlayer < 4.5 ? 2.0 : chaseSpd, 1 - Math.exp(-4.5 * dt));
           const nx = car.x + Math.cos(car.heading) * car.curSpeed * dt;
           const nz = car.z - Math.sin(car.heading) * car.curSpeed * dt;
-          let blocked = nx < LIMIT_MIN_X + 2 || nx > 148 || Math.abs(nz) > LIMIT_MAX_Z - 2;
-          for (let b = 0; b < colliders.length && !blocked; b++) {
-            const c = colliders[b];
-            if (nx > c.minX - 1.5 && nx < c.maxX + 1.5 && nz > c.minZ - 1.5 && nz < c.maxZ + 1.5) blocked = true;
+          const isCarBlocked = (tx, tz) => {
+            if (tx < LIMIT_MIN_X + 2 || tx > 148 || Math.abs(tz) > LIMIT_MAX_Z - 2) return true;
+            for (let b = 0; b < colliders.length; b++) {
+              const c = colliders[b];
+              if (tx > c.minX - 1.5 && tx < c.maxX + 1.5 && tz > c.minZ - 1.5 && tz < c.maxZ + 1.5) return true;
+            }
+            return false;
+          };
+          if (!isCarBlocked(nx, nz)) {
+            car.x = nx; car.z = nz;
+          } else if (!isCarBlocked(nx, car.z)) {
+            car.x = nx; car.heading += (diff >= 0 ? 0.9 : -0.9) * dt;
+          } else if (!isCarBlocked(car.x, nz)) {
+            car.z = nz; car.heading += (diff >= 0 ? 0.9 : -0.9) * dt;
+          } else {
+            car.heading += (diff >= 0 ? 1.9 : -1.9) * dt;
           }
-          if (!blocked) { car.x = nx; car.z = nz; } else { car.heading += 1.4 * dt; }
         } else {
           const hDiff = normAngle(car.targetHeading - car.heading);
           if (Math.abs(hDiff) > 0.01) car.heading += Math.max(-3.2 * dt, Math.min(3.2 * dt, hDiff));
@@ -2128,14 +2173,16 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
       car.mesh.position.set(car.x, 0, car.z);
       car.mesh.rotation.y = car.heading;
 
-      // Soft physical car bounce (no harsh teleport sideways!)
-      if (!helpers.isQA && dToPlayer < car.halfL + 1.4 && player.bikeY < (car.kind === 'bus' ? 2.9 : 1.42)) {
+      if (car.nearMissCd > 0) car.nearMissCd = Math.max(0, car.nearMissCd - dt);
+      // Soft physical car bounce + Near-Miss adrenaline bonus!
+      if (!helpers.isQA && dToPlayer < car.halfL + 2.6 && player.bikeY < (car.kind === 'bus' ? 2.9 : 1.42)) {
         const cH = Math.cos(car.heading), sH = Math.sin(car.heading);
         const rdx = player.x - car.x, rdz = player.z - car.z;
         const locX = rdx * cH - rdz * sH;
         const locZ = rdx * sH + rdz * cH;
         const padX = car.halfL + 0.50, padZ = car.halfW + 0.44;
         if (Math.abs(locX) < padX && Math.abs(locZ) < padZ) {
+          car.nearMissCd = 2.0;
           const pushSign = locZ >= 0 ? 1 : -1;
           const overlap = padZ - Math.abs(locZ);
           const nx = sH * pushSign, nz = cH * pushSign;
@@ -2150,6 +2197,10 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
               nx, nz, impactSpd, carX: car.x, carZ: car.z,
             });
           }
+        } else if (!player.isOnFoot && car.nearMissCd <= 0 && player.hitCooldown <= 0 && player.speed >= 36
+                   && Math.abs(locX) < padX + 0.95 && Math.abs(locZ) < padZ + 1.45) {
+          car.nearMissCd = 2.6;
+          if (typeof helpers.onNearMiss === 'function') helpers.onNearMiss(car.kind, player.speed);
         }
       }
       // Close-range police arrest trigger while wanted!
@@ -2211,6 +2262,13 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
     }
 
     if (!helpers.isQA) resolveWorldCollisions(player, helpers);
+    let missionArrow = '↑';
+    if (curM) {
+      const targetH = Math.atan2(-(curM.z - player.z), curM.x - player.x);
+      const rel = normAngle(targetH - (player.heading || 0));
+      const arrows = ['↑', '↖', '←', '↙', '↓', '↘', '→', '↗'];
+      missionArrow = arrows[Math.round(rel / (Math.PI / 4) + 8) % 8];
+    }
     return {
       zoneName: getZoneName(player.x, player.z),
       groundY,
@@ -2219,6 +2277,7 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
       escapeRemSec,
       missionName: curM ? curM.name : '',
       missionDistM: curM ? Math.round(Math.hypot(player.x - curM.x, player.z - curM.z)) : 0,
+      missionArrow,
     };
   }
 

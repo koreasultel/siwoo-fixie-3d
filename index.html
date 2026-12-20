@@ -2941,8 +2941,11 @@ function buildOutdoorRideWorld() {
 }
 buildOutdoorRideWorld();
 
-// 3D Particle Effects Pool (Tiny Hot Sparks + Aerosol/Paint Mist + Air Burst + Soft Billowing Smoke Sprites!)
+// 3D Particle Effects Pool (Zero-Churn Reused Sprites & Meshes — eliminates mobile GC & shader hiccups!)
 const fxParticles = [];
+const fxSparkFree = [];
+const fxMistFree = [];
+const fxSmokeFree = [];
 const sparkGeo = new THREE.SphereGeometry(0.0042, 6, 6);
 const mistGeo  = new THREE.SphereGeometry(0.012, 7, 7);
 const smokeTex = (() => {
@@ -2973,30 +2976,58 @@ function getCachedFxMat(colorHex, kind, isMist) {
   }
   return sparkMatCache[key];
 }
+function recycleFxParticle(pt) {
+  pt.mesh.visible = false;
+  if (pt.isSmoke) fxSmokeFree.push(pt.mesh);
+  else if (pt.isMist) fxMistFree.push(pt.mesh);
+  else fxSparkFree.push(pt.mesh);
+}
 function emit3DParticles(pos, colorHex, count = 16, spread = 1.6, grav = 4.2, life = 0.55, kind = 'spark') {
   const isSmoke = kind === 'smoke';
   const isMist = kind === 'mist' || kind === 'air' || kind === 'paint' || isSmoke;
   const mat = isSmoke ? null : getCachedFxMat(colorHex, kind, isMist);
   const maxActive = 64;
-  const actualCount = count;
-  for (let i = 0; i < actualCount; i++) {
+  for (let i = 0; i < count; i++) {
     if (fxParticles.length >= maxActive) {
-      const old = fxParticles.shift();
-      scene.remove(old.mesh);
-      if (old.isSmoke && old.mesh.material) old.mesh.material.dispose();
+      recycleFxParticle(fxParticles.shift());
     }
     let m;
     if (isSmoke) {
-      const smMat = new THREE.SpriteMaterial({ map: smokeTex, color: colorHex, transparent: true, opacity: 0.22, depthWrite: false });
-      m = new THREE.Sprite(smMat);
+      if (fxSmokeFree.length) {
+        m = fxSmokeFree.pop();
+        m.material.color.set(colorHex);
+        m.material.opacity = 0.22;
+        m.visible = true;
+      } else {
+        const smMat = new THREE.SpriteMaterial({ map: smokeTex, color: colorHex, transparent: true, opacity: 0.22, depthWrite: false });
+        m = new THREE.Sprite(smMat);
+        scene.add(m);
+      }
       m.scale.setScalar(0.09 + Math.random() * 0.05);
+    } else if (isMist) {
+      if (fxMistFree.length) {
+        m = fxMistFree.pop();
+        m.material = mat;
+        m.scale.setScalar(1);
+        m.visible = true;
+      } else {
+        m = new THREE.Mesh(mistGeo, mat);
+        scene.add(m);
+      }
     } else {
-      m = new THREE.Mesh(isMist ? mistGeo : sparkGeo, mat);
+      if (fxSparkFree.length) {
+        m = fxSparkFree.pop();
+        m.material = mat;
+        m.scale.setScalar(1);
+        m.visible = true;
+      } else {
+        m = new THREE.Mesh(sparkGeo, mat);
+        scene.add(m);
+      }
     }
     m.position.copy(pos);
     let vel;
     if (kind === 'smoke') {
-      // Billowing tire skid/road dust trailing opposite the bike's actual heading & rising gently!
       const bAng = (state.camMode === 'ride') ? (state.bikeHeading || 0) : 0;
       const bSpd = 2.4 + Math.random() * 2.6;
       const side = (Math.random() - 0.5) * spread;
@@ -3024,7 +3055,6 @@ function emit3DParticles(pos, colorHex, count = 16, spread = 1.6, grav = 4.2, li
         (Math.random() - 0.25) * spread
       );
     }
-    scene.add(m);
     fxParticles.push({ mesh: m, vel, grav, age: 0, life: life * (0.65 + Math.random() * 0.6), isMist, isSmoke, baseScale: isSmoke ? m.scale.x : 1 });
   }
 }
@@ -3120,18 +3150,31 @@ function enhanceMaterials(root) {
 
 async function boot3D() {
   let done = 0;
-  await Promise.all(loadQueue.map(item => new Promise((res, rej) => {
-    loader.load(item.url, gltf => {
-      if (item.type !== 'vehicles' && !['roomBaked', 'propsReal', 'handWrench', 'handSpray', 'handsPump', 'handPaint'].includes(item.k)) {
-        enhanceMaterials(gltf.scene);
-      }
-      if (item.type === 'single') ASSETS[item.k] = gltf.scene;
-      else ASSETS[item.type][item.k] = gltf.scene;
-      done++;
-      $('loadFill').style.width = Math.round((done / loadQueue.length) * 100) + '%';
-      res();
-    }, undefined, rej);
-  })));
+  let nextIdx = 0;
+  const concurrency = IS_MOBILE ? 6 : 10;
+  async function worker() {
+    while (nextIdx < loadQueue.length) {
+      const item = loadQueue[nextIdx++];
+      await new Promise(res => {
+        loader.load(item.url, gltf => {
+          if (item.type !== 'vehicles' && !['roomBaked', 'propsReal', 'handWrench', 'handSpray', 'handsPump', 'handPaint'].includes(item.k)) {
+            enhanceMaterials(gltf.scene);
+          }
+          if (item.type === 'single') ASSETS[item.k] = gltf.scene;
+          else ASSETS[item.type][item.k] = gltf.scene;
+          done++;
+          $('loadFill').style.width = Math.round((done / loadQueue.length) * 100) + '%';
+          res();
+        }, undefined, err => {
+          console.warn('ASSET_SKIP:', item.url, err);
+          done++;
+          $('loadFill').style.width = Math.round((done / loadQueue.length) * 100) + '%';
+          res();
+        });
+      });
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(concurrency, loadQueue.length) }, worker));
 
   if (seoulGtaWorld) {
     seoulGtaWorld.attachRealVehicles(ASSETS.vehicles);
@@ -3275,6 +3318,7 @@ async function boot3D() {
     riderCtrl = createRiderController(THREE, ASSETS.riderHoodie);
     riderCtrl.root.visible = false;
     bikeRoot.add(riderCtrl.root);
+    if (crashBustCtrl && crashBustCtrl.setRiderController) crashBustCtrl.setRiderController(riderCtrl);
   }
 
   rebuild3DBike();
@@ -3514,6 +3558,7 @@ function setGarageVisible(show) {
     scene.fog.density = 0.036;
     skidMarks.forEach(s => rideWorld.remove(s.mesh));
     skidMarks.length = 0;
+    if (typeof skidPool !== 'undefined') skidPool.forEach(s => { s.mesh.visible = false; s.active = false; s.age = 0; });
     policeSirenLight.intensity = 0;
   } else {
     applyTimeOfDay(state.timeOfDay || 'night', true);
@@ -5403,8 +5448,34 @@ const pRear  = new THREE.Vector3(-0.485, 0.340, 0.05);
 const pStem  = new THREE.Vector3(0.325, 0.855, 0.04);
 const pChain = new THREE.Vector3(-0.26, 0.31, 0.08);
 
+const _tmpFxPos = new THREE.Vector3();
+const _tmpCamUp = new THREE.Vector3();
+const _tmpOrbitOff = new THREE.Vector3();
+const _yUpAxis = new THREE.Vector3(0, 1, 0);
+const SKID_POOL_SIZE = 160;
+const skidPool = [];
+let skidPoolHead = 0;
+function spawnPooledSkid(px, pz, rotZ, segLen) {
+  let slot = skidPool[skidPoolHead];
+  if (!slot) {
+    const sm = new THREE.Mesh(skidMarkGeo, skidMarkMat);
+    sm.rotation.x = -Math.PI / 2;
+    rideWorld.add(sm);
+    slot = { mesh: sm, age: 0, active: false };
+    skidPool[skidPoolHead] = slot;
+  }
+  skidPoolHead = (skidPoolHead + 1) % SKID_POOL_SIZE;
+  slot.mesh.rotation.z = rotZ;
+  slot.mesh.scale.x = segLen + 0.05;
+  slot.mesh.position.set(px, 0.016, pz);
+  slot.mesh.visible = true;
+  slot.age = 0;
+  slot.active = true;
+}
+
 function animate() {
   requestAnimationFrame(animate);
+  if (document.hidden) { clock.getDelta(); return; }
   const dt = Math.min(0.05, clock.getDelta());
   const t = clock.elapsedTime;
 
@@ -5693,7 +5764,18 @@ function animate() {
         onBumpCone(ox, oy, oz) {
           state.camShake = 0.10;
           SFX.snap();
-          emit3DParticles(new THREE.Vector3(ox, oy, oz), '#fb923c', 6, 1.2, 2.2, 0.3, 'spark');
+          emit3DParticles(_tmpFxPos.set(ox, oy, oz), '#fb923c', 6, 1.2, 2.2, 0.3, 'spark');
+        },
+        onNearMiss(kind, spd) {
+          const bonus = kind === 'bus' ? 120 : (kind === 'police' ? 150 : 80);
+          save.cash = (save.cash || 0) + bonus;
+          state.feverGauge = Math.min(100, (state.feverGauge || 0) + 14);
+          persist(); renderHud(); renderFeverUI();
+          SFX.coin();
+          emit3DParticles(_tmpFxPos.set(state.bikeX, state.bikeY + 0.55, state.bikeZ), '#38bdf8', 10, 2.2, 2.0, 0.36, 'spark');
+          const lbl = kind === 'police' ? '🔥 경찰차 아슬아슬!' : (kind === 'bus' ? '⚡ 버스 칼치기!' : '⚡ 아슬아슬 회피!');
+          addTrickPoints('nearmiss', `${lbl} +₩${bonus}`, bonus, true);
+          showToast(`${lbl} +₩${bonus} · FEVER +14%`, 1100);
         },
         onSoftBounce(nx, nz, power = 1.0) {
           state.bounceVx = nx * power * 5.2;
@@ -5729,12 +5811,13 @@ function animate() {
         $('gtaZoneTxt').textContent = '📍 ' + worldInfo.zoneName;
       }
       if ($('gtaMissionTxt') && worldInfo && worldInfo.missionName) {
-        $('gtaMissionTxt').textContent = `🎯 ${worldInfo.missionName} · ${worldInfo.missionDistM}m`;
+        $('gtaMissionTxt').textContent = `🎯 ${worldInfo.missionArrow || '↑'} ${worldInfo.missionName} · ${worldInfo.missionDistM}m`;
       }
       if (state.wanted > 0 && worldInfo) {
         renderWantedUI(worldInfo.isEscaping, worldInfo.escapeRemSec);
       }
-      seoulGtaWorld.drawMinimap($('gtaMinimap'), state.bikeX, state.bikeZ, state.bikeHeading, state.wanted);
+      const fallenPos = crashBustCtrl && crashBustCtrl.getFallenBikePos ? crashBustCtrl.getFallenBikePos() : null;
+      seoulGtaWorld.drawMinimap($('gtaMinimap'), state.bikeX, state.bikeZ, state.bikeHeading, state.wanted, fallenPos);
     }
 
     // Crash Ejection / On-Foot Walk Back / Police Handcuff BUSTED Cutscene override!
@@ -5759,11 +5842,17 @@ function animate() {
         applyRidePreset(0, true);
         showToast('양천경찰서에서 풀려났어요. 안전 라이딩!');
       } else if (cbRes.active) {
-        if (cbRes.riderX !== undefined && seoulGtaWorld) seoulGtaWorld.drawMinimap($('gtaMinimap'), cbRes.riderX, cbRes.riderZ, state.bikeHeading, state.wanted);
+        if (bikeRoadShadow) bikeRoadShadow.visible = false;
+        if (bikeRideLights) bikeRideLights.visible = false;
+        if ($('speedMeta')) $('speedMeta').textContent = cbRes.state === 'busted' ? '🚨 양천경찰 체포' : '🚶 도보 복귀 중';
+        const fallenPos = crashBustCtrl && crashBustCtrl.getFallenBikePos ? crashBustCtrl.getFallenBikePos() : null;
+        if (cbRes.riderX !== undefined && seoulGtaWorld) seoulGtaWorld.drawMinimap($('gtaMinimap'), cbRes.riderX, cbRes.riderZ, state.bikeHeading, state.wanted, fallenPos);
         if (useCinemaPost) { filmPass.uniforms.uTime.value = t; composer.render(); } else { renderer.render(scene, camera); }
         return;
       }
     } else {
+      if (bikeRoadShadow) bikeRoadShadow.visible = true;
+      if (bikeRideLights) bikeRideLights.visible = true;
       if ($('remountBtn')) $('remountBtn').classList.remove('show');
       if ($('bustedOverlay')) $('bustedOverlay').classList.remove('show');
     }
@@ -5849,6 +5938,12 @@ function animate() {
       }
     }
 
+    for (let i = 0; i < skidPool.length; i++) {
+      const sp = skidPool[i];
+      if (!sp || !sp.active) continue;
+      sp.age += dt;
+      if (sp.age > 9.0) { sp.mesh.visible = false; sp.active = false; }
+    }
     for (let i = skidMarks.length - 1; i >= 0; i--) {
       const sm = skidMarks[i];
       sm.age += dt;
@@ -5865,24 +5960,14 @@ function animate() {
         const sdz = rearZ - state.prevRearWorld.z;
         const segLen = Math.hypot(sdx, sdz);
         if (segLen > 0.05) {
-          const sm = new THREE.Mesh(skidMarkGeo, skidMarkMat);
-          sm.rotation.x = -Math.PI / 2;
-          sm.rotation.z = Math.atan2(-sdz, sdx);
-          sm.scale.x = segLen + 0.05;
-          sm.position.set((rearX + state.prevRearWorld.x) * 0.5, 0.016, (rearZ + state.prevRearWorld.z) * 0.5);
-          rideWorld.add(sm);
-          skidMarks.push({ mesh: sm, age: 0 });
-          if (skidMarks.length > 160) {
-            const old = skidMarks.shift();
-            rideWorld.remove(old.mesh);
-          }
+          spawnPooledSkid((rearX + state.prevRearWorld.x) * 0.5, (rearZ + state.prevRearWorld.z) * 0.5, Math.atan2(-sdz, sdx), segLen);
           state.prevRearWorld.set(rearX, 0, rearZ);
         }
       } else {
         state.prevRearWorld = new THREE.Vector3(rearX, 0, rearZ);
       }
       if (Math.random() < 0.42 && state.rideSpeed > 18) {
-        emit3DParticles(new THREE.Vector3(rearX, 0.036, rearZ), '#94a3b8', 1, 0.22, -0.18, 0.42, 'smoke');
+        emit3DParticles(_tmpFxPos.set(rearX, 0.036, rearZ), '#94a3b8', 1, 0.22, -0.18, 0.42, 'smoke');
       }
     }
 
@@ -5980,9 +6065,8 @@ function animate() {
         camera.position.z += dZ;
         controls.target.x += dX;
         controls.target.z += dZ;
-        const off = camera.position.clone().sub(controls.target);
-        off.applyAxisAngle(new THREE.Vector3(0, 1, 0), 0.38 * dt);
-        camera.position.copy(controls.target).add(off);
+        _tmpOrbitOff.copy(camera.position).sub(controls.target).applyAxisAngle(_yUpAxis, 0.38 * dt);
+        camera.position.copy(controls.target).add(_tmpOrbitOff);
         controls.update();
         captureUserCamOffset();
       } else {
@@ -6004,8 +6088,8 @@ function animate() {
           desTgt.z + offZ
         );
         // Subtle dynamic horizon banking roll during aggressive cornering (zero zoom change!)
-        const upAxis = new THREE.Vector3(Math.sin(state.camRoll) * sT, Math.cos(state.camRoll), Math.sin(state.camRoll) * cT).normalize();
-        camera.up.copy(upAxis);
+        _tmpCamUp.set(Math.sin(state.camRoll) * sT, Math.cos(state.camRoll), Math.sin(state.camRoll) * cT).normalize();
+        camera.up.copy(_tmpCamUp);
         camera.lookAt(desTgt);
       }
     } else {
@@ -6094,8 +6178,7 @@ function animate() {
     const pt = fxParticles[i];
     pt.age += dt;
     if (pt.age >= pt.life) {
-      scene.remove(pt.mesh);
-      if (pt.isSmoke && pt.mesh.material) pt.mesh.material.dispose();
+      recycleFxParticle(pt);
       fxParticles.splice(i, 1);
       continue;
     }
@@ -6135,12 +6218,15 @@ function animate() {
 animate();
 
 window.addEventListener('resize', () => {
+  const pr = Math.min(window.devicePixelRatio || 1, 2.0);
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
+  renderer.setPixelRatio(pr);
   renderer.setSize(window.innerWidth, window.innerHeight);
+  composer.setPixelRatio(pr);
   composer.setSize(window.innerWidth, window.innerHeight);
   bloomPass.setSize(Math.max(1, Math.floor(window.innerWidth * bloomScale)), Math.max(1, Math.floor(window.innerHeight * bloomScale)));
-  if (smaaPass) smaaPass.setSize(Math.floor(window.innerWidth * composerPR), Math.floor(window.innerHeight * composerPR));
+  if (smaaPass) smaaPass.setSize(Math.max(1, Math.floor(window.innerWidth * pr)), Math.max(1, Math.floor(window.innerHeight * pr)));
 });
 
 // Optional QA screenshot hash hooks
