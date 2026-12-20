@@ -46,6 +46,28 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
   let nsGreenState = 'red';
   let lastEwState = '';
   let lastNsState = '';
+  let isRaining = false;
+  let curTimeMode = 'night';
+
+  // ---- Dynamic Rain Streaks (Single-Draw-Call LineSegments drifting around player!) ----
+  const RAIN_COUNT = 820;
+  const rainPos = new Float32Array(RAIN_COUNT * 6);
+  const rainSeeds = new Float32Array(RAIN_COUNT * 4);
+  for (let i = 0; i < RAIN_COUNT; i++) {
+    rainSeeds[i * 4 + 0] = (Math.random() - 0.5) * 44; // ox
+    rainSeeds[i * 4 + 1] = Math.random() * 18;          // oy
+    rainSeeds[i * 4 + 2] = (Math.random() - 0.5) * 44; // oz
+    rainSeeds[i * 4 + 3] = 16 + Math.random() * 9;      // fall speed
+  }
+  const rainGeo = new THREE.BufferGeometry();
+  rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
+  const rainMat = new THREE.LineBasicMaterial({
+    color: '#cbd5e1', transparent: true, opacity: 0.56, depthWrite: false, blending: THREE.AdditiveBlending,
+  });
+  const rainLines = new THREE.LineSegments(rainGeo, rainMat);
+  rainLines.frustumCulled = false;
+  rainLines.visible = false;
+  rideWorld.add(rainLines);
 
   // ---- Smooth Terrain Elevation (Rideable Anyangcheon/Han-River Bike Overpass!) ----
   function getGroundHeight(x, z, curY = null) {
@@ -1995,6 +2017,30 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
     skyDome.position.set(player.x, 0, player.z);
     if (lakeWaterTex) { lakeWaterTex.offset.x = (t * 0.018) % 1; lakeWaterTex.offset.y = Math.sin(t * 0.4) * 0.02; }
 
+    if (isRaining && rainLines.visible) {
+      const attr = rainGeo.attributes.position;
+      const arr = attr.array;
+      const windX = -1.6;
+      for (let i = 0; i < RAIN_COUNT; i++) {
+        const ox = rainSeeds[i * 4 + 0];
+        let oy = rainSeeds[i * 4 + 1] - rainSeeds[i * 4 + 3] * dt;
+        const oz = rainSeeds[i * 4 + 2];
+        if (oy < 0) oy += 18.0;
+        rainSeeds[i * 4 + 1] = oy;
+        const wx = player.x + (((ox - player.x * 0.65) % 44) + 66) % 44 - 22;
+        const wz = player.z + (((oz - player.z * 0.65) % 44) + 66) % 44 - 22;
+        const gy = (player.groundY || 0);
+        const k = i * 6;
+        arr[k + 0] = wx;
+        arr[k + 1] = gy + oy;
+        arr[k + 2] = wz;
+        arr[k + 3] = wx + windX * 0.08;
+        arr[k + 4] = gy + oy + 0.92;
+        arr[k + 5] = wz + 0.05;
+      }
+      attr.needsUpdate = true;
+    }
+
     trafficPhaseTimer = (trafficPhaseTimer + dt) % 16.0;
     ewGreenState = trafficPhaseTimer < 6.4 ? 'green' : (trafficPhaseTimer < 8.0 ? 'yellow' : 'red');
     nsGreenState = trafficPhaseTimer < 8.0 ? 'red' : (trafficPhaseTimer < 14.4 ? 'green' : 'yellow');
@@ -2302,7 +2348,34 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
     return (SUN_DIRS[mode] || SUN_DIRS.night).clone();
   }
 
+  function applySurfaceWetness() {
+    const isDay = curTimeMode === 'day', isSun = curTimeMode === 'sunset';
+    const rRough = isRaining ? 0.14 : (isDay ? 0.56 : (isSun ? 0.38 : 0.34));
+    const rMetal = isRaining ? 0.52 : (isDay ? 0.16 : (isSun ? 0.28 : 0.30));
+    const rEnv   = isRaining ? 1.88 : (isDay ? 0.85 : (isSun ? 1.35 : 1.15));
+    [roadMatEW, roadMatNS].forEach(m => { m.roughness = rRough; m.metalness = rMetal; m.envMapIntensity = rEnv; m.needsUpdate = true; });
+    [matBikeRed, archDeckMat].forEach(m => {
+      m.roughness = isRaining ? 0.22 : (isDay ? 0.68 : (isSun ? 0.50 : 0.46));
+      m.metalness = isRaining ? 0.36 : (isDay ? 0.08 : (isSun ? 0.18 : 0.18));
+      m.envMapIntensity = isRaining ? 1.72 : (isDay ? 0.95 : 1.28);
+      m.needsUpdate = true;
+    });
+    rainLines.visible = isRaining;
+    rainMat.color.set(isDay ? '#dbeafe' : (isSun ? '#fde68a' : '#bae6fd'));
+    rainMat.opacity = isDay ? 0.44 : (isSun ? 0.50 : 0.62);
+    if (isRaining) {
+      skyMat.uniforms.uStarsAlpha.value = 0.0;
+      skyMat.uniforms.uCloudAlpha.value = 0.88;
+    }
+  }
+
+  function setWeather(mode = 'clear') {
+    isRaining = (mode === 'rain');
+    setTimeOfDay(curTimeMode);
+  }
+
   function setTimeOfDay(mode = 'night') {
+    curTimeMode = mode;
     const isDay = mode === 'day', isSun = mode === 'sunset';
     const sunD = SUN_DIRS[mode] || SUN_DIRS.night;
     skyMat.uniforms.uSunDir.value.copy(sunD);
@@ -2348,18 +2421,7 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
     panoCyl.material.opacity = 0.72;
     panoCyl.material.transparent = true;
 
-    roadMatEW.color.set(isDay ? '#8892a0' : (isSun ? '#7e6668' : '#474d57'));
-    roadMatNS.color.set(isDay ? '#8892a0' : (isSun ? '#7e6668' : '#474d57'));
-    const rRough = isDay ? 0.56 : (isSun ? 0.38 : 0.34);
-    const rMetal = isDay ? 0.16 : (isSun ? 0.28 : 0.30);
-    const rEnv   = isDay ? 0.85 : (isSun ? 1.35 : 1.15);
-    [roadMatEW, roadMatNS].forEach(m => { m.roughness = rRough; m.metalness = rMetal; m.envMapIntensity = rEnv; m.needsUpdate = true; });
-    [matBikeRed, archDeckMat].forEach(m => {
-      m.roughness = isDay ? 0.68 : (isSun ? 0.50 : 0.46);
-      m.metalness = isDay ? 0.08 : (isSun ? 0.18 : 0.18);
-      m.envMapIntensity = isDay ? 0.95 : 1.28;
-      m.needsUpdate = true;
-    });
+    applySurfaceWetness();
     matSidewalk.color.set(isDay ? '#e2e9f0' : (isSun ? '#f8dac4' : '#ffffff'));
     matParkGrass.color.set(isDay ? '#367d48' : (isSun ? '#2c5438' : '#0d2216'));
     groundBase.material.color.set(isDay ? '#8ea0b2' : (isSun ? '#4c342e' : '#0c1017'));
@@ -2376,6 +2438,7 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
     getZoneName,
     getGroundHeight,
     setTimeOfDay,
+    setWeather,
     setLiveShadows,
     getSunDir,
     setQaShowcaseScene,

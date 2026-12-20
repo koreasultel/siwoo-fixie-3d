@@ -35,6 +35,8 @@ export function createRiderController(THREE, gltfScene, opts = {}) {
   root.updateMatrixWorld(true);
 
   // Clean streetwear material styling (charcoal hoodie, dark slate shorts, matte skin, subtle shadows)
+  const hoodieMats = [], sneakerMats = [];
+  let helmetShellMat = null;
   model.traverse(n => {
     if (!n.isMesh) return;
     n.castShadow = true;
@@ -48,6 +50,7 @@ export function createRiderController(THREE, gltfScene, opts = {}) {
         m.color.set('#1e2636'); // Stylish charcoal-navy streetwear hoodie matching all 22 bikes
         m.roughness = 0.82;
         m.metalness = 0.04;
+        hoodieMats.push(m);
       } else if (nm === 'lightblue') {
         m.color.set('#11151d'); // Matte black tech-shorts
         m.roughness = 0.86;
@@ -57,6 +60,7 @@ export function createRiderController(THREE, gltfScene, opts = {}) {
       } else if (nm === 'white') {
         m.color.set('#d8dee8'); // Crisp street sneakers & socks
         m.roughness = 0.68;
+        sneakerMats.push(m);
       } else if (nm === 'hair') {
         m.color.set('#1b1614'); // Dark natural Korean hair
         m.roughness = 0.76;
@@ -96,9 +100,10 @@ export function createRiderController(THREE, gltfScene, opts = {}) {
     const pH = new THREE.Vector3(); const pE = new THREE.Vector3();
     B('Head').getWorldPosition(pH); B('Head_end').getWorldPosition(pE);
     const headLen = Math.max(0.14, pH.distanceTo(pE));
+    helmetShellMat = new THREE.MeshStandardMaterial({ color: '#141821', roughness: 0.28, metalness: 0.28 });
     const shell = new THREE.Mesh(
       new THREE.SphereGeometry(headLen * 0.62, 18, 14, 0, Math.PI * 2, 0, Math.PI * 0.60),
-      new THREE.MeshStandardMaterial({ color: '#141821', roughness: 0.28, metalness: 0.28 })
+      helmetShellMat
     );
     shell.scale.set(1.06, 1.04, 1.24);
     const hLed = new THREE.Mesh(
@@ -471,10 +476,17 @@ export function createRiderController(THREE, gltfScene, opts = {}) {
     }
   }
 
+  function setStyle(style = {}) {
+    if (style.hoodieColor) hoodieMats.forEach(m => m.color.set(style.hoodieColor));
+    if (style.sneakerColor) sneakerMats.forEach(m => m.color.set(style.sneakerColor));
+    if (style.helmetColor && helmetShellMat) helmetShellMat.color.set(style.helmetColor);
+  }
+
   return {
     root,
     helmetGroup,
     update,
     setPoseMode,
+    setStyle,
   };
 }

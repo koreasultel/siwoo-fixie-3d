@@ -842,8 +842,23 @@
     box-shadow: 0 0 20px rgba(249, 115, 22, 0.55) !important;
   }
   .speed-box.fever .speed-num { color: #fde047 !important; text-shadow: 0 0 14px rgba(249, 115, 22, 0.85); }
-  #todBtn { display: none; }
-  body.ride-open #todBtn { display: inline-flex; }
+  #todBtn, #weatherBtn { display: none; }
+  body.ride-open #todBtn, body.ride-open #weatherBtn { display: inline-flex; }
+  #weatherBtn.active { border-color: rgba(56, 189, 248, 0.85); background: rgba(14, 116, 144, 0.55); color: #e0f2fe; }
+  .style-group-card {
+    display: flex; flex-direction: column; gap: 4px; flex: 0 0 auto;
+    padding: 5px 7px; border-radius: 10px;
+    background: rgba(15, 23, 42, 0.72); border: 1px solid rgba(255, 255, 255, 0.14);
+  }
+  .style-group-lbl { font-size: 9.5px; font-weight: 800; color: #cbd5e1; white-space: nowrap; }
+  .style-swatches { display: flex; gap: 4px; }
+  .style-sw {
+    width: 24px; height: 24px; border-radius: 50%; cursor: pointer;
+    border: 2px solid rgba(255, 255, 255, 0.25); padding: 0;
+    font-size: 9px; font-weight: 900; color: #e2e8f0; background: #1e293b;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .style-sw.selected { border-color: #fde047; box-shadow: 0 0 8px rgba(250, 204, 21, 0.75); transform: scale(1.08); }
   .skid-btn {
     border: 1px solid rgba(252, 165, 165, 0.45);
     background: linear-gradient(180deg, rgba(239, 68, 68, 0.88), rgba(153, 27, 27, 0.94));
@@ -1708,6 +1723,7 @@
           <button class="hud-btn gold" id="showroomBtn">🚲 22종 샵 (<span id="ownedCnt">1</span>/22)</button>
           <button class="hud-btn" id="gfxBtn">✨실사</button>
           <button class="hud-btn" id="todBtn">🌙밤</button>
+          <button class="hud-btn" id="weatherBtn">☀️맑음</button>
           <button class="hud-btn" id="installAppBtn">📲앱설치</button>
           <button class="hud-btn" id="reportBtn">📊기록</button>
           <button class="hud-btn" id="bgmBtn">🎵 BGM</button>
@@ -1759,6 +1775,7 @@
         <button class="cat-tab" data-cat="bar">핸들</button>
         <button class="cat-tab" data-cat="saddle">안장(10)</button>
         <button class="cat-tab" data-cat="pedal">페달(10)</button>
+        <button class="cat-tab" data-cat="style">✨야간LED</button>
       </div>
       <div class="part-scroll" id="partScroll"></div>
       <div class="action-row">
@@ -2098,6 +2115,7 @@ const FixieDriveAudio = {
   rustSrc: null,  rustGain: null,
   skidSrc: null,  skidGain: null,
   windFilter: null, windGain: null,
+  rainGain: null,
   aeroOsc: null, aeroGain: null, aeroLfo: null,
 
   ensureStarted() {
@@ -2120,6 +2138,12 @@ const FixieDriveAudio = {
       nSrc.connect(windFilter); windFilter.connect(windGain); windGain.connect(master);
       nSrc.start();
 
+      // 1B. Gentle Rain Patter Bed (synthesized via dedicated filtered noise loop — 0 KB extra audio!)
+      const rainFilter = actx.createBiquadFilter();
+      rainFilter.type = 'bandpass'; rainFilter.frequency.value = 1850; rainFilter.Q.value = 0.65;
+      const rainGain = actx.createGain(); rainGain.gain.value = 0.0;
+      nSrc.connect(rainFilter); rainFilter.connect(rainGain); rainGain.connect(master);
+
       // 2. Carbon 3-spoke / lenticular disc hollow aero whoosh ("휘익-휘익 / 우웅-우웅") synced to wheel RPM!
       const aeroOsc = actx.createOscillator();
       aeroOsc.type = 'triangle'; aeroOsc.frequency.value = 105;
@@ -2136,6 +2160,7 @@ const FixieDriveAudio = {
       this.started = true;
       this.master = master;
       this.windFilter = windFilter; this.windGain = windGain;
+      this.rainGain = rainGain;
       this.aeroOsc = aeroOsc; this.aeroGain = aeroGain; this.aeroLfo = aeroLfo;
       this.ensureLoopNodes();
     } catch (e) {}
@@ -2160,7 +2185,7 @@ const FixieDriveAudio = {
     [this.skidSrc,  this.skidGain]  = makeLoop('skid',       this.skidSrc,  this.skidGain);
   },
 
-  update({ rearRps = 0, frontRps = 0, rustFrac = 0, isRiding = false, isSkidding = false, isAirborne = false, isAeroWheel = true, skidIntensity = 0 }) {
+  update({ rearRps = 0, frontRps = 0, rustFrac = 0, isRiding = false, isSkidding = false, isAirborne = false, isAeroWheel = true, skidIntensity = 0, isRaining = false }) {
     if (!this.started || !actx || actx.state !== 'running') return;
     this.ensureLoopNodes();
     const t = actx.currentTime;
@@ -2197,6 +2222,9 @@ const FixieDriveAudio = {
       this.windFilter.frequency.setTargetAtTime(340 + norm * 920, t, 0.06);
       this.windGain.gain.setTargetAtTime(maxRps > 0.25 ? norm * 0.032 : 0.0, t, 0.06);
     }
+    if (this.rainGain) {
+      this.rainGain.gain.setTargetAtTime((isRiding && isRaining) ? 0.055 : 0.0, t, 0.25);
+    }
     const aeroVol = maxRps > 0.35 ? (isAeroWheel ? (0.018 + norm * 0.040) : (0.006 + norm * 0.014)) * (isSkidding ? 0.3 : 1.0) : 0.0;
     this.aeroOsc.frequency.setTargetAtTime(78 + norm * 145, t, 0.06);
     this.aeroLfo.frequency.setTargetAtTime(Math.max(1.0, maxRps * (isAeroWheel ? 1.5 : 0.7)), t, 0.06);
@@ -2208,6 +2236,7 @@ const FixieDriveAudio = {
     const t = actx.currentTime;
     if (this.skidGain) this.skidGain.gain.setTargetAtTime(0, t, 0.04);
     if (this.windGain) this.windGain.gain.setTargetAtTime(0, t, 0.05);
+    if (this.rainGain) this.rainGain.gain.setTargetAtTime(0, t, 0.12);
   },
 };
 const RideAudio = { start() { initAudio(); }, update() {}, stop() { FixieDriveAudio.muteRide(); } };
@@ -2218,7 +2247,8 @@ let save = {
   day: 1, servedToday: 0, cash: 0, level: 1,
   owned: ['unknown_lv1'],
   stats: { totalDone: 0, readTries: 0, readFirstOk: 0, mathTries: 0, mathFirstOk: 0, borrowTries: 0, borrowFirstOk: 0, mathMisses: [] },
-  records: { bestSpeed: 0, bestCombo: 0, bestTrickRun: 0, bestSkidM: 0, bestWheelieM: 0, totalDeliveries: 0, totalTricks: 0 }
+  records: { bestSpeed: 0, bestCombo: 0, bestTrickRun: 0, bestSkidM: 0, bestWheelieM: 0, totalDeliveries: 0, totalTricks: 0 },
+  style: { hoodieColor: '#1e2636', helmetColor: '#141821', sneakerColor: '#d8dee8', ledColor: 'none' }
 };
 try {
   const raw = localStorage.getItem(SAVE_KEY);
@@ -2228,7 +2258,8 @@ try {
       ...save, ...p,
       owned: Array.isArray(p.owned) && p.owned.length ? p.owned : ['unknown_lv1'],
       stats: { ...save.stats, ...(p.stats || {}) },
-      records: { ...save.records, ...(p.records || {}) }
+      records: { ...save.records, ...(p.records || {}) },
+      style: { ...save.style, ...(p.style || {}) }
     };
   }
 } catch (e) {}
@@ -2260,7 +2291,7 @@ let state = {
   wheelieHeld: false, wheelieAmt: 0, wheelieRunM: 0, skidRunM: 0, hopCd: 0,
   barspinActive: false, barspinProg: 0, barspinAirFlag: false,
   trickPts: 0, trickMult: 1, trickTimer: 0, trickLabel: '', trickLastKey: '', trickChainCnt: 0, trickKeys: [],
-  feverGauge: 100, feverActive: false, feverTimer: 0, timeOfDay: 'night', camRoll: 0,
+  feverGauge: 100, feverActive: false, feverTimer: 0, timeOfDay: 'night', weather: 'clear', camRoll: 0,
 };
 
 /* ================= 3. THREE.JS 3D LOS SANTOS CUSTOMS GARAGE (60FPS MOBILE-OPTIMIZED) ================= */
@@ -3317,6 +3348,7 @@ async function boot3D() {
   if (ASSETS.riderHoodie) {
     riderCtrl = createRiderController(THREE, ASSETS.riderHoodie);
     riderCtrl.root.visible = false;
+    if (riderCtrl.setStyle && save.style) riderCtrl.setStyle(save.style);
     bikeRoot.add(riderCtrl.root);
     if (crashBustCtrl && crashBustCtrl.setRiderController) crashBustCtrl.setRiderController(riderCtrl);
   }
@@ -3432,7 +3464,84 @@ function rebuild3DBike() {
   }
 
   updateChainAndTireVisuals();
+  applyBikeAndRiderStyle();
   $('currentBikeLabel').textContent = `${bSpec.koName} (${bSpec.brand}) · 360°`;
+}
+
+// Custom Night Underglow LED Strip tucked snugly under the downtube + Front/Rear Inner-Rim LED Rings + Road Reflection PointLight
+const bikeLedGroup = new THREE.Group();
+const bikeLedBarMat = new THREE.MeshBasicMaterial({ color: '#00e5ff', toneMapped: false });
+const bikeLedBar = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.016, 0.032), bikeLedBarMat);
+bikeLedBar.position.set(0.11, 0.415, 0);
+bikeLedBar.rotation.z = 0.80;
+const bikeLedLight = new THREE.PointLight('#00e5ff', 0, 3.6, 1.5);
+bikeLedLight.position.set(0.02, 0.21, 0);
+const rimLedGeo = new THREE.RingGeometry(0.278, 0.294, 40);
+const rimLedMat = new THREE.MeshBasicMaterial({ color: '#00e5ff', side: THREE.DoubleSide, transparent: true, opacity: 0.92, toneMapped: false });
+const rimLedF = new THREE.Mesh(rimLedGeo, rimLedMat);
+const rimLedR = new THREE.Mesh(rimLedGeo, rimLedMat);
+bikeLedGroup.add(bikeLedBar, bikeLedLight, rimLedR);
+bikeLedGroup.visible = false;
+bikeRoot.add(bikeLedGroup);
+
+const STYLE_SWATCHES = {
+  led: [
+    { id: 'none', lbl: 'X', col: '#1e293b' },
+    { id: '#00e5ff', lbl: '', col: '#00e5ff' },
+    { id: '#2dffc6', lbl: '', col: '#2dffc6' },
+    { id: '#a855f7', lbl: '', col: '#a855f7' },
+    { id: '#ec4899', lbl: '', col: '#ec4899' },
+    { id: '#ff2424', lbl: '', col: '#ff2424' },
+    { id: '#facc15', lbl: '', col: '#facc15' },
+  ],
+  hoodie: [
+    { id: '#1e2636', col: '#1e2636' },
+    { id: '#111318', col: '#111318' },
+    { id: '#e2e8f0', col: '#e2e8f0' },
+    { id: '#b91c1c', col: '#b91c1c' },
+    { id: '#0f766e', col: '#0f766e' },
+    { id: '#6d28d9', col: '#6d28d9' },
+  ],
+  helmet: [
+    { id: '#141821', col: '#141821' },
+    { id: '#f1f5f9', col: '#f1f5f9' },
+    { id: '#0284c7', col: '#0284c7' },
+    { id: '#eab308', col: '#eab308' },
+    { id: '#dc2626', col: '#dc2626' },
+    { id: '#d4a017', col: '#d4a017' },
+  ],
+  sneaker: [
+    { id: '#d8dee8', col: '#d8dee8' },
+    { id: '#111827', col: '#111827' },
+    { id: '#dc2626', col: '#dc2626' },
+    { id: '#14b8a6', col: '#14b8a6' },
+  ],
+};
+
+function applyBikeAndRiderStyle() {
+  const st = save.style || {};
+  if (riderCtrl && riderCtrl.setStyle) riderCtrl.setStyle(st);
+  const led = st.ledColor || 'none';
+  const on = led !== 'none';
+  bikeLedGroup.visible = on;
+  if (on) {
+    bikeLedBarMat.color.set(led);
+    rimLedMat.color.set(led);
+    bikeLedLight.color.set(led);
+    const isRideNight = state.camMode === 'ride' && state.timeOfDay !== 'day';
+    bikeLedLight.intensity = isRideNight ? (state.weather === 'rain' ? 3.8 : 2.6) : 1.7;
+    if (activeRWObj) { rimLedR.position.set(activeRWObj.position.x, activeRWObj.position.y, 0.0); rimLedR.visible = true; }
+    else { rimLedR.visible = false; }
+    if (activeFWObj) {
+      if (rimLedF.parent !== activeFWObj) activeFWObj.add(rimLedF);
+      rimLedF.position.set(0, 0, 0);
+      rimLedF.visible = true;
+    }
+  } else {
+    bikeLedLight.intensity = 0;
+    rimLedF.visible = false;
+    rimLedR.visible = false;
+  }
 }
 
 function updateChainAndTireVisuals() {
@@ -3571,10 +3680,11 @@ function applyTimeOfDay(mode = 'night', silent = false) {
   if (seoulGtaWorld && seoulGtaWorld.setTimeOfDay) seoulGtaWorld.setTimeOfDay(mode);
   if (seoulGtaWorld && seoulGtaWorld.getSunDir) rideSunVec.copy(seoulGtaWorld.getSunDir(mode));
   if (state.camMode === 'ride') {
-    scene.background.set(isDay ? '#2c7fd6' : (isSun ? '#a8423f' : '#091933'));
-    scene.fog.color.set(isDay ? '#9dc5e6' : (isSun ? '#de9250' : '#182640'));
-    scene.fog.density = isDay ? 0.0028 : (isSun ? 0.0034 : 0.0050);
-    scene.environmentIntensity = isDay ? 0.44 : (isSun ? 0.38 : 0.30);
+    const rainOn = state.weather === 'rain';
+    scene.background.set(isDay ? (rainOn ? '#5d7b9c' : '#2c7fd6') : (isSun ? (rainOn ? '#58333a' : '#a8423f') : (rainOn ? '#061124' : '#091933')));
+    scene.fog.color.set(isDay ? (rainOn ? '#738ca6' : '#9dc5e6') : (isSun ? (rainOn ? '#7a5248' : '#de9250') : (rainOn ? '#111d33' : '#182640')));
+    scene.fog.density = isDay ? (rainOn ? 0.0052 : 0.0028) : (isSun ? (rainOn ? 0.0058 : 0.0034) : (rainOn ? 0.0068 : 0.0050));
+    scene.environmentIntensity = isDay ? (rainOn ? 0.56 : 0.44) : (isSun ? (rainOn ? 0.48 : 0.38) : (rainOn ? 0.44 : 0.30));
   }
   if (rideMoonDir) {
     rideMoonDir.color.set(isDay ? '#fff2d1' : (isSun ? '#ff9f4d' : '#a8cbff'));
@@ -3600,7 +3710,19 @@ function applyTimeOfDay(mode = 'night', silent = false) {
   if (ridePassLampA) ridePassLampA.intensity = isDay ? 0.0 : (isSun ? 1.8 : 6.4);
   if (ridePassLampB) ridePassLampB.intensity = isDay ? 0.0 : (isSun ? 1.5 : 5.8);
   if ($('todBtn')) $('todBtn').textContent = isDay ? '☀️낮' : (isSun ? '🌅노을' : '🌙밤');
+  if (typeof applyBikeAndRiderStyle === 'function') applyBikeAndRiderStyle();
   if (!silent) showToast(isDay ? '☀️ 밝은 서울 낮 주행!' : (isSun ? '🌅 골든아워 노을 주행!' : '🌙 양천구 야경 주행!'), 1200);
+}
+function applyWeather(mode = 'clear', silent = false) {
+  state.weather = mode === 'rain' ? 'rain' : 'clear';
+  const rainOn = state.weather === 'rain';
+  if (seoulGtaWorld && seoulGtaWorld.setWeather) seoulGtaWorld.setWeather(state.weather);
+  applyTimeOfDay(state.timeOfDay || 'night', true);
+  if ($('weatherBtn')) {
+    $('weatherBtn').textContent = rainOn ? '🌧️비' : '☀️맑음';
+    $('weatherBtn').classList.toggle('active', rainOn);
+  }
+  if (!silent) showToast(rainOn ? '🌧️ 빗길 주행! 스키딩 더 길게 미끄러져요!' : '☀️ 맑은 날씨 전환!', 1400);
 }
 if ($('todBtn')) {
   $('todBtn').addEventListener('click', e => {
@@ -3608,6 +3730,12 @@ if ($('todBtn')) {
     const order = ['night', 'day', 'sunset'];
     const nxt = order[(order.indexOf(state.timeOfDay) + 1) % order.length];
     applyTimeOfDay(nxt, false);
+  });
+}
+if ($('weatherBtn')) {
+  $('weatherBtn').addEventListener('click', e => {
+    e.stopPropagation();
+    applyWeather(state.weather === 'rain' ? 'clear' : 'rain', false);
   });
 }
 
@@ -4722,6 +4850,36 @@ function renderPartCards() {
       card.onclick = () => selectPart('pedal', p.id);
       sc.appendChild(card);
     });
+  } else if (state.activeCat === 'style') {
+    const groups = [
+      { key: 'ledColor', lbl: '야광 언더글로우·휠 LED', items: STYLE_SWATCHES.led },
+      { key: 'hoodieColor', lbl: '라이더 후드 색상', items: STYLE_SWATCHES.hoodie },
+      { key: 'helmetColor', lbl: '헬멧 색상', items: STYLE_SWATCHES.helmet },
+      { key: 'sneakerColor', lbl: '신발 색상', items: STYLE_SWATCHES.sneaker },
+    ];
+    groups.forEach(grp => {
+      const box = document.createElement('div');
+      box.className = 'style-group-card';
+      const cur = (save.style && save.style[grp.key]) || '';
+      box.innerHTML = `<div class="style-group-lbl">${grp.lbl}</div><div class="style-swatches"></div>`;
+      const row = box.querySelector('.style-swatches');
+      grp.items.forEach(it => {
+        const sw = document.createElement('button');
+        sw.type = 'button';
+        sw.className = 'style-sw' + (cur === it.id ? ' selected' : '');
+        sw.style.background = it.col;
+        sw.textContent = it.lbl || '';
+        sw.onclick = () => {
+          save.style = { ...(save.style || {}), [grp.key]: it.id };
+          persist();
+          applyBikeAndRiderStyle();
+          SFX.snap();
+          renderPartCards();
+        };
+        row.appendChild(sw);
+      });
+      sc.appendChild(box);
+    });
   }
 }
 
@@ -5522,8 +5680,8 @@ function animate() {
     const joyDown = Math.min(1, Math.max(0, applyJoyCurve(joyVec.y), keyBrake));
     const steer = Math.max(-1, Math.min(1, applyJoyCurve(joyVec.x) + keySteer));
 
-    const isRideQA = ['#qa-ride', '#qa-ride-360', '#qa-ride-bolide', '#qa-ride-pov', '#qa-ride-action', '#qa-ride-jump', '#qa-gta-ipark', '#qa-gta-cross', '#qa-gta-lake', '#qa-gta-hangang', '#qa-gta-market', '#qa-gta-wheelie', '#qa-gta-fever', '#qa-gta-sunset', '#qa-gta-eject', '#qa-gta-busted'].includes(location.hash);
-    const isSkidQA = ['#qa-ride', '#qa-ride-360', '#qa-ride-bolide', '#qa-ride-action', '#qa-gta-cross'].includes(location.hash);
+    const isRideQA = ['#qa-ride', '#qa-ride-360', '#qa-ride-bolide', '#qa-ride-pov', '#qa-ride-action', '#qa-ride-jump', '#qa-gta-ipark', '#qa-gta-cross', '#qa-gta-lake', '#qa-gta-hangang', '#qa-gta-market', '#qa-gta-wheelie', '#qa-gta-fever', '#qa-gta-sunset', '#qa-gta-eject', '#qa-gta-busted', '#qa-gta-rain-led'].includes(location.hash);
+    const isSkidQA = ['#qa-ride', '#qa-ride-360', '#qa-ride-bolide', '#qa-ride-action', '#qa-gta-cross', '#qa-gta-rain-led'].includes(location.hash);
     if (state.skidAutoTimer > 0 && !state.skidHeld && !isSkidQA) {
       state.skidAutoTimer = Math.max(0, state.skidAutoTimer - dt);
     }
@@ -5570,7 +5728,8 @@ function animate() {
     if (!isRideQA) {
       if (skidActive) {
         state.skidElapsed += dt;
-        const brakeDecel = (state.skidMode === 'fish') ? 13.5 : 11.0;
+        const rainSlip = state.weather === 'rain' ? 0.78 : 1.0;
+        const brakeDecel = ((state.skidMode === 'fish') ? 13.5 : 11.0) * rainSlip;
         state.rideSpeed = Math.max(0, state.rideSpeed - brakeDecel * dt);
         const env = Math.min(1.0, state.skidElapsed / 0.14);
         const spdSlip = Math.min(1.0, state.rideSpeed / 38);
@@ -5903,12 +6062,12 @@ function animate() {
 
     const windAlpha = state.feverActive ? 0.78 : Math.max(0, Math.min(0.46, (state.rideSpeed - 30) / 56));
     const cH = Math.cos(state.bikeHeading), sH = Math.sin(state.bikeHeading);
-    // Kinetic rear-tire road dust puffs on fast rides / deep cornering / FEVER boost
-    if (!isAirborne && useCinemaPost && (state.rideSpeed > 22 || state.feverActive)) {
-      const dustRate = state.feverActive ? 0.58 : (Math.abs(state.rideLean) > 0.26 ? 0.36 : 0.16);
+    // Kinetic rear-tire road dust puffs / wet rain spray on fast rides / deep cornering / FEVER boost
+    if (!isAirborne && useCinemaPost && (state.rideSpeed > (state.weather === 'rain' ? 14 : 22) || state.feverActive)) {
+      const dustRate = state.weather === 'rain' ? 0.62 : (state.feverActive ? 0.58 : (Math.abs(state.rideLean) > 0.26 ? 0.36 : 0.16));
       if (Math.random() < dustRate) {
-        const dustCol = state.timeOfDay === 'sunset' ? '#f5c799' : (state.timeOfDay === 'day' ? '#e3dcca' : '#6c798f');
-        emit3DParticles(new THREE.Vector3(state.bikeX - 0.56 * cH, state.groundY + 0.09, state.bikeZ + 0.56 * sH), dustCol, 1, 0.55, 0.4, 0.42, 'smoke');
+        const dustCol = state.weather === 'rain' ? '#bae6fd' : (state.timeOfDay === 'sunset' ? '#f5c799' : (state.timeOfDay === 'day' ? '#e3dcca' : '#6c798f'));
+        emit3DParticles(_tmpFxPos.set(state.bikeX - 0.56 * cH, state.groundY + 0.09, state.bikeZ + 0.56 * sH), dustCol, 1, state.weather === 'rain' ? 0.75 : 0.55, state.weather === 'rain' ? 0.85 : 0.4, state.weather === 'rain' ? 0.34 : 0.42, 'smoke');
       }
     }
     for (let w = 0; w < rideWindLines.length; w++) {
@@ -6001,6 +6160,7 @@ function animate() {
         isAirborne,
         isAeroWheel: isAeroW,
         skidIntensity,
+        isRaining: state.weather === 'rain',
       });
     }
 
@@ -6613,6 +6773,32 @@ function applyQAHook() {
     bikeRoot.position.set(state.bikeX, state.bikeY, state.bikeZ);
     bikeRoot.rotation.set(0, state.bikeHeading, 0);
     if (seoulGtaWorld) seoulGtaWorld.drawMinimap($('gtaMinimap'), state.bikeX, state.bikeZ, state.bikeHeading, 0);
+    applyRidePreset(0, true);
+  } else if (location.hash === '#qa-garage-led') {
+    save.style = { hoodieColor: '#0f766e', helmetColor: '#eab308', sneakerColor: '#dc2626', ledColor: '#2dffc6' };
+    openShowcaseBike(BIKE_BY_ID.bolide_hr, true);
+    state.activeCat = 'style';
+    renderPartCards();
+    applyBikeAndRiderStyle();
+    camera.position.set(1.52, 0.94, 2.55);
+    controls.target.set(0.0, 0.50, 0.0);
+    controls.update();
+    camGoalPos = null;
+  } else if (location.hash === '#qa-gta-rain-led') {
+    save.style = { hoodieColor: '#b91c1c', helmetColor: '#f1f5f9', sneakerColor: '#14b8a6', ledColor: '#00e5ff' };
+    openShowcaseBike(BIKE_BY_ID.bt_edge, true);
+    setCamMode('ride');
+    applyTimeOfDay('night', true);
+    applyWeather('rain', true);
+    applyBikeAndRiderStyle();
+    state.bikeX = -10; state.bikeZ = 2.6; state.bikeHeading = 0; state.rideSpeed = 52;
+    state.skidMode = 'left'; state.bikeYawSlip = 0.20; state.rideLean = -0.14;
+    bikeRoot.position.set(state.bikeX, 0, state.bikeZ);
+    bikeRoot.rotation.set(-0.14, state.bikeHeading + state.bikeYawSlip, -0.02);
+    if (seoulGtaWorld) {
+      seoulGtaWorld.setQaShowcaseScene('intersection');
+      seoulGtaWorld.drawMinimap($('gtaMinimap'), state.bikeX, state.bikeZ, state.bikeHeading, 0);
+    }
     applyRidePreset(0, true);
   } else if (location.hash === '#qa-gta-busted') {
     openShowcaseBike(BIKE_BY_ID.bt_edge, true);
