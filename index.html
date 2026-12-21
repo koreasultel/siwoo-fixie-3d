@@ -1039,6 +1039,44 @@
     animation: remountPulse 0.85s ease-in-out infinite alternate;
   }
   #remountBtn.show { display: inline-flex; align-items: center; gap: 6px; }
+  #raceBtn {
+    position: fixed;
+    left: 50%;
+    bottom: 184px;
+    transform: translateX(-50%);
+    z-index: 42;
+    display: none;
+    padding: 10px 20px;
+    border-radius: 999px;
+    border: 2px solid #f472b6;
+    background: rgba(48, 12, 34, 0.90);
+    backdrop-filter: blur(10px);
+    color: #fdf2f8;
+    font-size: 13px;
+    font-weight: 900;
+    cursor: pointer;
+    box-shadow: 0 0 18px rgba(236, 72, 153, 0.55);
+    white-space: nowrap;
+  }
+  #raceBtn.show { display: inline-flex; align-items: center; gap: 6px; }
+  .gta-challenge-pill {
+    font-size: 10px;
+    font-weight: 800;
+    color: #f5d0fe;
+    background: rgba(59, 7, 100, 0.78);
+    border: 1px solid rgba(217, 70, 239, 0.45);
+    border-radius: 8px;
+    padding: 3px 7px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 170px;
+  }
+  .gta-challenge-pill.racing {
+    color: #fdf2f8;
+    background: rgba(157, 23, 77, 0.88);
+    border-color: #f472b6;
+  }
   @keyframes remountPulse {
     0%   { transform: translateX(-50%) scale(1.0); }
     100% { transform: translateX(-50%) scale(1.06); }
@@ -1623,6 +1661,7 @@
   </div>
   <div class="gta-zone-pill" id="gtaZoneTxt">📍 목동센트럴아이파크</div>
   <div class="gta-mission-pill" id="gtaMissionTxt">🎯 목표: 신정네거리역</div>
+  <div class="gta-challenge-pill" id="gtaChallengeTxt">🏆 칼치기 0/3 · +₩400</div>
   <div class="gta-warp-row">
     <button class="gta-warp-btn" data-warp="ipark">아이파크</button>
     <button class="gta-warp-btn" data-warp="station">신정역</button>
@@ -1664,6 +1703,7 @@
   </div>
   <button class="skid-btn" id="skidBtn">🐟 물고기 스키딩!</button>
   <button id="remountBtn">🚲 자전거 다시 타기</button>
+  <button id="raceBtn">🏁 1:1 스피드 대결! (G)</button>
   <div id="bustedOverlay">
     <div class="bst-title">BUSTED</div>
     <div class="bst-sub" id="bustedSubTxt">양천경찰 체포! 수갑 채우는 중...</div>
@@ -1923,6 +1963,7 @@ import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { createSeoulGtaWorld } from './seoul_gta_world.js';
 import { createRiderController } from './rider_ik.js';
 import { createCrashAndBustController } from './gta_crash_bust.js';
+import { createStreetLife } from './street_life.js';
 
 const BIKES = window.FIXIE_BIKES;
 const BIKE_BY_ID = Object.fromEntries(BIKES.map(b => [b.id, b]));
@@ -2247,7 +2288,7 @@ let save = {
   day: 1, servedToday: 0, cash: 0, level: 1,
   owned: ['unknown_lv1'],
   stats: { totalDone: 0, readTries: 0, readFirstOk: 0, mathTries: 0, mathFirstOk: 0, borrowTries: 0, borrowFirstOk: 0, mathMisses: [] },
-  records: { bestSpeed: 0, bestCombo: 0, bestTrickRun: 0, bestSkidM: 0, bestWheelieM: 0, totalDeliveries: 0, totalTricks: 0 },
+  records: { bestSpeed: 0, bestCombo: 0, bestTrickRun: 0, bestSkidM: 0, bestWheelieM: 0, totalDeliveries: 0, totalTricks: 0, challengesDone: 0, raceWins: 0 },
   style: { hoodieColor: '#1e2636', helmetColor: '#141821', sneakerColor: '#d8dee8', ledColor: 'none' }
 };
 try {
@@ -2263,7 +2304,20 @@ try {
     };
   }
 } catch (e) {}
-const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} };
+let _persistTimer = null;
+const persistNow = () => {
+  if (_persistTimer) { clearTimeout(_persistTimer); _persistTimer = null; }
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {}
+};
+const persist = () => {
+  if (_persistTimer) return;
+  _persistTimer = setTimeout(persistNow, 1200);
+};
+window.addEventListener('pagehide', persistNow);
+document.addEventListener('visibilitychange', () => { if (document.hidden) persistNow(); });
+function haptic(pat) {
+  try { if (navigator && typeof navigator.vibrate === 'function') navigator.vibrate(pat); } catch (e) {}
+}
 
 let state = {
   appMode: 'work',   // 'work' | 'showcase'
@@ -2802,6 +2856,46 @@ const skidMarkMat = new THREE.MeshBasicMaterial({ map: skidMarkTex, transparent:
 
 let seoulGtaWorld = null;
 let crashBustCtrl = null;
+let streetLife = null;
+let nearbyRivalRef = null;
+const CHALLENGES = [
+  { key: 'nearmiss', goal: 3, reward: 400, fmt: p => `🏆 칼치기 ${p}/3 · +₩400` },
+  { key: 'wheelie',  goal: 15, reward: 450, fmt: p => `🏆 윌리 ${Math.floor(p)}/15m · +₩450` },
+  { key: 'speed',    goal: 75, reward: 400, fmt: p => `🏆 최고속도 ${Math.floor(p)}/75 · +₩400` },
+  { key: 'delivery', goal: 1, reward: 500, fmt: (p, tLeft) => `🏆 30초 배달 ${Math.ceil(tLeft)}s · +₩500` },
+];
+let chalIdx = 0;
+let chalProg = 0;
+let chalTimer = 30.0;
+function completeChallenge(ch) {
+  save.cash = (save.cash || 0) + ch.reward;
+  if (save.records) save.records.challengesDone = (save.records.challengesDone || 0) + 1;
+  persist(); renderHud();
+  SFX.gtaPass();
+  haptic([35, 30, 55]);
+  showToast(`🏆 도전 성공! +₩${ch.reward}`, 1600);
+  chalIdx = (chalIdx + 1) % CHALLENGES.length;
+  chalProg = 0;
+  chalTimer = 30.0;
+}
+function updateChallengeUI(dt, raceStatus) {
+  const el = $('gtaChallengeTxt');
+  if (!el) return;
+  if (raceStatus && raceStatus.active) {
+    el.textContent = raceStatus.label;
+    el.classList.add('racing');
+    return;
+  }
+  el.classList.remove('racing');
+  const ch = CHALLENGES[chalIdx];
+  if (ch.key === 'delivery') {
+    chalTimer -= dt;
+    if (chalTimer <= 0) { chalTimer = 30.0; }
+    el.textContent = ch.fmt(chalProg, chalTimer);
+  } else {
+    el.textContent = ch.fmt(chalProg, 0);
+  }
+}
 const policeSirenLight = new THREE.PointLight('#ff2020', 0.0, 15.0, 1.5);
 policeSirenLight.position.set(0, 2.0, 0);
 rideWorld.add(policeSirenLight);
@@ -2874,13 +2968,16 @@ function buildOutdoorRideWorld() {
     hanPanoTex, policeSirenLight, ridePassLampA, ridePassLampB, isMobile: false,
   });
   crashBustCtrl = createCrashAndBustController(THREE, rideWorld, {
-    onRemountSfx() { SFX.snap(); showToast('🚲 자전거 재탑승!'); },
-    onCuffSfx()    { SFX.snap(); },
+    onRemountSfx() { SFX.snap(); haptic(22); showToast('🚲 자전거 재탑승!'); },
+    onCuffSfx()    { SFX.snap(); haptic([40, 50, 80]); },
     onBustedFine(amt) {
       save.cash = Math.max(0, (save.cash || 0) - amt);
       persist(); renderHud();
     },
     onToast(msg) { showToast(msg); },
+  });
+  streetLife = createStreetLife(THREE, rideWorld, {
+    getGroundHeight: (x, z) => (seoulGtaWorld && seoulGtaWorld.getGroundHeight) ? seoulGtaWorld.getGroundHeight(x, z) : 0,
   });
 
   // 5. Sleek Compact Aero Red LED Taillight + Real SpotLight Headlight Beam + Grounded Tire Contact Shadow!
@@ -3910,7 +4007,9 @@ function setCamMode(mode) {
 
   if (mode === 'orbit') {
     if (crashBustCtrl) crashBustCtrl.forceReset(bikeRoot);
+    if (streetLife) streetLife.cancelRace();
     if ($('remountBtn')) $('remountBtn').classList.remove('show');
+    if ($('raceBtn')) $('raceBtn').classList.remove('show');
     if ($('bustedOverlay')) $('bustedOverlay').classList.remove('show');
     if (riderCtrl) riderCtrl.root.visible = false;
     setGarageVisible(true);
@@ -3930,7 +4029,9 @@ function setCamMode(mode) {
     flyCam(1.48, 0.96, 2.86, 0.0, 0.52, 0.0);
   } else if (mode === 'walk') {
     if (crashBustCtrl) crashBustCtrl.forceReset(bikeRoot);
+    if (streetLife) streetLife.cancelRace();
     if ($('remountBtn')) $('remountBtn').classList.remove('show');
+    if ($('raceBtn')) $('raceBtn').classList.remove('show');
     if ($('bustedOverlay')) $('bustedOverlay').classList.remove('show');
     if (riderCtrl) riderCtrl.root.visible = false;
     setGarageVisible(true);
@@ -4074,6 +4175,25 @@ const endSkid = () => {
 };
 $('skidBtn').addEventListener('pointerdown', e => { e.stopPropagation(); startSkid('fish'); });
 $('skidBtn').addEventListener('pointerup', e => { e.stopPropagation(); endSkid(); });
+function triggerRivalRace() {
+  if (!streetLife || !nearbyRivalRef || streetLife.isRacing()) return;
+  if (crashBustCtrl && crashBustCtrl.getState() !== 'riding') return;
+  const info = streetLife.startRace(nearbyRivalRef.rival, state);
+  if (info) {
+    state.bikeX = info.startX; state.bikeZ = info.startZ; state.bikeHeading = info.heading;
+    state.rideSpeed = 0; state.bikeYawSlip = 0;
+    state.camTrackHeading = info.heading;
+    if ($('raceBtn')) $('raceBtn').classList.remove('show');
+    SFX.snap(); haptic([25, 25, 35]);
+    showToast(`🏁 ${info.name} 1:1 대결 시작!`, 1400);
+  }
+}
+if ($('raceBtn')) {
+  $('raceBtn').addEventListener('pointerdown', e => {
+    e.stopPropagation();
+    triggerRivalRace();
+  });
+}
 if ($('remountBtn')) {
   $('remountBtn').addEventListener('pointerdown', e => {
     e.stopPropagation();
@@ -4283,6 +4403,7 @@ window.addEventListener('keydown', e => {
     else if (e.code === 'KeyJ') { e.preventDefault(); doBunnyHop(); }
     else if (e.code === 'KeyB') { e.preventDefault(); doBarspin(); }
     else if (e.code === 'KeyF') { e.preventDefault(); triggerFever(); }
+    else if (e.code === 'KeyG') { e.preventDefault(); triggerRivalRace(); }
   }
 });
 window.addEventListener('keyup', e => {
@@ -5631,6 +5752,10 @@ function spawnPooledSkid(px, pz, rotZ, segLen) {
   slot.active = true;
 }
 
+const _tmpWalkFwd = new THREE.Vector3();
+const _tmpWalkRight = new THREE.Vector3();
+const _tmpWalkLook = new THREE.Vector3();
+const _tmpWalkTgt = new THREE.Vector3();
 function animate() {
   requestAnimationFrame(animate);
   if (document.hidden) { clock.getDelta(); return; }
@@ -5648,22 +5773,23 @@ function animate() {
     }
     controls.update();
   } else if (state.camMode === 'walk') {
-    // 1st-Person GTA Joystick Shop Walking!
+    // 1st-Person GTA Joystick Shop Walking! (0-GC)
     const speed = 2.6 * dt;
-    const fwd = new THREE.Vector3(-Math.sin(walkYaw), 0, -Math.cos(walkYaw));
-    const right = new THREE.Vector3(Math.cos(walkYaw), 0, -Math.sin(walkYaw));
-    camera.position.addScaledVector(fwd, -joyVec.y * speed);
-    camera.position.addScaledVector(right, joyVec.x * speed);
+    _tmpWalkFwd.set(-Math.sin(walkYaw), 0, -Math.cos(walkYaw));
+    _tmpWalkRight.set(Math.cos(walkYaw), 0, -Math.sin(walkYaw));
+    camera.position.addScaledVector(_tmpWalkFwd, -joyVec.y * speed);
+    camera.position.addScaledVector(_tmpWalkRight, joyVec.x * speed);
     // Keep neatly inside 3D garage walls & outside turntable center
     camera.position.x = Math.max(-3.3, Math.min(3.3, camera.position.x));
     camera.position.z = Math.max(-2.5, Math.min(3.4, camera.position.z));
     camera.position.y = 1.48 + (Math.hypot(joyVec.x, joyVec.y) > 0.1 ? Math.sin(t * 10) * 0.018 : 0);
-    const lookDir = new THREE.Vector3(
+    _tmpWalkLook.set(
       -Math.sin(walkYaw) * Math.cos(walkPitch),
       Math.sin(walkPitch),
       -Math.cos(walkYaw) * Math.cos(walkPitch)
     );
-    camera.lookAt(camera.position.clone().add(lookDir));
+    _tmpWalkTgt.copy(camera.position).add(_tmpWalkLook);
+    camera.lookAt(_tmpWalkTgt);
   } else if (state.camMode === 'ride') {
     // TRUE 360° OPEN-WORLD YANGCHEON-GU -> ANYANGCHEON/HAN-RIVER PHYSICS (Frame-Rate Independent, Zero Forced Cruise!)
     const damp = (a, b, lambda, stepDt) => THREE.MathUtils.lerp(a, b, 1 - Math.exp(-lambda * stepDt));
@@ -5680,7 +5806,7 @@ function animate() {
     const joyDown = Math.min(1, Math.max(0, applyJoyCurve(joyVec.y), keyBrake));
     const steer = Math.max(-1, Math.min(1, applyJoyCurve(joyVec.x) + keySteer));
 
-    const isRideQA = ['#qa-ride', '#qa-ride-360', '#qa-ride-bolide', '#qa-ride-pov', '#qa-ride-action', '#qa-ride-jump', '#qa-gta-ipark', '#qa-gta-cross', '#qa-gta-lake', '#qa-gta-hangang', '#qa-gta-market', '#qa-gta-wheelie', '#qa-gta-fever', '#qa-gta-sunset', '#qa-gta-eject', '#qa-gta-busted', '#qa-gta-rain-led'].includes(location.hash);
+    const isRideQA = ['#qa-ride', '#qa-ride-360', '#qa-ride-bolide', '#qa-ride-pov', '#qa-ride-action', '#qa-ride-jump', '#qa-gta-ipark', '#qa-gta-cross', '#qa-gta-lake', '#qa-gta-hangang', '#qa-gta-market', '#qa-gta-wheelie', '#qa-gta-fever', '#qa-gta-sunset', '#qa-gta-eject', '#qa-gta-busted', '#qa-gta-rain-led', '#qa-gta-street'].includes(location.hash);
     const isSkidQA = ['#qa-ride', '#qa-ride-360', '#qa-ride-bolide', '#qa-ride-action', '#qa-gta-cross', '#qa-gta-rain-led'].includes(location.hash);
     if (state.skidAutoTimer > 0 && !state.skidHeld && !isSkidQA) {
       state.skidAutoTimer = Math.max(0, state.skidAutoTimer - dt);
@@ -5844,8 +5970,9 @@ function animate() {
           state.bikeY = state.groundY; state.bikeVy = 0;
           if (landImpact > 2.2) {
             SFX.jumpLand();
+            haptic(Math.min(55, Math.round(landImpact * 7)));
             state.camShake = Math.min(0.24, landImpact * 0.032);
-            emit3DParticles(new THREE.Vector3(state.bikeX, state.groundY + 0.08, state.bikeZ), '#cbd5e1', 8, 0.65, 1.2, 0.35, 'spark');
+            emit3DParticles(_tmpFxPos.set(state.bikeX, state.groundY + 0.08, state.bikeZ), '#cbd5e1', 8, 0.65, 1.2, 0.35, 'spark');
             addTrickPoints('air', '🚀 점프 착지!', 120, true);
             state.barspinAirFlag = false;
           }
@@ -5896,8 +6023,10 @@ function animate() {
           if (save.records) save.records.totalDeliveries = (save.records.totalDeliveries || 0) + 1;
           save.cash += reward; persist(); renderHud();
           SFX.gtaPass();
+          haptic([30, 30, 45]);
           addTrickPoints('delivery', `🎯 ${doneName} 배달!`, 100, true);
           showToast(`🎯 ${doneName} 도착! +₩${reward} · 다음: ${nextName}`);
+          if (CHALLENGES[chalIdx].key === 'delivery' && chalTimer > 0) completeChallenge(CHALLENGES[chalIdx]);
         },
         onWantedEscaped() {
           const reward = 350 + state.wanted * 200;
@@ -5909,8 +6038,9 @@ function animate() {
         onSmashObstacle(ox, oy, oz, kind) {
           state.camShake = 0.22;
           SFX.crash();
-          emit3DParticles(new THREE.Vector3(ox, oy, oz), '#f97316', 18, 3.0, 5.2, 0.55, 'spark');
-          emit3DParticles(new THREE.Vector3(ox, oy, oz), '#fde047', 12, 2.4, 4.4, 0.45, 'spark');
+          haptic(28);
+          emit3DParticles(_tmpFxPos.set(ox, oy, oz), '#f97316', 18, 3.0, 5.2, 0.55, 'spark');
+          emit3DParticles(_tmpFxPos.set(ox, oy, oz), '#fde047', 12, 2.4, 4.4, 0.45, 'spark');
           save.cash += kind === 'barricade' ? 90 : 50; persist(); renderHud();
           addTrickPoints('smash', kind === 'barricade' ? '💥 차단막 돌파!' : '💥 콘 파괴!', kind === 'barricade' ? 140 : 90, true);
           if (kind === 'barricade' || (state.wanted < 5 && Math.random() < 0.35)) {
@@ -5931,10 +6061,15 @@ function animate() {
           state.feverGauge = Math.min(100, (state.feverGauge || 0) + 14);
           persist(); renderHud(); renderFeverUI();
           SFX.coin();
+          haptic(18);
           emit3DParticles(_tmpFxPos.set(state.bikeX, state.bikeY + 0.55, state.bikeZ), '#38bdf8', 10, 2.2, 2.0, 0.36, 'spark');
           const lbl = kind === 'police' ? '🔥 경찰차 아슬아슬!' : (kind === 'bus' ? '⚡ 버스 칼치기!' : '⚡ 아슬아슬 회피!');
           addTrickPoints('nearmiss', `${lbl} +₩${bonus}`, bonus, true);
           showToast(`${lbl} +₩${bonus} · FEVER +14%`, 1100);
+          if (CHALLENGES[chalIdx].key === 'nearmiss') {
+            chalProg++;
+            if (chalProg >= CHALLENGES[chalIdx].goal) completeChallenge(CHALLENGES[chalIdx]);
+          }
         },
         onSoftBounce(nx, nz, power = 1.0) {
           state.bounceVx = nx * power * 5.2;
@@ -5943,7 +6078,8 @@ function animate() {
         onBump(type, kind, info) {
           state.camShake = type === 'wall' ? 0.22 : 0.36;
           SFX.crash();
-          emit3DParticles(new THREE.Vector3(state.bikeX, 0.52, state.bikeZ), '#fde047', 16, 2.2, 4.5, 0.45, 'spark');
+          haptic(type === 'wall' ? 35 : [55, 40, 75]);
+          emit3DParticles(_tmpFxPos.set(state.bikeX, 0.52, state.bikeZ), '#fde047', 16, 2.2, 4.5, 0.45, 'spark');
           if (type === 'police' || type === 'car') {
             state.wanted = Math.min(5, (state.wanted || 0) + (type === 'police' ? 2 : 1));
             state.escapeTimer = 0;
@@ -5975,8 +6111,47 @@ function animate() {
       if (state.wanted > 0 && worldInfo) {
         renderWantedUI(worldInfo.isEscaping, worldInfo.escapeRemSec);
       }
+      // Track live Wheelie & Speed Challenge progress!
+      if (!isRideQA) {
+        const ch = CHALLENGES[chalIdx];
+        if (ch.key === 'wheelie' && state.wheelieRunM > chalProg) {
+          chalProg = state.wheelieRunM;
+          if (chalProg >= ch.goal) completeChallenge(ch);
+        } else if (ch.key === 'speed' && state.rideSpeed > chalProg) {
+          chalProg = state.rideSpeed;
+          if (chalProg >= ch.goal) completeChallenge(ch);
+        }
+      }
+      let streetExtra = null;
+      if (streetLife) {
+        const sRes = streetLife.step(dt, t, playerProxy, {
+          isQA: isRideQA,
+          onRaceCountdown(sec) { SFX.snap(); showToast(`🏁 대결 카운트: ${sec}!`, 800); },
+          onRaceGo(rName) { SFX.gtaPass(); haptic([25, 25, 50]); showToast(`🔥 GO! ${rName} 추월하라!`, 1100); },
+          onRaceFinish(won, rName, sec) {
+            const rw = won ? 650 : 100;
+            save.cash = (save.cash || 0) + rw;
+            if (won && save.records) save.records.raceWins = (save.records.raceWins || 0) + 1;
+            persist(); renderHud();
+            if (won) {
+              SFX.gtaPass(); haptic([40, 30, 80]);
+              emit3DParticles(_tmpFxPos.set(state.bikeX, state.bikeY + 0.9, state.bikeZ), '#f472b6', 24, 3.2, 2.8, 0.65, 'spark');
+              showToast(`🏆 ${rName} 승리! (${sec}s) +₩650`, 2200);
+            } else {
+              SFX.snap(); showToast(`🏁 아쉬운 패배 (${sec}s) 참가상 +₩100`, 1800);
+            }
+          },
+        });
+        nearbyRivalRef = sRes.nearbyRival;
+        if ($('raceBtn')) {
+          $('raceBtn').classList.toggle('show', !!(sRes.nearbyRival && (!crashBustCtrl || crashBustCtrl.getState() === 'riding') && !sRes.raceStatus));
+          if (sRes.nearbyRival) $('raceBtn').textContent = `🏁 ${sRes.nearbyRival.name} 대결! (G)`;
+        }
+        updateChallengeUI(dt, sRes.raceStatus);
+        streetExtra = { rivals: sRes.rivals, finishPos: sRes.finishPos };
+      }
       const fallenPos = crashBustCtrl && crashBustCtrl.getFallenBikePos ? crashBustCtrl.getFallenBikePos() : null;
-      seoulGtaWorld.drawMinimap($('gtaMinimap'), state.bikeX, state.bikeZ, state.bikeHeading, state.wanted, fallenPos);
+      seoulGtaWorld.drawMinimap($('gtaMinimap'), state.bikeX, state.bikeZ, state.bikeHeading, state.wanted, fallenPos, streetExtra);
     }
 
     // Crash Ejection / On-Foot Walk Back / Police Handcuff BUSTED Cutscene override!
@@ -6092,7 +6267,7 @@ function animate() {
         const fl = 0.85 + Math.sin(t * 48) * 0.28;
         feverFlameMesh.scale.set(fl, 0.9 + Math.cos(t * 36) * 0.16, 0.9 + Math.sin(t * 40) * 0.16);
         if (Math.random() < 0.72) {
-          emit3DParticles(new THREE.Vector3(state.bikeX - 0.85 * cH, state.bikeY + 0.34, state.bikeZ + 0.85 * sH), '#fb923c', 1, 0.6, 0.8, 0.24, 'spark');
+          emit3DParticles(_tmpFxPos.set(state.bikeX - 0.85 * cH, state.bikeY + 0.34, state.bikeZ + 0.85 * sH), '#fb923c', 1, 0.6, 0.8, 0.24, 'spark');
         }
       }
     }
@@ -6123,7 +6298,9 @@ function animate() {
           state.prevRearWorld.set(rearX, 0, rearZ);
         }
       } else {
-        state.prevRearWorld = new THREE.Vector3(rearX, 0, rearZ);
+        if (!state._prevRearBuf) state._prevRearBuf = new THREE.Vector3();
+        state._prevRearBuf.set(rearX, 0, rearZ);
+        state.prevRearWorld = state._prevRearBuf;
       }
       if (Math.random() < 0.42 && state.rideSpeed > 18) {
         emit3DParticles(_tmpFxPos.set(rearX, 0.036, rearZ), '#94a3b8', 1, 0.22, -0.18, 0.42, 'smoke');
@@ -6784,6 +6961,19 @@ function applyQAHook() {
     controls.target.set(0.0, 0.50, 0.0);
     controls.update();
     camGoalPos = null;
+  } else if (location.hash === '#qa-gta-street') {
+    save.style = { hoodieColor: '#0f766e', helmetColor: '#f1f5f9', sneakerColor: '#14b8a6', ledColor: '#2dffc6' };
+    openShowcaseBike(BIKE_BY_ID.bolide_hr, true);
+    setCamMode('ride');
+    applyTimeOfDay('night', true);
+    applyWeather('clear', true);
+    applyBikeAndRiderStyle();
+    state.bikeX = -12; state.bikeZ = 2.6; state.bikeHeading = 0; state.rideSpeed = 42;
+    bikeRoot.position.set(state.bikeX, 0, state.bikeZ);
+    bikeRoot.rotation.set(0, 0, 0);
+    if (seoulGtaWorld) seoulGtaWorld.setQaShowcaseScene('intersection');
+    if (streetLife && streetLife.placeQaShowcase) streetLife.placeQaShowcase();
+    applyRidePreset(0, true);
   } else if (location.hash === '#qa-gta-rain-led') {
     save.style = { hoodieColor: '#b91c1c', helmetColor: '#f1f5f9', sneakerColor: '#14b8a6', ledColor: '#00e5ff' };
     openShowcaseBike(BIKE_BY_ID.bt_edge, true);

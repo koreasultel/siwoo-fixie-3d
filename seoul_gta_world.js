@@ -1750,7 +1750,7 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
       } else {
         m.scale.setScalar(1.18);
       }
-      m.traverse(n => { if (n.isMesh) { n.castShadow = true; } });
+      m.traverse(n => { if (n.isMesh) { n.castShadow = false; } });
       sp.mesh.add(m);
     });
     // 3. Upgrade ALL 8 jump ramps visually to Blender 5.3 steel + neon chevron wedge ramps
@@ -1764,20 +1764,33 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
         rp.mesh.add(m);
       });
     }
-    // 4. Add 4 lit Seoul Bus Stop Shelters on main avenue sidewalks (with real 6715 route-map ad panel!)
+    // 4. Add 4 lit Seoul Bus Stop Shelters on main avenue sidewalks (clean dark back-face + crisp 6715 route-map front!)
     if (props.bus_stop) {
-      const busAdMat = makeSignMat('6715 신월·목동', '양천구 간선버스 노선', '#0f2752', '#fef08a', '#38bdf8', 256, 384, false, false);
+      const busAdFrontMat = makeSignMat('6715 신월·목동', '양천구 간선버스 노선', '#0f2752', '#fef08a', '#38bdf8', 256, 384, false, false);
+      const busAdBackMat  = new THREE.MeshStandardMaterial({ color: '#132138', roughness: 0.48, metalness: 0.55 });
+      const busAdGeo = new THREE.PlaneGeometry(0.92, 1.56);
       [[18, 9.2, 0], [-22, -9.2, Math.PI], [86, 9.2, 0], [-86, -9.2, Math.PI]].forEach(([bx, bz, ry]) => {
         const bs = props.bus_stop.clone(true);
         bs.position.set(bx, 0.16, bz);
         bs.rotation.y = ry;
+        let adAnchor = null;
         bs.traverse(n => {
           if (!n.isMesh) return;
           n.castShadow = true;
           if (n.name && n.name.toLowerCase().includes('adbox')) {
-            n.material = busAdMat;
+            n.material = busAdBackMat;
+            adAnchor = n;
           }
         });
+        if (adAnchor) {
+          // Place crisp non-stretched 6715 route map posters flush on BOTH front & back of AdBox!
+          const fP = new THREE.Mesh(busAdGeo, busAdFrontMat);
+          fP.position.set(0, 0, 0.085);
+          const bP = new THREE.Mesh(busAdGeo, busAdFrontMat);
+          bP.rotation.y = Math.PI;
+          bP.position.set(0, 0, -0.085);
+          adAnchor.add(fP, bP);
+        }
         rideWorld.add(bs);
       });
     }
@@ -1832,55 +1845,64 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
     return a;
   }
 
+  // Pre-rendered static 300m Seoul city minimap cache (drawn ONCE -> massive mobile CPU savings!)
+  const MM_SCALE = 0.50;
+  const MM_HALF_WORLD = 240; // covers -240 .. +240m including lake & river
+  const mmCache = document.createElement('canvas');
+  mmCache.width = Math.round(MM_HALF_WORLD * 2 * MM_SCALE);
+  mmCache.height = Math.round(MM_HALF_WORLD * 2 * MM_SCALE);
+  function buildMinimapCache() {
+    const c = mmCache.getContext('2d');
+    const ox = mmCache.width * 0.5, oy = mmCache.height * 0.5;
+    c.fillStyle = '#090f1a'; c.fillRect(0, 0, mmCache.width, mmCache.height);
+    const tx = wx => ox + wx * MM_SCALE;
+    const ty = wz => oy + wz * MM_SCALE;
+    c.fillStyle = '#0c3b66';
+    c.fillRect(tx(-170), ty(-224), 340 * MM_SCALE, 72 * MM_SCALE);
+    c.fillRect(tx(156), ty(-180), 86 * MM_SCALE, 360 * MM_SCALE);
+    c.fillStyle = '#123620';
+    parkRects.forEach(p => c.fillRect(tx(p.cx - p.w * 0.5), ty(p.cz - p.d * 0.5), p.w * MM_SCALE, p.d * MM_SCALE));
+    c.fillStyle = '#192232';
+    buildingBlocks.forEach(b => c.fillRect(tx(b.cx - b.w * 0.5), ty(b.cz - b.d * 0.5), b.w * MM_SCALE, b.d * MM_SCALE));
+    c.fillStyle = '#2d394b';
+    alleyRects.forEach(a => c.fillRect(tx(a.cx - a.w * 0.5), ty(a.cz - a.d * 0.5), a.w * MM_SCALE, a.d * MM_SCALE));
+    c.fillStyle = '#3e4e65';
+    ROAD_CENTERS.forEach(r => {
+      c.fillRect(tx(-152), ty(r - ROAD_HALF_W), 304 * MM_SCALE, ROAD_HALF_W * 2 * MM_SCALE);
+      c.fillRect(tx(r - ROAD_HALF_W), ty(-152), ROAD_HALF_W * 2 * MM_SCALE, 304 * MM_SCALE);
+    });
+    c.fillStyle = '#991b1b';
+    c.fillRect(tx(BIKE_HWY_X - 2.8), ty(-150), 5.6 * MM_SCALE, 300 * MM_SCALE);
+    c.font = 'bold 7.5px "Malgun Gothic", sans-serif';
+    c.textAlign = 'center';
+    c.fillStyle = '#93c5fd'; c.fillText('아이파크', tx(-36), ty(-36));
+    c.fillStyle = '#4ade80'; c.fillText('신정역',   tx(22),  ty(-16));
+    c.fillStyle = '#38bdf8'; c.fillText('서서울호수', tx(0), ty(-168));
+    c.fillStyle = '#fde047'; c.fillText('신곡시장', tx(-36), ty(36));
+    c.fillStyle = '#86efac'; c.fillText('계남공원', tx(36),  ty(42));
+    c.fillStyle = '#fca5a5'; c.fillText('한강길',   tx(152), ty(0));
+  }
+  buildMinimapCache();
+
   let minimapFrame = 0;
-  function drawMinimap(canvasEl, px, pz, heading, wantedLevel, fallenBikePos = null) {
+  function drawMinimap(canvasEl, px, pz, heading, wantedLevel, fallenBikePos = null, extra = null) {
     if (!canvasEl) return;
     minimapFrame++;
     if (minimapFrame % 2 !== 0) return;
     const ctx = canvasEl.getContext('2d');
     const W = canvasEl.width, H = canvasEl.height;
     const cx = W * 0.5, cy = H * 0.5;
-    const scale = 0.50;
+    const scale = MM_SCALE;
 
-    ctx.clearRect(0, 0, W, H);
     ctx.fillStyle = '#090f1a'; ctx.fillRect(0, 0, W, H);
+    const sx = mmCache.width * 0.5 + px * scale - cx;
+    const sy = mmCache.height * 0.5 + pz * scale - cy;
+    ctx.drawImage(mmCache, sx, sy, W, H, 0, 0, W, H);
 
     ctx.save();
     ctx.translate(cx, cy);
     const toX = wx => (wx - px) * scale;
     const toY = wz => (wz - pz) * scale;
-
-    // Water: Lake (North) + Anyangcheon/Han River (East)
-    ctx.fillStyle = '#0c3b66';
-    ctx.fillRect(toX(-170), toY(-224), 340 * scale, 72 * scale);
-    ctx.fillRect(toX(156), toY(-180), 86 * scale, 360 * scale);
-    // Green Parks
-    ctx.fillStyle = '#123620';
-    parkRects.forEach(p => ctx.fillRect(toX(p.cx - p.w * 0.5), toY(p.cz - p.d * 0.5), p.w * scale, p.d * scale));
-    // Sidewalk blocks
-    ctx.fillStyle = '#192232';
-    buildingBlocks.forEach(b => ctx.fillRect(toX(b.cx - b.w * 0.5), toY(b.cz - b.d * 0.5), b.w * scale, b.d * scale));
-    // Inner Alleys
-    ctx.fillStyle = '#2d394b';
-    alleyRects.forEach(a => ctx.fillRect(toX(a.cx - a.w * 0.5), toY(a.cz - a.d * 0.5), a.w * scale, a.d * scale));
-    // Main 5x5 Avenues
-    ctx.fillStyle = '#3e4e65';
-    ROAD_CENTERS.forEach(r => {
-      ctx.fillRect(toX(-152), toY(r - ROAD_HALF_W), 304 * scale, ROAD_HALF_W * 2 * scale);
-      ctx.fillRect(toX(r - ROAD_HALF_W), toY(-152), ROAD_HALF_W * 2 * scale, 304 * scale);
-    });
-    // Signature Red Han-River Bike Highway
-    ctx.fillStyle = '#991b1b';
-    ctx.fillRect(toX(BIKE_HWY_X - 2.8), toY(-150), 5.6 * scale, 300 * scale);
-
-    ctx.font = 'bold 7.5px "Malgun Gothic", sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillStyle = '#93c5fd'; ctx.fillText('아이파크', toX(-36), toY(-36));
-    ctx.fillStyle = '#4ade80'; ctx.fillText('신정역',   toX(22),  toY(-16));
-    ctx.fillStyle = '#38bdf8'; ctx.fillText('서서울호수', toX(0), toY(-168));
-    ctx.fillStyle = '#fde047'; ctx.fillText('신곡시장', toX(-36), toY(36));
-    ctx.fillStyle = '#86efac'; ctx.fillText('계남공원', toX(36),  toY(42));
-    ctx.fillStyle = '#fca5a5'; ctx.fillText('한강길',   toX(152), toY(0));
 
     // Active Mission Ping (Clamped to minimap border + directional arrow!)
     const m = MISSIONS[missionIdx];
@@ -1912,6 +1934,24 @@ export function createSeoulGtaWorld(THREE, rideWorld, deps) {
       ctx.strokeStyle = '#2dffc6'; ctx.lineWidth = 1.8;
       ctx.beginPath(); ctx.arc(bx, by, bp, 0, Math.PI * 2); ctx.stroke();
       ctx.fillStyle = '#2dffc6'; ctx.beginPath(); ctx.arc(bx, by, 2.8, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Rival Fixie Cyclists (pink dots) & Active Race Finish Flag!
+    if (extra && extra.rivals) {
+      ctx.fillStyle = '#f472b6';
+      for (let i = 0; i < extra.rivals.length; i++) {
+        const rv = extra.rivals[i];
+        const rx = toX(rv.x), ry = toY(rv.z);
+        if (Math.abs(rx) > cx + 6 || Math.abs(ry) > cy + 6) continue;
+        ctx.beginPath(); ctx.arc(rx, ry, 2.9, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    if (extra && extra.finishPos) {
+      const fx = Math.max(-cx + 7, Math.min(cx - 7, toX(extra.finishPos.x)));
+      const fy = Math.max(-cy + 7, Math.min(cy - 7, toY(extra.finishPos.z)));
+      ctx.strokeStyle = '#ec4899'; ctx.lineWidth = 2.0;
+      ctx.beginPath(); ctx.arc(fx, fy, 5.2, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = '#fdf2f8'; ctx.beginPath(); ctx.arc(fx, fy, 2.2, 0, Math.PI * 2); ctx.fill();
     }
 
     const flash = Math.floor(performance.now() / 160) % 2 === 0;
